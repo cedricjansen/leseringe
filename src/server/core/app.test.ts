@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { buildApp } from './app.ts';
 import { parseConfig } from './config.ts';
 import { createPool } from './db/pool.ts';
+import { createLogger } from './log.ts';
 import { defineModule, type Registry } from './module.ts';
 
 const runs: string[] = [];
@@ -14,14 +15,14 @@ const registry: Registry = [
     name: 'system',
     core: true,
     routes(scope, ctx) {
-      scope.get('/info', async () => ({ modules: ctx.app.enabledModules }));
+      scope.get('/info', { config: { audit: false } }, async () => ({ modules: ctx.app.enabledModules }));
     },
   }),
   defineModule({
     name: 'books',
     settings: z.object({ pageSize: z.number().default(20) }),
     routes(scope, ctx) {
-      scope.get('/settings', async () => ctx.settings);
+      scope.get('/settings', { config: { audit: false } }, async () => ctx.settings);
     },
     jobs: () => [{ name: 'tidy', intervalMs: 1000, run: async () => void runs.push('books.tidy') }],
   }),
@@ -34,6 +35,8 @@ async function appWith(yaml: string, webRoot?: string) {
     version: '0.0.0-0000000',
     // Never connected: these modules do not query.
     db: createPool('postgres://unused@127.0.0.1:1/none'),
+    audit: { record: async () => undefined },
+    logger: createLogger(() => undefined),
     ...(webRoot ? { webRoot } : {}),
   });
 }
@@ -99,5 +102,22 @@ describe('NFR-ARCH-001: one service serves the API and the frontend', () => {
       expect(response.json()).toEqual({ error: 'not_found' });
     }
     await app.close();
+  });
+});
+
+describe('NFR-LOG-005: jobs can run once at start', () => {
+  it('runs a runOnStart job soon after start, then on its interval', async () => {
+    vi.useFakeTimers();
+    const started: string[] = [];
+    const { startJobs } = await import('./jobs.ts');
+    const scheduler = startJobs(
+      [{ module: 'audit', name: 'retention', intervalMs: 60_000, runOnStart: true, run: async () => void started.push('run') }],
+      () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(started).toEqual(['run']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(started).toEqual(['run', 'run']);
+    scheduler.stop();
   });
 });

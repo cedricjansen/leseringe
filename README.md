@@ -51,7 +51,10 @@ tests/, e2e/              repository-wide tests and browser tests
 ### Adding a module
 
 1. Create `src/server/modules/<name>/index.ts` exporting `defineModule({ name, routes, jobs, settings, dependsOn })`.
-   Its routes are mounted under `/api/<name>`.
+   Its routes are mounted under `/api/<name>`. Every route declares its audit event in its config:
+   `{ config: { audit: { action: 'books.read', target: 'id' } } }`, or `audit: false` for routes that
+   neither read protected data nor change anything. The app does not start otherwise. Declared
+   routes are audited automatically (allowed, denied or failed, with the request ID).
 2. Add one line to `src/server/registry.ts`.
 3. For screens, create `src/web/modules/<name>/index.ts` and add one line to `src/web/registry.ts`.
 4. Switch it on in `config/app.yaml`: `<name>: { enabled: true }`.
@@ -60,6 +63,16 @@ The lint fails the build if code imports another module's files other than its `
 anything outside a `db/` folder uses the database driver, or if SQL text is built from values
 instead of parameters (`$1`, `$2`, ...). Migrations of all modules run in timestamp order, whether
 a module is switched on or not, so switching a module off keeps its data.
+
+## Logs and audit
+
+- stdout gets one JSON line per request: time, random request ID, method, route pattern, status,
+  duration. Only allow-listed fields are written (`src/server/core/log.ts`): never addresses,
+  headers, bodies, names, emails or other personal data. Errors are logged by type and code only.
+  Each response carries its request ID in `X-Request-Id`.
+- Audit events go to the `audit_events` table: time, random actor ID, action, target ID, result,
+  request ID. The database refuses changes and deletions, except for events older than 12 months,
+  which the audit module removes daily.
 
 ## Versions and branches
 

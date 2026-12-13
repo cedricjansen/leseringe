@@ -7,9 +7,10 @@ export interface Scheduler {
 
 /** Starts each job on its interval. A failing run does not stop later runs. */
 export function startJobs(jobs: readonly (Job & { module: string })[], onError: (job: string, error: unknown) => void): Scheduler {
+  const startTimers: NodeJS.Timeout[] = [];
   const timers = jobs.map((job) => {
     let running = false;
-    const timer = setInterval(() => {
+    const tick = () => {
       if (running) return;
       running = true;
       job
@@ -18,7 +19,13 @@ export function startJobs(jobs: readonly (Job & { module: string })[], onError: 
         .finally(() => {
           running = false;
         });
-    }, job.intervalMs);
+    };
+    if (job.runOnStart) {
+      const first = setTimeout(tick, 1000);
+      first.unref();
+      startTimers.push(first);
+    }
+    const timer = setInterval(tick, job.intervalMs);
     timer.unref();
     return timer;
   });
@@ -26,6 +33,7 @@ export function startJobs(jobs: readonly (Job & { module: string })[], onError: 
     jobs: jobs.map((j) => `${j.module}.${j.name}`),
     stop() {
       for (const t of timers) clearInterval(t);
+      for (const t of startTimers) clearTimeout(t);
     },
   };
 }

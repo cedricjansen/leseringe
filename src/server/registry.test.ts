@@ -5,10 +5,13 @@ import { testDatabase } from '../../tests/db.ts';
 import { buildApp } from './core/app.ts';
 import { loadConfig } from './core/config.ts';
 import { createPool } from './core/db/pool.ts';
+import { createLogger } from './core/log.ts';
+import { databaseAuditSink, eventsForRequest } from './modules/audit/index.ts';
 import { MODULE_NAME } from './core/module.ts';
 import { registry } from './registry.ts';
 
 const root = resolve(import.meta.dirname, '..', '..');
+const quiet = { logger: createLogger(() => undefined) };
 
 describe('NFR-CFG-003: the registry in code lists every module', () => {
   it('has unique, valid names, each with its own folder', () => {
@@ -26,7 +29,7 @@ describe('NFR-CFG-003: the registry in code lists every module', () => {
 });
 
 describe('NFR-CFG-005: core modules', () => {
-  it.each(['system', 'auth', 'groups'])('marks %s as core', (name) => {
+  it.each(['system', 'audit', 'auth', 'groups'])('marks %s as core', (name) => {
     expect(registry.find((m) => m.name === name)?.core).toBe(true);
   });
 });
@@ -42,23 +45,45 @@ describe('system module', () => {
 
   it('NFR-REL-001: reports health and the version', async () => {
     const config = loadConfig(join(root, 'config', 'app.yaml'), registry);
-    const app = await buildApp({ config, registry, version: '1.2.3-abcdef0', db: database.pool });
-    expect((await app.inject({ method: 'GET', url: '/api/system/health' })).json()).toEqual({ status: 'ok' });
-    expect((await app.inject({ method: 'GET', url: '/api/system/info' })).json()).toEqual({
-      version: '1.2.3-abcdef0',
-      modules: ['system', 'auth', 'groups'],
-    });
+    const app = await buildApp({ ...quiet, config, registry, version: '1.2.3-abcdef0', db: database.pool, audit: databaseAuditSink(database.pool) });
+    const health = await app.inject({ method: 'GET', url: '/api/system/health' });
+    expect(health.json()).toEqual({ status: 'ok' });
+    const info = await app.inject({ method: 'GET', url: '/api/system/info' });
+    expect(info.json()).toEqual({ version: '1.2.3-abcdef0', modules: ['system', 'audit', 'auth', 'groups'] });
     await app.close();
+    // NFR-CORE-AUDIT: neither reads protected data nor changes anything, so no audit event.
+    for (const response of [health, info]) {
+      expect(await eventsForRequest(database.pool, response.headers['x-request-id'] as string)).toEqual([]);
+    }
   });
 
   it('reports unhealthy when the database does not answer', async () => {
     const config = loadConfig(join(root, 'config', 'app.yaml'), registry);
     const db = createPool('postgres://unused@127.0.0.1:1/none');
-    const app = await buildApp({ config, registry, version: '1.2.3-abcdef0', db });
+    const app = await buildApp({ ...quiet, config, registry, version: '1.2.3-abcdef0', db, audit: databaseAuditSink(db) });
     const response = await app.inject({ method: 'GET', url: '/api/system/health' });
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({ status: 'unavailable' });
     await app.close();
     await db.end();
+  });
+});
+
+describe('NFR-CORE-AUDIT: every route of the app declares its audit behaviour', () => {
+  it('starts with all modules, so no route is missing a declaration', async () => {
+    const config = loadConfig(join(root, 'config', 'app.yaml'), registry);
+    const db = createPool('postgres://unused@127.0.0.1:1/none');
+    const app = await buildApp({ ...quiet, config, registry, version: '1.2.3-abcdef0', db, audit: { record: async () => undefined } });
+    await app.ready();
+    await app.close();
+    await db.end();
+  });
+});
+
+describe('NFR-LOG-005: the audit module removes old events daily', () => {
+  it('has a daily retention job that also runs at start', async () => {
+    const audit = registry.find((m) => m.name === 'audit');
+    const jobs = audit?.jobs?.({ settings: {}, db: createPool('postgres://unused@127.0.0.1:1/none'), app: { version: 'x', enabledModules: [] } } as never) ?? [];
+    expect(jobs).toEqual([expect.objectContaining({ name: 'retention', intervalMs: 86_400_000, runOnStart: true })]);
   });
 });

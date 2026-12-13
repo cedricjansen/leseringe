@@ -6,7 +6,8 @@ export const systemModule = defineModule({
   core: true,
   routes(scope, ctx) {
     // Used by the deploy command (T20): healthy only when the database answers.
-    scope.get('/health', async (_request, reply) => {
+    // Neither reads protected data nor changes anything: no audit event (NFR-CORE-AUDIT).
+    scope.get('/health', { config: { audit: false } }, async (_request, reply) => {
       try {
         await ctx.db.query('SELECT 1');
         return { status: 'ok' };
@@ -14,6 +15,6 @@ export const systemModule = defineModule({
         return reply.code(503).send({ status: 'unavailable' });
       }
     });
-    scope.get('/info', async () => ({ version: ctx.app.version, modules: ctx.app.enabledModules }));
+    scope.get('/info', { config: { audit: false } }, async () => ({ version: ctx.app.version, modules: ctx.app.enabledModules }));
   },
 });
