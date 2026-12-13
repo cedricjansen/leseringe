@@ -61,6 +61,11 @@ tests/, e2e/              repository-wide tests and browser tests
    routes are audited automatically (allowed, denied or failed, with the request ID).
 2. Add one line to `src/server/registry.ts`.
 3. For screens, create `src/web/modules/<name>/index.ts` and add one line to `src/web/registry.ts`.
+   A module fills a tab (`{ tab: 'activity' | 'map' | 'add' | 'group', component }`) or adds a
+   section to the Me screen (`meSection`). Its text goes in `src/web/modules/<name>/i18n/<lang>.json`
+   and is used as `t('<name>.<key>')`; a test fails if a key is missing in any language. A new
+   language needs only new language files. The shell's own text is in `src/web/i18n/`.
+   Home screen icons are drawn from `src/web/public/icon.svg`: run `node scripts/icons.ts` after changing it.
 4. Switch it on in `config/app.yaml`: `<name>: { enabled: true }`.
 
 The lint fails the build if code imports another module's files other than its `index.ts`, if

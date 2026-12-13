@@ -101,6 +101,26 @@ describe('NFR-ARCH-001: one service serves the API and the frontend', () => {
   });
 });
 
+describe('NFR-REL-004: open apps load a new release on next start', () => {
+  it('never caches the page, and caches hashed build files for good', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'or-web-'));
+    mkdirSync(join(dir, 'assets'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>app</title>');
+    writeFileSync(join(dir, 'assets', 'index-Ab12Cd34.js'), 'console.log(1)');
+    writeFileSync(join(dir, 'manifest.webmanifest'), '{}');
+    const app = await appWith('', dir);
+    const header = async (url: string) => (await app.inject({ method: 'GET', url })).headers['cache-control'];
+    expect(await header('/')).toBe('no-cache');
+    expect(await header('/index.html')).toBe('no-cache');
+    expect(await header('/me')).toBe('no-cache');
+    expect(await header('/manifest.webmanifest')).toBe('no-cache');
+    expect(await header('/assets/index-Ab12Cd34.js')).toBe('public, max-age=31536000, immutable');
+    const manifest = await app.inject({ method: 'GET', url: '/manifest.webmanifest' });
+    expect(manifest.headers['content-type']).toMatch(/^application\/manifest\+json/);
+    await app.close();
+  });
+});
+
 describe('NFR-LOG-005: jobs can run once at start', () => {
   it('runs a runOnStart job soon after start, then on its interval', async () => {
     vi.useFakeTimers();

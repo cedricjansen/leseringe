@@ -1,0 +1,278 @@
+/* NFR-UI-001, NFR-UI-004: Apple's design language, light and dark following the device.
+   Colours and sizes from docs/design/mockup.html. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --card: #fff;
+  --text: #000;
+  --sub: #6c6c70;
+  --sep: #3c3c4330;
+  --tint: #007aff;
+  --fill: #7676801f;
+  --bar: #f9f9f9d9;
+  --empty: #c7c7cc;
+  --segment-on: #fff;
+  --ring-europe: #0081c8;
+  --ring-asia: #fcb131;
+  --ring-africa: #1c1c1e;
+  --ring-oceania: #00a651;
+  --ring-americas: #ee334e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000;
+    --card: #1c1c1e;
+    --text: #fff;
+    --sub: #98989f;
+    --sep: #54545899;
+    --tint: #0a84ff;
+    --fill: #7676803d;
+    --bar: #161616d9;
+    --empty: #48484a;
+    --segment-on: #636366;
+    /* The black ring is shown light in dark mode. */
+    --ring-africa: #e5e5ea;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font: 17px/1.35 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+main {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
+}
+
+h1 {
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  margin: 4px 0 12px;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 22px 0 8px;
+}
+
+.sub {
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.link {
+  color: var(--tint);
+}
+
+.notice {
+  text-align: center;
+  margin-top: 30vh;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.segmented {
+  display: flex;
+  background: var(--fill);
+  border-radius: 9px;
+  padding: 2px;
+  margin-bottom: 14px;
+}
+
+.segmented button {
+  flex: 1;
+  padding: 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.segmented .on {
+  background: var(--segment-on);
+  box-shadow: 0 1px 4px #0002;
+}
+
+.version {
+  text-align: center;
+  margin-top: 24px;
+}
+
+.tabbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--bar);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border-top: 0.5px solid var(--sep);
+  padding: 7px 0 calc(9px + env(safe-area-inset-bottom));
+}
+
+.tabbar button {
+  flex: 1;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tabbar .on {
+  color: var(--tint);
+}
+
+.icon {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The logo: rings drawn one after another, then a soft spring, as on Apple's own splash screens. */
+.logo {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.logo circle {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* Draw from the top, clockwise. */
+  transform: rotate(-90deg);
+}
+
+.ring-europe { stroke: var(--ring-europe); }
+.ring-africa { stroke: var(--ring-africa); }
+.ring-americas { stroke: var(--ring-americas); }
+.ring-asia { stroke: var(--ring-asia); }
+.ring-oceania { stroke: var(--ring-oceania); }
+
+.logo.animate {
+  animation: logo-settle 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) 0.75s both;
+}
+
+.logo.animate circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ring-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.logo.animate circle:nth-child(2) { animation-delay: 0.08s; }
+.logo.animate circle:nth-child(3) { animation-delay: 0.16s; }
+.logo.animate circle:nth-child(4) { animation-delay: 0.24s; }
+.logo.animate circle:nth-child(5) { animation-delay: 0.32s; }
+
+@keyframes ring-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes logo-settle {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.splash {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 12vh;
+  text-align: center;
+}
+
+.splash .name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  animation: fade-up 0.5s ease-out 0.55s both;
+}
+
+/* Screens fade in gently instead of jumping. */
+.enter {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo.animate,
+  .logo.animate circle,
+  .splash .name,
+  .enter {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
