@@ -20,4 +20,4 @@ Look and behaviour: `docs/design/mockup.html` (a mockup, not production code).
 - One branch per task, from up-to-date `main`: `feature/T06-email-sign-in`. Use `fix/...` for bugs and `docs/...` for documentation.
 - Merge into `main` only when all tests pass, with `git merge --no-ff`, then delete the branch.
 - Release tags are set on `main`.
-- Releases are numbered x.y.z-hash (see NFR-REL-001), tagged and added to `CHANGELOG.md`. The owner decides when to release.
+- Releases are numbered x.y.z-hash (see NFR-REL-001), tagged and added to `CHANGELOG.md`. The owner decides when to release; deploy only with `npm run release`.
