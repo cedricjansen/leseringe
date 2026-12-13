@@ -3,6 +3,7 @@ import { authWebModule } from './modules/auth/index.ts';
 import { booksWebModule } from './modules/books/index.ts';
 import { groupsWebModule } from './modules/groups/index.ts';
 import { mapWebModule } from './modules/map/index.ts';
+import { notificationsWebModule } from './modules/notifications/index.ts';
 import { photosWebModule } from './modules/photos/index.ts';
 
 /**
@@ -10,4 +11,4 @@ import { photosWebModule } from './modules/photos/index.ts';
  * modules/ and add one line here. The order is the order of their sections on the Me screen:
  * one's photo and name, then the profile, as in the mockup.
  */
-export const webRegistry: WebRegistry = [photosWebModule, booksWebModule, authWebModule, groupsWebModule, mapWebModule];
+export const webRegistry: WebRegistry = [photosWebModule, booksWebModule, authWebModule, notificationsWebModule, groupsWebModule, mapWebModule];

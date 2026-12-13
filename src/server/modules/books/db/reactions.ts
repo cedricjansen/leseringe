@@ -13,14 +13,20 @@ export interface Reaction {
   readonly people: readonly { readonly id: string; readonly displayName: string }[];
 }
 
-/** The entry's owner, if the entry exists: any book has a start, only a finished book a finish. */
-export async function entryOwner(db: Queryable, bookId: string, kind: EntryKind): Promise<string | undefined> {
+/** The entry's owner and book title, if the entry exists: any book has a start, only a finished book a finish. */
+export async function entryOf(db: Queryable, bookId: string, kind: EntryKind): Promise<{ owner: string; title: string } | undefined> {
   if (!isUuid(bookId)) return undefined;
-  const { rows } = await db.query<{ user_id: string }>(`SELECT user_id FROM books WHERE id = $1 AND ($2 = 'started' OR status = 'finished')`, [
-    bookId,
-    kind,
-  ]);
-  return rows[0]?.user_id;
+  const { rows } = await db.query<{ user_id: string; title: string }>(
+    `SELECT user_id, title FROM books WHERE id = $1 AND ($2 = 'started' OR status = 'finished')`,
+    [bookId, kind],
+  );
+  const row = rows[0];
+  return row ? { owner: row.user_id, title: row.title } : undefined;
+}
+
+/** The entry's owner, if the entry exists. */
+export async function entryOwner(db: Queryable, bookId: string, kind: EntryKind): Promise<string | undefined> {
+  return (await entryOf(db, bookId, kind))?.owner;
 }
 
 /** Adds a reaction; adding one again changes nothing. "full" when the person has `max` on this entry. */

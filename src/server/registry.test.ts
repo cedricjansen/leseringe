@@ -67,7 +67,7 @@ describe('system module', () => {
     const health = await app.inject({ method: 'GET', url: '/api/system/health' });
     expect(health.json()).toEqual({ status: 'ok' });
     const info = await app.inject({ method: 'GET', url: '/api/system/info' });
-    expect(info.json()).toEqual({ version: '1.2.3-abcdef0', modules: ['system', 'audit', 'mail', 'auth', 'groups', 'books', 'map', 'photos'] });
+    expect(info.json()).toEqual({ version: '1.2.3-abcdef0', modules: ['system', 'audit', 'mail', 'auth', 'groups', 'notifications', 'books', 'map', 'photos'] });
     await app.close();
     // NFR-CORE-AUDIT: neither reads protected data nor changes anything, so no audit event.
     for (const response of [health, info]) {

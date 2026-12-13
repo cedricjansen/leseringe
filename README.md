@@ -212,6 +212,25 @@ then shows wherever they appear (board, group, map pins), and their initial with
   them, and are shown only to their owner and people sharing a group with them.
 - Settings: `maxUploadMegabytes` (8), `uploadsPerHour` per address (20).
 
+## Notifications
+
+The `notifications` module (FR-NOTIF-001) sends web push notifications: when someone in one's
+groups starts or finishes a book, and when someone reacts to one's own post.
+
+- Each device switches them on for itself on the Me screen (the browser asks for permission
+  first). Once on, each person chooses what they hear about: reactions, finished books, started
+  books; all three are on at first. On iPhone and iPad this works only when the app was added to
+  the home screen and opened from there (iOS 16.4 or later).
+- The server needs a key: `npm run secrets -- generate <staging|production> PUSH_KEY`. It is
+  made on the server and never leaves it; the public key that browsers get follows from it.
+  Without it the Me screen shows no notification settings. Replacing the key means every device
+  must switch notifications on again.
+- Messages go only to the push services of Apple, Google, Mozilla and Microsoft (NFR-SEC-019),
+  are encrypted for the device, carry a reader's name and a book title, and are kept by the push
+  service for one day at most. The same news is sent once an hour at most. Devices the push
+  service no longer knows are forgotten. Nothing about who was told what is logged.
+- `sw.js` is the app's service worker; it only shows these messages and opens the app on a tap.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,

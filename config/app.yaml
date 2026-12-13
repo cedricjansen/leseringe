@@ -24,3 +24,5 @@ modules:
   map: { enabled: true }
   # T17: profile photos, re-encoded by the server.
   photos: { enabled: true }
+  # T19: push notifications; on a server only once the secret PUSH_KEY exists.
+  notifications: { enabled: true }

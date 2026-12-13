@@ -6,7 +6,7 @@
  */
 
 export interface LogFields {
-  readonly event: 'request' | 'error' | 'start' | 'job_error' | 'audit_error' | 'mail_error' | `auth_${'error' | 'warn' | 'info' | 'debug'}`;
+  readonly event: 'request' | 'error' | 'start' | 'job_error' | 'audit_error' | 'mail_error' | 'push_error' | 'push_info' | `auth_${'error' | 'warn' | 'info' | 'debug'}`;
   /** Random ID of the request, also stored with its audit events. */
   readonly reqId?: string;
   readonly method?: string;
