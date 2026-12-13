@@ -4,7 +4,8 @@ import path from 'node:path';
  * Keeps feature modules self-contained (NFR-CORE-EXT, NFR-EXT-001, NFR-ARCH-001):
  * - code outside a module may import only its index.ts / index.tsx;
  * - the frontend (src/web) and the server (src/server) never import each other;
- * - only a module's own db/ folder or src/server/core/db/ may use the database driver.
+ * - in app code (src/), only a module's own db/ folder or src/server/core/db/ may use the database
+ *   driver. Test set-up outside src/ may, to create and drop test databases.
  */
 
 const AREAS = ['src/server', 'src/web'];
@@ -53,7 +54,7 @@ export const moduleBoundaries = {
       if (typeof value !== 'string') return;
       if (!value.startsWith('.') && !path.isAbsolute(value)) {
         const driver = value.split('/')[0];
-        if (driver && DB_DRIVERS.has(driver)) {
+        if (driver && DB_DRIVERS.has(driver) && source.relative.startsWith('src/')) {
           const allowed =
             source.relative.startsWith('src/server/core/db/') ||
             (source.area === 'src/server' && source.module !== undefined && source.rest?.startsWith('db/'));
@@ -90,7 +91,3 @@ export const moduleBoundaries = {
   },
 };
 
-export default {
-  meta: { name: 'olympic-reading' },
-  rules: { 'module-boundaries': moduleBoundaries },
-};

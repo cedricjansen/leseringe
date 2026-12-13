@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from './app.ts';
 import { parseConfig } from './config.ts';
+import { createPool } from './db/pool.ts';
 import { defineModule, type Registry } from './module.ts';
 
 const runs: string[] = [];
@@ -31,6 +32,8 @@ async function appWith(yaml: string, webRoot?: string) {
     config: parseConfig(yaml, registry),
     registry,
     version: '0.0.0-0000000',
+    // Never connected: these modules do not query.
+    db: createPool('postgres://unused@127.0.0.1:1/none'),
     ...(webRoot ? { webRoot } : {}),
   });
 }

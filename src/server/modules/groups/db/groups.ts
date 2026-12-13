@@ -1,0 +1,166 @@
+import { isUuid } from '../../../core/db/ids.ts';
+import { CHECK_VIOLATION, isDbError, withTransaction, type Pool, type Queryable } from '../../../core/db/pool.ts';
+
+export type Visibility = 'private' | 'public' | 'on_request';
+export type JoinedVia = 'creator' | 'link' | 'direct' | 'request';
+export type MembershipState = 'active' | 'requested';
+
+export const GROUP_ADMIN = 'admin';
+export const GROUP_MEMBER = 'member';
+
+export interface Group {
+  readonly id: string;
+  readonly name: string;
+  readonly visibility: Visibility;
+  readonly createdBy: string | null;
+  readonly createdAt: Date;
+}
+
+export interface Membership {
+  readonly groupId: string;
+  readonly userId: string;
+  readonly role: string;
+  readonly state: MembershipState;
+  readonly joinedVia: JoinedVia;
+  readonly createdAt: Date;
+}
+
+/** Refused because the group would be left without an active admin (FR-RBAC-002). */
+export class LastGroupAdminError extends Error {
+  override name = 'LastGroupAdminError';
+  constructor() {
+    super('A group needs at least one admin.');
+  }
+}
+
+interface GroupRow {
+  id: string;
+  name: string;
+  visibility: Visibility;
+  created_by: string | null;
+  created_at: Date;
+}
+
+interface MembershipRow {
+  group_id: string;
+  user_id: string;
+  role: string;
+  state: MembershipState;
+  joined_via: JoinedVia;
+  created_at: Date;
+}
+
+const GROUP_COLUMNS = 'id, name, visibility, created_by, created_at';
+const MEMBERSHIP_COLUMNS = 'group_id, user_id, role, state, joined_via, created_at';
+
+const toGroup = (r: GroupRow): Group => ({
+  id: r.id,
+  name: r.name,
+  visibility: r.visibility,
+  createdBy: r.created_by,
+  createdAt: r.created_at,
+});
+
+const toMembership = (r: MembershipRow): Membership => ({
+  groupId: r.group_id,
+  userId: r.user_id,
+  role: r.role,
+  state: r.state,
+  joinedVia: r.joined_via,
+  createdAt: r.created_at,
+});
+
+/** Turns the database's "group needs an admin" refusal into LastGroupAdminError. */
+export async function guardLastAdmin<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    if (isDbError(error, CHECK_VIOLATION, 'group_needs_admin')) throw new LastGroupAdminError();
+    throw error;
+  }
+}
+
+/** Creates a group; its creator becomes its admin (FR-RBAC-003). Visibility defaults to private (FR-GROUP-007). */
+export async function createGroup(
+  pool: Pool,
+  input: { name: string; creatorId: string; visibility?: Visibility },
+): Promise<{ group: Group; membership: Membership }> {
+  return withTransaction(pool, async (tx) => {
+    const groupResult = await tx.query<GroupRow>(
+      `INSERT INTO groups (name, visibility, created_by) VALUES ($1, $2, $3) RETURNING ${GROUP_COLUMNS}`,
+      [input.name, input.visibility ?? 'private', input.creatorId],
+    );
+    const group = groupResult.rows[0];
+    if (!group) throw new Error('INSERT returned no row');
+    const membershipResult = await tx.query<MembershipRow>(
+      `INSERT INTO memberships (group_id, user_id, role, state, joined_via)
+       VALUES ($1, $2, $3, 'active', 'creator') RETURNING ${MEMBERSHIP_COLUMNS}`,
+      [group.id, input.creatorId, GROUP_ADMIN],
+    );
+    const membership = membershipResult.rows[0];
+    if (!membership) throw new Error('INSERT returned no row');
+    return { group: toGroup(group), membership: toMembership(membership) };
+  });
+}
+
+export async function findGroup(db: Queryable, id: string): Promise<Group | undefined> {
+  if (!isUuid(id)) return undefined;
+  const result = await db.query<GroupRow>(`SELECT ${GROUP_COLUMNS} FROM groups WHERE id = $1`, [id]);
+  return result.rows[0] ? toGroup(result.rows[0]) : undefined;
+}
+
+export async function setVisibility(db: Queryable, groupId: string, visibility: Visibility): Promise<void> {
+  await db.query('UPDATE groups SET visibility = $2, updated_at = now() WHERE id = $1', [groupId, visibility]);
+}
+
+/** Adds a membership and records how it was created (FR-GROUP-008). */
+export async function addMembership(
+  db: Queryable,
+  input: { groupId: string; userId: string; joinedVia: Exclude<JoinedVia, 'creator'>; state?: MembershipState; role?: string },
+): Promise<Membership> {
+  const result = await db.query<MembershipRow>(
+    `INSERT INTO memberships (group_id, user_id, role, state, joined_via)
+     VALUES ($1, $2, $3, $4, $5) RETURNING ${MEMBERSHIP_COLUMNS}`,
+    [input.groupId, input.userId, input.role ?? GROUP_MEMBER, input.state ?? 'active', input.joinedVia],
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error('INSERT returned no row');
+  return toMembership(row);
+}
+
+export async function findMembership(db: Queryable, groupId: string, userId: string): Promise<Membership | undefined> {
+  if (!isUuid(groupId) || !isUuid(userId)) return undefined;
+  const result = await db.query<MembershipRow>(
+    `SELECT ${MEMBERSHIP_COLUMNS} FROM memberships WHERE group_id = $1 AND user_id = $2`,
+    [groupId, userId],
+  );
+  return result.rows[0] ? toMembership(result.rows[0]) : undefined;
+}
+
+export async function listMemberships(db: Queryable, groupId: string): Promise<Membership[]> {
+  const result = await db.query<MembershipRow>(
+    `SELECT ${MEMBERSHIP_COLUMNS} FROM memberships WHERE group_id = $1 ORDER BY created_at, user_id`,
+    [groupId],
+  );
+  return result.rows.map(toMembership);
+}
+
+export async function membershipsOfUser(db: Queryable, userId: string): Promise<Membership[]> {
+  const result = await db.query<MembershipRow>(
+    `SELECT ${MEMBERSHIP_COLUMNS} FROM memberships WHERE user_id = $1 ORDER BY created_at, group_id`,
+    [userId],
+  );
+  return result.rows.map(toMembership);
+}
+
+/** Changes a member's group role. Refuses to take admin rights from the last admin. */
+export async function setMemberRole(db: Queryable, groupId: string, userId: string, role: string): Promise<void> {
+  await guardLastAdmin(() =>
+    db.query('UPDATE memberships SET role = $3, updated_at = now() WHERE group_id = $1 AND user_id = $2', [groupId, userId, role]),
+  );
+}
+
+/** Ends a membership. Refuses to remove the last admin (FR-RBAC-002). */
+export async function removeMembership(db: Queryable, groupId: string, userId: string): Promise<void> {
+  await guardLastAdmin(() => db.query('DELETE FROM memberships WHERE group_id = $1 AND user_id = $2', [groupId, userId]));
+}

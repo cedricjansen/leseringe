@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path';
 import { buildApp } from './core/app.ts';
 import { ConfigError, loadConfig } from './core/config.ts';
+import { createPool } from './core/db/pool.ts';
 import { readVersion } from './core/version.ts';
 import { registry } from './registry.ts';
 
@@ -18,7 +19,13 @@ function port(): number {
 try {
   const config = loadConfig(process.env['APP_CONFIG'] ?? join(root, 'config', 'app.yaml'), registry);
   const version = readVersion(root);
-  const app = await buildApp({ config, registry, version, webRoot: join(root, 'dist', 'web') });
+  const databaseUrl = process.env['DATABASE_URL'];
+  if (!databaseUrl) throw new ConfigError('Set DATABASE_URL to the PostgreSQL connection string.');
+  const db = createPool(databaseUrl);
+  const app = await buildApp({ config, registry, version, db, webRoot: join(root, 'dist', 'web') });
+  app.addHook('onClose', async () => {
+    await db.end();
+  });
   const listenPort = port();
   await app.listen({ host: process.env['HOST'] ?? '127.0.0.1', port: listenPort });
   console.log(`Olympic Reading ${version} listening on port ${String(listenPort)}`);

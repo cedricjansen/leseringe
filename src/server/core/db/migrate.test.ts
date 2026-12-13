@@ -1,0 +1,37 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emptyDatabase } from '../../../../tests/db.ts';
+import { migrate } from './migrate.ts';
+
+describe('migrations', () => {
+  let database: Awaited<ReturnType<typeof emptyDatabase>>;
+  beforeAll(async () => {
+    database = await emptyDatabase();
+  });
+  afterAll(async () => {
+    await database.drop();
+  });
+
+  async function tables(): Promise<string[]> {
+    const result = await database.pool.query<{ table_name: string }>(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
+    );
+    return result.rows.map((r) => r.table_name);
+  }
+
+  it('collect every module\'s migrations and apply them in timestamp order', async () => {
+    const ran = await migrate(database.url);
+    expect(ran).toEqual(['20261213120000_users_and_app_roles', '20261213120100_groups_and_memberships']);
+    expect(await tables()).toEqual(['app_roles', 'group_roles', 'groups', 'memberships', 'schema_migrations', 'user_app_roles', 'users']);
+  });
+
+  it('do nothing when there is nothing new', async () => {
+    expect(await migrate(database.url)).toEqual([]);
+  });
+
+  it('can be rolled back completely and applied again', async () => {
+    const down = await migrate(database.url, 'down', 100);
+    expect(down).toHaveLength(2);
+    expect(await tables()).toEqual(['schema_migrations']);
+    expect(await migrate(database.url)).toHaveLength(2);
+  });
+});

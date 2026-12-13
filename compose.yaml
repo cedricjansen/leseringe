@@ -1,0 +1,20 @@
+# Local PostgreSQL for development and tests only. Never used in production (Uberspace provides its own).
+# Reachable only from this PC; no password, because it holds no real data.
+name: olympic-reading
+services:
+  db:
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58 # 18.7
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: olympic_reading
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'olympic_reading']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

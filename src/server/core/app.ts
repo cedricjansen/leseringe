@@ -3,12 +3,14 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { enabledModuleNames, type AppConfig } from './config.ts';
 import { startJobs } from './jobs.ts';
+import type { Pool } from './db/pool.ts';
 import type { Job, ModuleContext, Registry } from './module.ts';
 
 export interface BuildOptions {
   readonly config: AppConfig;
   readonly registry: Registry;
   readonly version: string;
+  readonly db: Pool;
   /** Folder with the built frontend. Served from the same origin as the API. */
   readonly webRoot?: string;
   readonly onJobError?: (job: string, error: unknown) => void;
@@ -26,6 +28,7 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
     if (!moduleConfig?.enabled) continue;
     const ctx: ModuleContext<Record<string, unknown>> = {
       settings: moduleConfig.settings,
+      db: options.db,
       app: { version: options.version, enabledModules },
     };
     if (module.routes) {
