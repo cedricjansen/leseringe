@@ -1,0 +1,20 @@
+# Where `npm run deploy` and `npm run deploy:staging` install the app (NFR-DEP-001, NFR-DEP-006).
+# No secrets here: the SSH key stays in the ssh-agent, the server's host key is pinned in
+# deploy/known_hosts, the database password stays in ~/.pgpass on the server, and app secrets
+# are encrypted on the server (npm run secrets).
+host: kore.uberspace.de
+user: jansence
+knownHosts: deploy/known_hosts
+targets:
+  production:
+    domain: jansence.uber.space
+    port: 3100
+    database: jansence
+    keepReleases: 5
+    keepDumps: 14
+  staging:
+    domain: staging.example.invalid
+    port: 3101
+    database: jansence_staging
+    keepReleases: 3
+    keepDumps: 5

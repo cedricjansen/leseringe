@@ -50,3 +50,26 @@ describe('every build runs the checks', () => {
     expect(build).toContain('scan:pins');
   });
 });
+
+describe('NFR-DEP-001: build, release and deploy are each one command, started by hand', () => {
+  it('has the commands', () => {
+    expect(scripts['build']).toBeDefined();
+    expect(scripts['release']).toBe('node scripts/deploy/release.ts');
+    expect(scripts['deploy']).toBe('node scripts/deploy/deploy.ts production');
+    expect(scripts['deploy:staging']).toBe('node scripts/deploy/deploy.ts staging');
+  });
+
+  it('never deploys or releases from another command or a lifecycle hook', () => {
+    for (const [name, command] of Object.entries(scripts)) {
+      if (['release', 'deploy', 'deploy:staging'].includes(name)) continue;
+      expect(command, name).not.toMatch(/deploy\.ts|release\.ts|npm run (deploy|release)/);
+    }
+    for (const hook of ['postbuild', 'posttest', 'postcheck', 'postinstall', 'postrelease']) {
+      expect(scripts[hook], hook).toBeUndefined();
+    }
+  });
+
+  it('npm run build builds whatever branch is checked out', () => {
+    expect(scripts['build']).not.toMatch(/main|checkout|tag/);
+  });
+});

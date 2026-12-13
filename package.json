@@ -23,13 +23,19 @@
     "test:unit": "vitest run",
     "test:browser": "playwright test",
     "test": "npm run db:up && npm run build:app && npm run test:unit && npm run test:browser",
-    "check": "npm run build && npm run db:up && npm run test:unit && npm run test:browser"
+    "check": "npm run build && npm run db:up && npm run test:unit && npm run test:browser",
+    "release": "node scripts/deploy/release.ts",
+    "deploy": "node scripts/deploy/deploy.ts production",
+    "deploy:staging": "node scripts/deploy/deploy.ts staging",
+    "deploy:setup": "node scripts/deploy/setup.ts",
+    "secrets": "node scripts/deploy/secrets.ts"
   },
   "dependencies": {
     "@fastify/static": "11.0.0",
     "fastify": "5.12.9",
     "node-pg-migrate": "9.0.1",
     "pg": "8.23.1",
+    "pgpass": "1.0.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "yaml": "2.9.1",

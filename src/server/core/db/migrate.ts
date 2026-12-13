@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { runner } from 'node-pg-migrate';
+import { connectionConfig } from './password.ts';
 
 const root = resolve(import.meta.dirname, '..', '..', '..', '..').split('\\').join('/');
 
@@ -15,7 +16,7 @@ export const MIGRATION_GLOBS = [
 
 export async function migrate(databaseUrl: string, direction: 'up' | 'down' = 'up', count?: number): Promise<string[]> {
   const ran = await runner({
-    databaseUrl,
+    databaseUrl: connectionConfig(databaseUrl),
     dir: MIGRATION_GLOBS,
     useGlob: true,
     direction,

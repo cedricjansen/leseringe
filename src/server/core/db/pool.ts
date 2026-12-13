@@ -1,11 +1,12 @@
 import pg from 'pg';
+import { connectionConfig } from './password.ts';
 
 export type Pool = pg.Pool;
 /** A pool or a client inside a transaction. Repositories accept either. */
 export type Queryable = Pick<pg.Pool, 'query'> | pg.PoolClient;
 
 export function createPool(connectionString: string): Pool {
-  return new pg.Pool({ connectionString, max: 10, idleTimeoutMillis: 30_000 });
+  return new pg.Pool({ ...connectionConfig(connectionString), max: 10, idleTimeoutMillis: 30_000 });
 }
 
 /** Runs fn in one transaction: committed if it returns, rolled back if it throws. */
