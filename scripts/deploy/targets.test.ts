@@ -126,9 +126,13 @@ describe('NFR-SEC-014, NFR-SEC-017: a nightly encrypted backup with a restore te
     expect(without.timer).toBeNull();
     expect(Object.keys(without.files)).not.toContain('olympic-reading-production-backup-alert.service');
     expect(without.files['olympic-reading-production-backup.service']).not.toContain('OnFailure');
+    expect(without.files['olympic-reading-production-backup.service']).not.toContain('--target');
 
     const { files } = renderBackupUnits(production, ['BACKUP_KEY', 'ALERT_EMAIL']);
     expect(files['olympic-reading-production-backup.service']).toContain('OnFailure=olympic-reading-production-backup-alert.service');
+    // NFR-SEC-023: the backup itself mails its report when it succeeds.
+    expect(files['olympic-reading-production-backup.service']).toContain('--keep 14 --target production\n');
+    expect(files['olympic-reading-production-backup.service']).toContain('LoadCredentialEncrypted=ALERT_EMAIL:');
     const alert = files['olympic-reading-production-backup-alert.service'] ?? '';
     expect(alert).toContain('ExecStart=/usr/bin/node scripts/backup.ts alert --target production');
     expect(alert).toContain('LoadCredentialEncrypted=ALERT_EMAIL:');
