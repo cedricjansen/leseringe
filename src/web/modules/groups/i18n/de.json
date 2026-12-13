@@ -17,15 +17,18 @@
   "close": "Fertig",
   "admin": "Admin",
   "you": "{name} (du)",
-  "makeAdmin": "Zum Admin machen",
-  "makeMember": "Admin entziehen",
   "settings": "Gruppeneinstellungen",
-  "save": "Speichern",
   "saved": "Gespeichert.",
   "delete": "Gruppe löschen",
   "confirmDelete": "„{name}“ für alle löschen? Die Mitglieder behalten ihre Bücher.",
   "leave": "Gruppe verlassen",
   "confirmLeave": "„{name}“ verlassen? Deine Bücher bleiben deine.",
   "lastAdmin": "Du bist der einzige Admin. Mach zuerst ein anderes Mitglied zum Admin oder lösche die Gruppe.",
-  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  "openSettings": "Einstellungen",
+  "back": "Gruppe",
+  "general": "Allgemein",
+  "admins": "Admins",
+  "adminsHelp": "Admins können die Gruppe umbenennen und ihre Sichtbarkeit ändern. Eine Gruppe hat immer mindestens einen Admin.",
+  "danger": "Löscht die Gruppe für alle. Die Mitglieder behalten ihre Bücher."
 }

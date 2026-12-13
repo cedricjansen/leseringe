@@ -1,4 +1,4 @@
-# Olympic Reading
+# Leseringe
 
 A private reading challenge web app. See `CLAUDE.md` for working rules and `docs/tasks.md` for tasks.
 Requirements, the design mockup and the security review are kept locally in `docs/` and are not
