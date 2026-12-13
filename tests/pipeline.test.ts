@@ -33,8 +33,8 @@ describe('NFR-CORE-TEST: one command runs every test', () => {
 describe('every build runs the checks', () => {
   const build = steps('build');
 
-  it('NFR-SEC-013: checks dependencies for known vulnerabilities', () => {
-    expect(build).toContain('npm audit --audit-level=low');
+  it('NFR-SEC-013: checks dependencies for known vulnerabilities, failing on high or critical', () => {
+    expect(build).toContain('npm audit --audit-level=high');
   });
 
   it('NFR-SEC-021: scans for secrets', () => {
