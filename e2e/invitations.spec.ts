@@ -1,0 +1,86 @@
+import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { codeFor, invitationToken, newEmail, PASSWORD, signUp } from './helpers.ts';
+
+async function newPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext(devices['iPhone 15']);
+  return context.newPage();
+}
+
+/** Creates a group as a new admin and returns an invitation link made in its settings. */
+async function groupWithLink(page: Page, name: string): Promise<string> {
+  await signUp(page, 'Ada');
+  await page.goto('/group');
+  await page.getByLabel('Group name').fill(name);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+  const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
+  expect(link).toMatch(/\/join#[A-Za-z0-9_-]{43}$/);
+  await expect(page.getByText('Link until')).toBeVisible();
+  return link;
+}
+
+test('FR-AUTH-006: without an invitation link nobody can create an account', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByText('New here? You need an invitation link from a group.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
+});
+
+test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is in the group', async ({ page, browser }) => {
+  const link = await groupWithLink(page, 'Family');
+
+  const guest = await newPage(browser);
+  const email = newEmail();
+  await guest.goto(link);
+  await expect(guest.getByRole('heading', { name: 'You are invited' })).toBeVisible();
+  await expect(guest.getByText('Join “Family” and read around the world.')).toBeVisible();
+  await guest.getByLabel('Display name').fill('Ben');
+  await guest.getByLabel('Email').fill(email);
+  await guest.getByLabel('Password (at least 12 characters)').fill(PASSWORD);
+  await guest.getByRole('button', { name: 'Continue' }).click();
+  await guest.getByLabel('Digit 1 of 6').waitFor();
+  await guest.keyboard.insertText(await codeFor(email));
+  await expect(guest.getByRole('button', { name: 'Switch group, now Family' })).toBeVisible();
+  await expect(guest.getByText('Ada', { exact: true })).toBeVisible();
+  await expect(guest.getByText('Ben (you)')).toBeVisible();
+
+  // The admin sees who joined, and can remove them.
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('1 person joined')).toBeVisible();
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+  await guest.context().close();
+});
+
+test('FR-AUTH-011: someone with an account joins with it', async ({ page, browser }) => {
+  const link = await groupWithLink(page, 'Book Club');
+  const member = await newPage(browser);
+  await signUp(member, 'Cleo');
+  await member.goto(link);
+  await expect(member.getByText('Join “Book Club” with your account.')).toBeVisible();
+  await member.getByRole('button', { name: 'Join group' }).click();
+  await expect(member.getByRole('button', { name: 'Switch group, now Book Club' })).toBeVisible();
+  await expect(member.getByText('Cleo (you)')).toBeVisible();
+  await member.context().close();
+});
+
+test('FR-RBAC-005: a revoked link stops working at once', async ({ page, browser }) => {
+  const link = await groupWithLink(page, 'Closed');
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Revoke' }).click();
+  await expect(page.getByText('Link until')).toHaveCount(0);
+
+  const guest = await newPage(browser);
+  await guest.goto(link);
+  await expect(guest.getByText('This invitation link has expired or was revoked.')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
+  await guest.context().close();
+});
+
+test('FR-RBAC-003: the first admin signs up with the one-use admin link', async ({ page }) => {
+  await page.goto(`/join#${await invitationToken()}`);
+  await expect(page.getByText('Create the first account of Leseringe. It becomes the app admin.')).toBeVisible();
+});

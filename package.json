@@ -32,7 +32,8 @@
     "deploy": "node scripts/deploy/deploy.ts production",
     "deploy:staging": "node scripts/deploy/deploy.ts staging",
     "deploy:setup": "node scripts/deploy/setup.ts",
-    "secrets": "node scripts/deploy/secrets.ts"
+    "secrets": "node scripts/deploy/secrets.ts",
+    "invite:admin": "node scripts/deploy/invite-admin.ts"
   },
   "dependencies": {
     "@better-auth/kysely-adapter": "1.7.30",

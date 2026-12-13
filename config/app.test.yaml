@@ -7,6 +7,8 @@ modules:
   auth:
     baseUrl: http://127.0.0.1:4317
     secureCookies: false
-    signUp: true
     # Many tests ask for codes from the same address within minutes.
     limits: { codeRequests: 1000, attempts: 1000 }
+  groups:
+    # Many tests look up invitation links from the same address.
+    invitationLookups: 10000

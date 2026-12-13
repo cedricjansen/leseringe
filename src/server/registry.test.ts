@@ -32,10 +32,9 @@ describe('NFR-CFG-003: the registry in code lists every module', () => {
     expect(() => loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', `app.${environment}.yaml`))).not.toThrow();
   });
 
-  it('keeps sign-up without invitation off in production, with secure cookies and real mail', () => {
+  it('uses secure cookies and real mail in production', () => {
     const production = loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', 'app.production.yaml'));
     expect(production.modules['auth']?.settings).toMatchObject({
-      signUp: false,
       secureCookies: true,
       baseUrl: 'https://leseringe.de',
       limits: { codeRequests: 5, attempts: 10 },

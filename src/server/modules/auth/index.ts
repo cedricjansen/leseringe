@@ -14,8 +14,6 @@ export const APP_ADMIN = 'app_admin';
 export const AUTH_SECRETS = { authSecret: 'AUTH_SECRET', emailKey: 'EMAIL_KEY', emailHashKey: 'EMAIL_HASH_KEY' } as const;
 
 const settings = z.strictObject({
-  /** Sign-up without an invitation. Off: until invitations exist (T08), only staging and tests switch it on. */
-  signUp: z.boolean().default(false),
   /** Address of the app; cookies are bound to it. */
   baseUrl: z.url({ protocol: /^https?$/ }).default('https://leseringe.de'),
   /** Secure cookies (HTTPS only). Only local development and tests switch this off. */
@@ -86,6 +84,6 @@ export const authModule = defineModule({
   },
   routes(scope, ctx) {
     const { auth, secrets } = authFor(ctx);
-    authRoutes(scope, ctx as never, { auth, secrets, signUp: ctx.settings.signUp, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
+    authRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
   },
 });

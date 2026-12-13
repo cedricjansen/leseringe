@@ -12,8 +12,6 @@ export interface User {
 
 export interface Session {
   readonly user: User | null;
-  /** Whether new accounts can be made without an invitation (off in production until T08). */
-  readonly signUp: boolean;
 }
 
 export interface ApiResult<T> {

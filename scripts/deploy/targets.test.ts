@@ -92,6 +92,8 @@ describe('NFR-CFG-001: a release carries the configuration of every target', () 
       expect(renderUnit(loadTarget(name), [])).toContain(`Environment=APP_ENV=${name}`);
     }
     expect(PACKAGE_CONTENTS).toContain('config/mail');
+    // FR-RBAC-003: npm run invite:admin runs it on the server.
+    expect(PACKAGE_CONTENTS).toContain('scripts/invite-admin.ts');
     expect(PACKAGE_CONTENTS.filter((p) => /development|test/.test(p))).toEqual([]);
   });
 });

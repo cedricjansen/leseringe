@@ -27,6 +27,10 @@
   "error.tooMany": "Zu viele Versuche. Bitte warte ein paar Minuten.",
   "error.passwordTooShort": "Das Passwort braucht mindestens 12 Zeichen.",
   "error.invalidInput": "Bitte prüfe deine Eingaben.",
-  "error.closed": "Neue Konten brauchen einen Einladungslink einer Gruppe.",
-  "error.generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal."
+  "error.generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
+  "invited": "Du bist eingeladen",
+  "joinGroup": "Tritt „{group}“ bei und lies dich um die Welt.",
+  "joinFirst": "Erstelle das erste Konto von Leseringe. Es wird der App-Admin.",
+  "invitationExpired": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link.",
+  "error.invitation": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link."
 }

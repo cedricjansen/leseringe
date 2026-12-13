@@ -7,4 +7,3 @@ modules:
   auth:
     baseUrl: http://localhost:5173
     secureCookies: false
-    signUp: true

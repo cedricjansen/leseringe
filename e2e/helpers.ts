@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 
 /** Where the test server writes mails (config/app.test.yaml). */
@@ -43,15 +44,31 @@ export async function codeFor(email: string): Promise<string> {
   throw new Error(`No mail to ${email}`);
 }
 
+/**
+ * FR-AUTH-006, FR-RBAC-003: an account needs an invitation link. Made with the first admin's
+ * command, so test accounts start in no group.
+ */
+export async function invitationToken(): Promise<string> {
+  const output = execFileSync(process.execPath, ['scripts/invite-admin.ts'], {
+    cwd: resolve(import.meta.dirname, '..'),
+    // The browser tests' database (see playwright.config.ts).
+    env: { ...process.env, DATABASE_URL: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:55432/olympic_reading' },
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  return Promise.resolve(output.trim());
+}
+
 /** Creates an account through the API; the page's browser is then signed in. */
 export async function signUp(page: Page, name = 'Anna'): Promise<string> {
   const email = newEmail();
+  const invitation = await invitationToken();
   const origin = new URL(page.url() === 'about:blank' ? 'http://127.0.0.1:4317' : page.url()).origin;
   const headers = { origin };
-  const requested = await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en' } });
+  const requested = await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en', invitation } });
   if (requested.status() !== 202) throw new Error(`Code request failed: ${String(requested.status())} ${await requested.text()}`);
   const code = await codeFor(email);
-  const response = await page.request.post('/api/auth/sign-up', { headers, data: { email, code, displayName: name, password: PASSWORD, language: 'en' } });
+  const response = await page.request.post('/api/auth/sign-up', { headers, data: { email, code, displayName: name, password: PASSWORD, language: 'en', invitation } });
   if (response.status() !== 201) throw new Error(`Sign-up failed: ${String(response.status())}`);
   return email;
 }

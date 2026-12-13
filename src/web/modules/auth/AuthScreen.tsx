@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type ApiResult, type User } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
+import { clearInvitation, type InvitationPreview } from '../../core/invitation.ts';
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
 import { Logo } from '../../core/Logo.tsx';
 import { CodeInput } from './CodeInput.tsx';
@@ -32,8 +33,8 @@ function errorKey(result: ApiResult<unknown>): string {
       return 'auth.error.invalidCode';
     case 'invalid_input':
       return 'auth.error.invalidInput';
-    case 'sign_up_closed':
-      return 'auth.error.closed';
+    case 'invitation_invalid':
+      return 'auth.error.invitation';
     default:
       return 'auth.error.generic';
   }
@@ -44,9 +45,29 @@ function errorKey(result: ApiResult<unknown>): string {
  * mockup. The name and password typed for sign-up stay in the page until the code is confirmed;
  * only then does the server create the account.
  */
-export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
+export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
   const { t, language } = useI18n();
-  const [step, setStep] = useState<Step>('signIn');
+  // With an invitation link, the page starts with creating the account.
+  const [step, setStep] = useState<Step>(invitation ? 'signUp' : 'signIn');
+  // What the link leads to; 'invalid' once the server says it has expired or was revoked.
+  const [preview, setPreview] = useState<InvitationPreview | 'invalid' | null>(null);
+  const signUp = invitation !== null && preview !== 'invalid';
+
+  useEffect(() => {
+    if (!invitation) return undefined;
+    let current = true;
+    void api<{ invitation: InvitationPreview }>('POST', 'groups/invitations/preview', { token: invitation }).then((result) => {
+      if (!current) return;
+      if (result.ok) setPreview(result.data.invitation);
+      else if (result.status === 404) {
+        setPreview('invalid');
+        setStep('signIn');
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [invitation]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -121,7 +142,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
         break;
       case 'signUp':
         if (tooShort()) return;
-        void send<Sent>('POST', 'auth/sign-up/code', { email, language }, (data) => {
+        void send<Sent>('POST', 'auth/sign-up/code', { email, language, invitation }, (data) => {
           go('code');
           startWait(data.retryAfter);
         }, () => go('code'));
@@ -143,10 +164,14 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
   }
 
   const createAccount = (value: string) =>
-    void send('POST', 'auth/sign-up', { email, code: value, displayName, password, language }, signedIn);
+    void send('POST', 'auth/sign-up', { email, code: value, displayName, password, language, invitation }, (data: { user: User }) => {
+      // The server used the link: the new account is in the group.
+      clearInvitation();
+      signedIn(data);
+    });
 
   const resend = () =>
-    void send<Sent>('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', { email, language }, (data) => {
+    void send<Sent>('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', step === 'code' ? { email, language, invitation } : { email, language }, (data) => {
       setNotice('auth.resent');
       startWait(data.retryAfter);
     });
@@ -213,12 +238,15 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
           {field({ id: 'password', label: t('auth.password'), value: password, set: setPassword, type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           {button(t('auth.signIn'))}
           {link(t('auth.forgot'), () => go('forgot'))}
-          {signUp ? link(t('auth.signUpLink'), () => go('signUp')) : <p className="sub hint">{t('auth.noAccount')}</p>}
+          {signUp ? link(t('auth.signUpLink'), () => go('signUp')) : <p className="sub hint">{t(preview === 'invalid' ? 'auth.invitationExpired' : 'auth.noAccount')}</p>}
         </>
       );
       break;
     case 'signUp':
-      heading = t('auth.createAccount');
+      heading = preview && preview !== 'invalid' ? t('auth.invited') : t('auth.createAccount');
+      if (preview && preview !== 'invalid') {
+        intro = preview.groupName ? t('auth.joinGroup', { group: preview.groupName }) : t('auth.joinFirst');
+      }
       body = (
         <>
           {field({ id: 'name', label: t('auth.displayName'), value: displayName, set: setDisplayName, autoComplete: 'nickname', maxLength: 40 })}

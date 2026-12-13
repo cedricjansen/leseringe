@@ -27,6 +27,10 @@
   "error.tooMany": "Too many attempts. Please wait a few minutes.",
   "error.passwordTooShort": "The password needs at least 12 characters.",
   "error.invalidInput": "Please check your entries.",
-  "error.closed": "New accounts need an invitation link from a group.",
-  "error.generic": "Something went wrong. Please try again."
+  "error.generic": "Something went wrong. Please try again.",
+  "invited": "You are invited",
+  "joinGroup": "Join “{group}” and read around the world.",
+  "joinFirst": "Create the first account of Leseringe. It becomes the app admin.",
+  "invitationExpired": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link.",
+  "error.invitation": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link."
 }

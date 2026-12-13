@@ -3,8 +3,8 @@ import type { User } from './api.ts';
 
 /** What the shell gives a sign-in screen. */
 export interface SignInProps {
-  /** Whether new accounts can be made here. */
-  readonly signUp: boolean;
+  /** The invitation link this tab was opened with (FR-AUTH-006): only with one can an account be made. */
+  readonly invitation: string | null;
   readonly onSignedIn: (user: User) => void;
 }
 
