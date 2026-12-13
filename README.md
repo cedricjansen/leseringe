@@ -174,6 +174,25 @@ different ones per person and entry. Tapping one's own reaction takes it back. H
 pressing and holding a reaction names who reacted, counting only people who share a group
 with the viewer. Un-finishing a book removes its finish entry's reactions.
 
+## Map
+
+The `map` module shows the books of everyone in the chosen group (or all groups) on a
+full-screen world map, as pins in each book's country, or in the middle of its continent when
+it has none. Started books have a hollow pin, finished ones a filled one; nearby pins join into
+a cluster that shows its rings' colours, and tapping it lists its books.
+
+- The map data comes from [OpenFreeMap](https://openfreemap.org) (OpenStreetMap), but always
+  through the app: `/api/map/tiles/*` fetches only map tiles, the tile list and the two fonts
+  the map uses, for signed-in people, and keeps them in memory (`cacheMegabytes`). Readers'
+  browsers never contact the map service, so it learns nothing about them, and the page's
+  content security policy stays closed.
+- Below zoom 3 the map draws continents from the Natural Earth data shipped with the app
+  (`src/web/modules/map/data/`), which saves loading large world tiles. Countries are tinted
+  in their ring's colour; Russia and Turkey take Europe's, Kazakhstan Asia's, and a book in a
+  two-continent country is placed in the part that matches its ring.
+- `map.tiles: false` turns the map service off (the tests do this); the outlines and pins still
+  show.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,

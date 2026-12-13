@@ -5,6 +5,10 @@ import { MemberDots } from './MemberDots.tsx';
 import { MyProfile, PersonProfile } from './MyProfile.tsx';
 import { StatusBar } from './StatusBar.tsx';
 
+// For the map (T16): covers, the rings' countries, and a signal when books change.
+export { BookCover } from './BookCover.tsx';
+export { loadRegions, onBooksChanged } from './data.ts';
+
 /**
  * Books (T10 to T12): the Activity and Add tabs, the profile on the Me screen, the status bar,
  * and how people show in groups.

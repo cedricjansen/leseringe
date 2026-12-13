@@ -1,0 +1,14 @@
+{
+  "label": "Weltkarte mit den Büchern aller",
+  "books": "Bücher hier",
+  "cluster": "{count} Bücher hier",
+  "pinStarted": "{name} liest {title}",
+  "pinFinished": "{name} hat {title} beendet",
+  "started": "begonnen",
+  "finished": "beendet",
+  "zoomIn": "Vergrößern",
+  "zoomOut": "Verkleinern",
+  "world": "Ganze Welt",
+  "empty": "Noch keine Bücher. Beginne eines im Tab „Neu“.",
+  "error": "Die Bücher der Karte konnten nicht geladen werden. Bitte versuche es noch einmal."
+}

@@ -12,23 +12,33 @@ export interface OutboundRequest {
   /** Hosts that may be asked, by exact name or pattern; redirects must stay among them. */
   readonly allowHosts: readonly (string | RegExp)[];
   /** What the answer must be. */
-  readonly accept: 'json' | 'image';
+  readonly accept: 'json' | 'image' | 'tile';
+  /** Ask for a gzip-compressed answer, kept compressed (maxBytes counts compressed bytes). */
+  readonly gzip?: boolean;
   readonly maxBytes: number;
   readonly timeoutMs: number;
 }
 
 export interface OutboundResponse {
   readonly contentType: string;
+  /** "gzip" when the body is still compressed. */
+  readonly encoding?: 'gzip';
   readonly body: Buffer;
 }
 
 export class OutboundError extends Error {}
 
 const MAX_REDIRECTS = 3;
-const ACCEPT = { json: 'application/json', image: 'image/jpeg,image/png,image/gif,image/webp' } as const;
+const ACCEPT = {
+  json: 'application/json',
+  image: 'image/jpeg,image/png,image/gif,image/webp',
+  tile: 'application/vnd.mapbox-vector-tile,application/x-protobuf',
+} as const;
 const CONTENT = {
   json: /^application\/json\b/i,
   image: /^image\/(jpeg|png|gif|webp)$/i,
+  // Vector map tiles and map fonts (protocol buffers).
+  tile: /^application\/(vnd\.mapbox-vector-tile|x-protobuf)$/i,
 } as const;
 /** Named generically: nothing about the person or the server is sent along. */
 const USER_AGENT = 'Leseringe/1.0 (+https://leseringe.de)';
@@ -122,6 +132,7 @@ export interface RawResponse {
   readonly status: number;
   readonly location: string | undefined;
   readonly contentType: string;
+  readonly encoding?: string | undefined;
   readonly body: Buffer;
 }
 
@@ -135,7 +146,7 @@ export const httpsTransport: Transport = (url, options) =>
       url,
       {
         method: 'GET',
-        headers: { accept: ACCEPT[options.accept], 'user-agent': USER_AGENT },
+        headers: { accept: ACCEPT[options.accept], 'user-agent': USER_AGENT, ...(options.gzip ? { 'accept-encoding': 'gzip' } : {}) },
         lookup: publicOnlyLookup() as never,
         timeout: options.timeoutMs,
       },
@@ -161,7 +172,15 @@ export const httpsTransport: Transport = (url, options) =>
             reject(new OutboundError('Answer too large.'));
           } else chunks.push(chunk);
         });
-        res.on('end', () => resolve({ status, location: undefined, contentType: String(res.headers['content-type'] ?? ''), body: Buffer.concat(chunks) }));
+        res.on('end', () =>
+          resolve({
+            status,
+            location: undefined,
+            contentType: String(res.headers['content-type'] ?? ''),
+            encoding: res.headers['content-encoding'],
+            body: Buffer.concat(chunks),
+          }),
+        );
         res.on('error', reject);
       },
     );
@@ -189,6 +208,10 @@ export async function fetchAllowed(address: string, options: OutboundRequest, tr
       throw new OutboundError('Unexpected kind of answer.');
     }
     if (response.body.length > options.maxBytes) throw new OutboundError('Answer too large.');
+    const encoding = response.encoding?.trim().toLowerCase();
+    if (encoding === 'gzip' && options.gzip) return { contentType, encoding: 'gzip', body: response.body };
+    // Anything else compressed was not asked for and is not passed on.
+    if (encoding && encoding !== 'identity') throw new OutboundError('Unexpected encoding.');
     return { contentType, body: response.body };
   }
   throw new OutboundError('Too many redirects.');

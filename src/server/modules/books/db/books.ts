@@ -252,3 +252,28 @@ export async function boardEvents(
   const last = page.at(-1);
   return { events, next: rows.length > limit && last ? formatCursor({ at: last.at_text, kind: last.kind, bookId: last.id }) : null };
 }
+
+/** FR-MAP-002: a book on the map, with its reader. */
+export interface MapBook {
+  readonly user: { readonly id: string; readonly displayName: string };
+  readonly book: Book;
+}
+
+/** The most pins the map shows; the newest books first. */
+export const MAP_LIMIT = 2000;
+
+/** FR-MAP-002, FR-GROUP-003: the books of the given people, newest first, for the map. */
+export async function mapBooks(db: Queryable, userIds: readonly string[]): Promise<MapBook[]> {
+  const ids = userIds.filter(isUuid);
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<BookRow & { user_id: string; display_name: string }>(
+    `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review,
+            u.id AS user_id, u.display_name
+       FROM books b JOIN users u ON u.id = b.user_id
+      WHERE b.user_id = ANY($1::uuid[])
+      ORDER BY b.started_at DESC, b.id
+      LIMIT $2`,
+    [ids, MAP_LIMIT],
+  );
+  return rows.map((row) => ({ user: { id: row.user_id, displayName: row.display_name }, book: toBook(row) }));
+}

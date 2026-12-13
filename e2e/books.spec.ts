@@ -37,9 +37,10 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
   await page.getByLabel('Title', { exact: true }).fill('Half of a Yellow Sun');
   await page.getByRole('radio', { name: 'Africa' }).click();
   await page.getByRole('button', { name: 'Start reading' }).click();
-  // Both are listed under "Reading now" (the made-up covers carry the titles too).
-  await expect(page.locator('b', { hasText: 'Der Schwarm' })).toBeVisible();
-  await expect(page.locator('b', { hasText: 'Half of a Yellow Sun' })).toBeVisible();
+  // Both are listed under "Reading now" (the made-up covers carry the titles too); the status
+  // bar, outside the screen, shows one of them as well.
+  await expect(page.getByRole('main').locator('b', { hasText: 'Der Schwarm' })).toBeVisible();
+  await expect(page.getByRole('main').locator('b', { hasText: 'Half of a Yellow Sun' })).toBeVisible();
 });
 
 test('FR-BOOK-002: when the search is down, the own entry still works', async ({ page }) => {

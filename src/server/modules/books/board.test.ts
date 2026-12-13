@@ -135,3 +135,27 @@ describe('FR-BOARD-003: older entries in pages, none skipped or repeated', () =>
     expect(parseCursor(formatCursor(cursor))).toEqual(cursor);
   });
 });
+
+describe('FR-MAP-002, FR-GROUP-004, FR-GROUP-003: the map\'s pins for one group or all, never strangers', () => {
+  interface Pins {
+    pins: { user: { displayName: string }; book: { title: string; ring: string; status: string } }[];
+  }
+  const pins = async (user: string, query = '') => (await call('GET', `/map${query}`, user)).json<Pins>().pins.map((p) => `${p.user.displayName}:${p.book.title}:${p.book.status}`);
+
+  it('shows the group\'s books, started and finished, each once in "all"', async () => {
+    const ada = await person('Ada');
+    const ben = await person('Ben');
+    const cleo = await person('Cleo');
+    const stranger = await person('Stranger');
+    const first = await group(ada, ben);
+    await group(ada, ben, cleo);
+    await book(ben, 'Dune', '2027-01-01T10:00:00Z', '2027-02-01T10:00:00Z');
+    await book(cleo, 'Emma', '2027-03-01T10:00:00Z');
+    await book(stranger, 'Secret', '2027-04-01T10:00:00Z');
+    expect(await pins(ada)).toEqual(['Cleo:Emma:started', 'Ben:Dune:finished']);
+    expect(await pins(ada, `?group=${first}`)).toEqual(['Ben:Dune:finished']);
+    expect(await pins(stranger)).toEqual(['Stranger:Secret:started']);
+    expect((await call('GET', `/map?group=${first}`, stranger)).statusCode).toBe(404);
+    expect((await call('GET', '/map', null)).statusCode).toBe(401);
+  });
+});
