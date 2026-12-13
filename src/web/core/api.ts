@@ -24,7 +24,7 @@ export interface ApiResult<T> {
 }
 
 /** Calls the app's API on the same origin; the session cookie goes along automatically. */
-export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
+export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
   const response = await fetch(`/api/${path}`, {
     method,
     credentials: 'same-origin',

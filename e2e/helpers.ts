@@ -14,7 +14,8 @@ export function newEmail(): string {
 
 /** Waits for the code mailed to an address and removes the mail. */
 export async function codeFor(email: string): Promise<string> {
-  for (let i = 0; i < 100; i++) {
+  // Up to 15 seconds: with tests in parallel, sending can take a few seconds.
+  for (let i = 0; i < 300; i++) {
     let files: string[] = [];
     try {
       files = readdirSync(OUTBOX);

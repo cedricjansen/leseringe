@@ -3,27 +3,13 @@ import { buildApp } from './core/app.ts';
 import { ConfigError, loadConfig } from './core/config.ts';
 import { createLogger } from './core/log.ts';
 import { databaseAuditSink } from './modules/audit/index.ts';
-import { appRolesOf } from './modules/auth/index.ts';
-import { findMembership } from './modules/groups/index.ts';
-import type { AccessResolver } from './core/security/permissions.ts';
-import type { Pool } from './core/db/pool.ts';
+import { accessResolver } from './access.ts';
 import { createPool } from './core/db/pool.ts';
 import { readVersion } from './core/version.ts';
 import { registry } from './registry.ts';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const log = createLogger();
-
-/** Roles come from the auth module (app roles) and the groups module (active memberships). */
-function accessResolver(db: Pool): AccessResolver {
-  return {
-    appRoles: (userId) => appRolesOf(db, userId),
-    groupRole: async (userId, groupId) => {
-      const membership = await findMembership(db, groupId, userId);
-      return membership?.state === 'active' ? membership.role : null;
-    },
-  };
-}
 
 function port(): number {
   const value = Number(process.env['PORT'] ?? '3000');
