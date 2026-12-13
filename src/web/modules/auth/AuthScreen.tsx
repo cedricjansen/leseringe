@@ -4,9 +4,13 @@ import { useI18n } from '../../core/i18n.ts';
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
 import { Logo } from '../../core/Logo.tsx';
 import { CodeInput } from './CodeInput.tsx';
+import { directionBetween, transition } from '../../core/transition.ts';
 import type { SignInProps } from '../../core/module.ts';
 
 type Step = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
+/** How deep each step is: deeper steps slide in from the right, going back slides out. */
+const DEPTH: Readonly<Record<Step, number>> = { signIn: 0, signUp: 1, forgot: 1, code: 2, reset: 2 };
+
 /** The answer to a request for a code. */
 interface Sent {
   readonly retryAfter?: number;
@@ -65,16 +69,17 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
     setWaitUntil(Date.now() + (seconds ?? 0) * 1000);
   };
 
-  const go = (next: Step) => {
-    setError(null);
-    setNotice(null);
-    setCode('');
-    if (next === 'signIn' || next === 'signUp' || next === 'forgot') {
-      setPassword('');
-      setWaitUntil(0);
-    }
-    setStep(next);
-  };
+  const go = (next: Step) =>
+    transition(directionBetween(DEPTH[step], DEPTH[next]), () => {
+      setError(null);
+      setNotice(null);
+      setCode('');
+      if (next === 'signIn' || next === 'signUp' || next === 'forgot') {
+        setPassword('');
+        setWaitUntil(0);
+      }
+      setStep(next);
+    });
 
   /** Sends a request; on success runs then(), otherwise shows the reason. */
   async function send<T>(method: 'POST', path: string, body: unknown, then: (data: T) => void, onWait?: () => void) {

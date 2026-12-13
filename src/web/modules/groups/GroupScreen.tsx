@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
+import { transition } from '../../core/transition.ts';
 
 type Visibility = 'private' | 'public' | 'on_request';
 const VISIBILITIES: readonly Visibility[] = ['private', 'public', 'on_request'];
@@ -69,7 +70,7 @@ export function GroupScreen() {
   const [reload, setReload] = useState<{ prefer: string | null | undefined }>({ prefer: undefined });
   const load = useCallback((prefer?: string | null) => {
     // Leaving or deleting the group closes its settings.
-    if (prefer === null) setSettings(false);
+    if (prefer === null) transition('back', () => setSettings(false));
     setReload({ prefer });
   }, []);
 
@@ -129,7 +130,7 @@ export function GroupScreen() {
 
   const current = groups.find((g) => g.id === selected);
   if (settings && detail?.id === selected) {
-    return <GroupSettings key={detail.id} detail={detail} onChanged={load} onBack={() => setSettings(false)} />;
+    return <GroupSettings key={detail.id} detail={detail} onChanged={load} onBack={() => transition('back', () => setSettings(false))} />;
   }
   return (
     <>
@@ -137,7 +138,7 @@ export function GroupScreen() {
         <span>{current?.name}</span>
         <Chevron />
       </button>
-      {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => setSettings(true)} />}
+      {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} />}
       {sheet && <GroupSheet groups={groups} selected={selected} onChoose={choose} onCreated={created} onClose={() => setSheet(false)} />}
     </>
   );

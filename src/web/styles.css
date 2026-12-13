@@ -742,3 +742,83 @@ label.row > span:first-child:not(.avatar, .grow) {
     transition: none;
   }
 }
+
+/*
+ * Page transitions (NFR-UI-001), with the browser's view transitions: deeper pages slide in from
+ * the right over the old one, which moves a little left and dims; back is the reverse; tabs
+ * cross-fade. The tab bar has its own layer, so it stays still.
+ */
+.tabbar {
+  view-transition-name: tabbar;
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html[data-nav='forward']::view-transition-old(root) {
+  animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both page-out-left;
+}
+
+html[data-nav='forward']::view-transition-new(root) {
+  animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both page-in-right;
+}
+
+html[data-nav='back']::view-transition-old(root) {
+  animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both page-out-right;
+  z-index: 1;
+}
+
+html[data-nav='back']::view-transition-new(root) {
+  animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both page-in-left;
+}
+
+html[data-nav='fade']::view-transition-old(root) {
+  animation: 0.1s ease-in both page-fade-out;
+}
+
+html[data-nav='fade']::view-transition-new(root) {
+  animation: 0.24s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both page-fade-in;
+}
+
+@keyframes page-in-right {
+  from { transform: translateX(100%); box-shadow: -8px 0 24px #0002; }
+  to { transform: none; box-shadow: -8px 0 24px #0000; }
+}
+
+@keyframes page-out-left {
+  to { transform: translateX(-30%); opacity: 0.6; }
+}
+
+@keyframes page-out-right {
+  from { box-shadow: -8px 0 24px #0002; }
+  to { transform: translateX(100%); box-shadow: -8px 0 24px #0000; }
+}
+
+@keyframes page-in-left {
+  from { transform: translateX(-30%); opacity: 0.6; }
+}
+
+@keyframes page-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* With view transitions, the screen's own fade-in would run twice. */
+@supports (view-transition-name: none) {
+  .enter {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
