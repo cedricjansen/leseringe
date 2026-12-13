@@ -1,0 +1,38 @@
+# Implementation tasks
+
+Work top to bottom. Take the first task with status "todo" whose dependencies are "done".
+A task is done when its requirements' criteria pass as automated tests, and it is committed.
+
+## M1: by 1 January 2027
+
+| Task | What | Requirements | Depends on | Status |
+|---|---|---|---|---|
+| T01 | Project setup: frontend, backend, module layout, lint boundaries, one test command, CI, secret and dependency scans | NFR-CORE-TEST, NFR-CORE-EXT, NFR-EXT-001, NFR-ARCH-001, NFR-SEC-013, NFR-SEC-015, NFR-SEC-021 | - | todo |
+| T02 | Database, migrations, users, groups, memberships, roles, visibility | FR-GROUP-007, FR-GROUP-008, FR-RBAC-002, FR-RBAC-004, NFR-SEC-005 | T01 | todo |
+| T03 | Request logging and audit log | NFR-LOG-001, NFR-LOG-002, NFR-LOG-003, NFR-LOG-004, NFR-LOG-005, NFR-CORE-AUDIT, NFR-SEC-012 | T02 | todo |
+| T04 | Security base: input schemas, permission check on every route, headers, CSP, no CORS, CSRF, rate limits | NFR-CORE-SEC, FR-RBAC-001, NFR-SEC-002, NFR-SEC-003, NFR-SEC-006, NFR-SEC-008, NFR-SEC-009, NFR-SEC-018 | T03 | todo |
+| T05 | App shell: tabs, light and dark, language files, PWA | NFR-UI-001, NFR-UI-002, NFR-UI-004, NFR-I18N-001, NFR-I18N-002, NFR-PLAT-002, NFR-PLAT-003 | T01 | todo |
+| T06 | Email and password sign-up and sign-in, one-time codes, reset, long sessions, encrypted email. Check how the library stores tokens; record a decision if it cannot hash them | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003, FR-AUTH-007, FR-AUTH-010, NFR-SEC-001, NFR-SEC-007, NFR-SEC-016, NFR-SEC-017, NFR-EXT-002 | T04, T05 | todo |
+| T07 | Groups: create, switch, visibility, leave | FR-GROUP-001, FR-GROUP-002, FR-GROUP-003, FR-GROUP-005, FR-GROUP-006, FR-GROUP-012, FR-GROUP-013, FR-RBAC-003 | T06 | todo |
+| T08 | Invitation links: create, revoke, remove members, register only with a link | FR-AUTH-006, FR-AUTH-011, FR-RBAC-005, NFR-SEC-022 | T07 | todo |
+| T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | todo |
+| T10 | Books: search, custom entry, ring choice, country | FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, FR-BOOK-005, FR-BOOK-007, FR-RING-001, FR-MAP-005, NFR-SEC-004, NFR-SEC-011, NFR-SEC-019 | T07 | todo |
+| T11 | Finish, rating, review, edit, rings, seasons, profile | FR-BOOK-004, FR-BOOK-006, FR-BOOK-008, FR-RING-002, FR-RING-003, FR-RING-004, FR-SEASON-001, FR-SEASON-002, FR-PROF-001, NFR-UI-003 | T10 | todo |
+| T12 | Board timeline, group filter, status bar | FR-BOARD-001, FR-BOARD-003, FR-GROUP-004, FR-STATUS-001 | T11 | todo |
+| T13 | Reactions and who reacted | FR-BOARD-002, FR-BOARD-004, FR-BOARD-005 | T12 | todo |
+| T14 | Server, domain, HTTPS, disk encryption, backups with restore test | NFR-PLAT-001, NFR-SEC-009, NFR-SEC-014, NFR-COST-001 | T06 | todo |
+| T15 | Release check: load test, security review, iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T09, T13, T14 | todo |
+
+## M2: January 2027
+
+| Task | What | Requirements | Depends on | Status |
+|---|---|---|---|---|
+| T16 | Full-screen map with clustering | FR-MAP-001, FR-MAP-002, FR-MAP-003, FR-MAP-004 | T12 | todo |
+| T17 | Profile photos | FR-PROF-002, NFR-SEC-010 | T11 | todo |
+| T18 | Account deletion | FR-ACC-001 | T11 | todo |
+
+## M3: later
+
+| Task | What | Requirements | Depends on | Status |
+|---|---|---|---|---|
+| T19 | Push notifications | FR-NOTIF-001 | T12 | todo |
