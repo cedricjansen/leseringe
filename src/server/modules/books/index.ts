@@ -1,0 +1,20 @@
+import { z } from 'zod';
+import { defineModule } from '../../core/module.ts';
+import { fetchAllowed } from '../../core/net/outbound.ts';
+import { bookRoutes } from './routes.ts';
+
+export { booksOf, type Book } from './db/books.ts';
+export { COUNTRIES, RINGS, type Ring } from './regions.ts';
+
+/** Books: search, custom entry, ring and country (T10). Routes under /api/books. */
+export const booksModule = defineModule({
+  name: 'books',
+  dependsOn: ['auth'],
+  settings: z.strictObject({
+    /** FR-BOOK-002: search Open Library and Google Books. Off, only the custom entry is offered. */
+    search: z.boolean().default(true),
+    /** Searches per address and minute. */
+    searchesPerMinute: z.number().int().min(1).max(10_000).default(30),
+  }),
+  routes: (scope, ctx) => bookRoutes(scope, ctx as never, { fetch: fetchAllowed, search: ctx.settings.search, searchesPerMinute: ctx.settings.searchesPerMinute }),
+});

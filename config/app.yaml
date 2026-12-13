@@ -19,3 +19,4 @@ modules:
     enabled: true
     baseUrl: https://leseringe.de
   groups: { enabled: true }
+  books: { enabled: true }
