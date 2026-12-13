@@ -10,5 +10,13 @@
   "zoomOut": "Verkleinern",
   "world": "Ganze Welt",
   "empty": "Noch keine Bücher. Beginne eines im Tab „Neu“.",
-  "error": "Die Bücher der Karte konnten nicht geladen werden. Bitte versuche es noch einmal."
+  "error": "Die Bücher der Karte konnten nicht geladen werden. Bitte versuche es noch einmal.",
+  "move": "Pin verschieben",
+  "moveLabel": "Pin verschieben",
+  "moving": "Pin von {title}, zum Verschieben ziehen",
+  "moveHint": "Zieh den Pin von „{title}“ oder tippe auf einen Ort in {country}.",
+  "outside": "Der Pin bleibt in {country}.",
+  "moveFailed": "Der Pin konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
+  "save": "Speichern",
+  "automatic": "Automatischer Ort"
 }

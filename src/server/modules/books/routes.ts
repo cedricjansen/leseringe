@@ -4,7 +4,8 @@ import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
-import { boardEvents, booksOf, mapBooks, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { borderOf, insideCountry } from './borders.ts';
+import { boardEvents, booksOf, mapBooks, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, placePin, profileBooks, startBook, unfinishBook } from './db/books.ts';
 import { addReaction, entryOwner, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -226,6 +227,42 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       if (current.status !== 'finished' && (body.rating !== null || body.review !== null)) return reply.code(400).send({ error: 'invalid_input' });
       const book = await editBook(ctx.db, me(request), bookId, body);
       return book ? { book } : reply.code(404).send(notFound);
+    },
+  );
+
+  // FR-MAP-006: move the pin of one's own book, only to a place inside its country.
+  scope.put(
+    '/:bookId/pin',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.pin', target: 'bookId' } },
+      schema: { params: bookParams, body: z.strictObject({ lon: z.number().min(-180).max(180), lat: z.number().min(-90).max(90) }) },
+    },
+    async (request, reply) => {
+      const { bookId } = request.params as { bookId: string };
+      const { lon, lat } = request.body as { lon: number; lat: number };
+      const book = await ownBook(ctx.db, me(request), bookId);
+      if (!book) return reply.code(404).send(notFound);
+      if (book.country === null || !insideCountry(book.country, lon, lat)) return reply.code(400).send({ error: 'outside_country' });
+      await placePin(ctx.db, me(request), bookId, [lon, lat]);
+      return { pin: [lon, lat] };
+    },
+  );
+
+  // FR-MAP-006: the pin back to its automatic place.
+  scope.delete(
+    '/:bookId/pin',
+    { config: { permission: 'signedIn', audit: { action: 'books.unpin', target: 'bookId' } }, schema: { params: bookParams } },
+    async (request, reply) => ((await placePin(ctx.db, me(request), (request.params as { bookId: string }).bookId, null)) ? { pin: null } : reply.code(404).send(notFound)),
+  );
+
+  // FR-MAP-006: a country's borders, to show where a pin may go. Public map data, the same for everyone.
+  scope.get(
+    '/borders/:country',
+    { config: { permission: 'signedIn', audit: false }, schema: { params: z.strictObject({ country: z.string().regex(/^[A-Z]{2}$/) }) } },
+    async (request, reply) => {
+      const border = borderOf((request.params as { country: string }).country);
+      if (!border) return reply.code(404).send(notFound);
+      return reply.header('cache-control', 'private, max-age=86400').send({ type: 'MultiPolygon', coordinates: border });
     },
   );
 

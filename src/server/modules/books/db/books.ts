@@ -131,11 +131,27 @@ export interface BookChanges {
 export async function editBook(db: Queryable, userId: string, bookId: string, book: BookChanges): Promise<Book | undefined> {
   if (!isUuid(userId) || !isUuid(bookId)) return undefined;
   const { rows } = await db.query<BookRow>(
-    `UPDATE books SET title = $3, author = $4, cover_url = $5, ring = $6, country = $7, rating = $8, review = $9, updated_at = now()
+    // FR-MAP-006: a moved pin goes back to its automatic place when the country changes.
+    `UPDATE books SET title = $3, author = $4, cover_url = $5, ring = $6, country = $7, rating = $8, review = $9, updated_at = now(),
+            pin_lon = CASE WHEN country IS NOT DISTINCT FROM $7 THEN pin_lon END,
+            pin_lat = CASE WHEN country IS NOT DISTINCT FROM $7 THEN pin_lat END
       WHERE id = $1 AND user_id = $2 RETURNING ${COLUMNS}`,
     [bookId, userId, book.title, book.author, book.coverUrl, book.ring, book.country, book.rating, book.review],
   );
   return rows[0] ? toBook(rows[0]) : undefined;
+}
+
+/** A pin's place on the map, [longitude, latitude]. */
+export type Pin = readonly [number, number];
+
+/**
+ * FR-MAP-006: puts the pin of one's own book at a place (already checked to be in its country),
+ * or back to its automatic place with null. False if it was not the user's book.
+ */
+export async function placePin(db: Queryable, userId: string, bookId: string, pin: Pin | null): Promise<boolean> {
+  if (!isUuid(userId) || !isUuid(bookId)) return false;
+  const { rowCount } = await db.query('UPDATE books SET pin_lon = $3, pin_lat = $4 WHERE id = $1 AND user_id = $2', [bookId, userId, pin?.[0] ?? null, pin?.[1] ?? null]);
+  return rowCount === 1;
 }
 
 /** FR-BOOK-008: gone for good. False if it was not the user's book. */
@@ -257,6 +273,8 @@ export async function boardEvents(
 export interface MapBook {
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
+  /** FR-MAP-006: where the reader put the pin; null for its automatic place. */
+  readonly pin: Pin | null;
 }
 
 /** The most pins the map shows; the newest books first. */
@@ -266,14 +284,18 @@ export const MAP_LIMIT = 2000;
 export async function mapBooks(db: Queryable, userIds: readonly string[]): Promise<MapBook[]> {
   const ids = userIds.filter(isUuid);
   if (ids.length === 0) return [];
-  const { rows } = await db.query<BookRow & { user_id: string; display_name: string }>(
+  const { rows } = await db.query<BookRow & { user_id: string; display_name: string; pin_lon: number | null; pin_lat: number | null }>(
     `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review,
-            u.id AS user_id, u.display_name
+            b.pin_lon, b.pin_lat, u.id AS user_id, u.display_name
        FROM books b JOIN users u ON u.id = b.user_id
       WHERE b.user_id = ANY($1::uuid[])
       ORDER BY b.started_at DESC, b.id
       LIMIT $2`,
     [ids, MAP_LIMIT],
   );
-  return rows.map((row) => ({ user: { id: row.user_id, displayName: row.display_name }, book: toBook(row) }));
+  return rows.map((row) => ({
+    user: { id: row.user_id, displayName: row.display_name },
+    book: toBook(row),
+    pin: row.pin_lon !== null && row.pin_lat !== null ? [row.pin_lon, row.pin_lat] : null,
+  }));
 }

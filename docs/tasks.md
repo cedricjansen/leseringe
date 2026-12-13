@@ -34,7 +34,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T17 | Profile photos | FR-PROF-002, NFR-SEC-010 | T11 | todo |
 | T18 | Account deletion | FR-ACC-001 | T11 | todo |
 | T22 | Mail after each successful backup | NFR-SEC-023 | T14 | done |
-| T23 | Move one's own pins within the chosen country | FR-MAP-006 | T16 | todo |
+| T23 | Move one's own pins within the chosen country | FR-MAP-006 | T16 | done |
 
 ## M3: later
 
