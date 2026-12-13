@@ -13,7 +13,7 @@ export function renderUnit(target: Target, secrets: readonly string[]): string {
   const lines = [
     '# Written by npm run deploy:setup / npm run secrets. Changes here are overwritten.',
     '[Unit]',
-    `Description=Olympic Reading (${target.name})`,
+    `Description=Leseringe (${target.name})`,
     'After=network-online.target',
     '',
     '[Service]',
