@@ -5,6 +5,8 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { boardEvents, booksOf, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { addReaction, entryOwner, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
+import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
 import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch, type Found } from './sources.ts';
@@ -293,7 +295,59 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         if (membership?.state !== 'active') return reply.code(404).send(notFound);
       }
       const people = await peopleOf(ctx.db, me(request), group === 'all' ? null : group);
-      return boardEvents(ctx.db, people, cursor, BOARD_PAGE);
+      const page = await boardEvents(ctx.db, people, cursor, BOARD_PAGE);
+      // FR-BOARD-004: reactions count and name only people sharing a group with the viewer,
+      // which in one group's view may be more people than that group.
+      const visible = group === 'all' ? people : await peopleOf(ctx.db, me(request), null);
+      const reactions = await reactionsOf(
+        ctx.db,
+        page.events.map((e) => ({ bookId: e.book.id, kind: e.kind })),
+        me(request),
+        visible,
+      );
+      return { ...page, events: page.events.map((e) => ({ ...e, reactions: reactions.get(e.id) ?? [] })) };
+    },
+  );
+
+  // FR-BOARD-002, FR-BOARD-005: react to an entry with one emoji, or take one's reaction back.
+  // Only entries of people sharing a group with the reacting person; others are "not found".
+  const MAX_REACTIONS = 20;
+  const reactionParams = z.strictObject({ bookId: id, kind: z.enum(['started', 'finished']) });
+  const emoji = z.string().max(MAX_EMOJI_LENGTH).refine(isEmoji, 'Not a single emoji.');
+  const reactable = async (viewer: string, bookId: string, kind: EntryKind) => {
+    const owner = await entryOwner(ctx.db, bookId, kind);
+    return owner !== undefined && (await sharesGroup(ctx.db, viewer, owner));
+  };
+  const entryReactions = async (viewer: string, bookId: string, kind: EntryKind) =>
+    (await reactionsOf(ctx.db, [{ bookId, kind }], viewer, await peopleOf(ctx.db, viewer, null))).get(`${bookId}-${kind}`) ?? [];
+  scope.put(
+    '/:bookId/reactions/:kind',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.react', target: 'bookId' } },
+      schema: { params: reactionParams, body: z.strictObject({ emoji }) },
+    },
+    async (request, reply) => {
+      const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
+      const { emoji: chosen } = request.body as { emoji: string };
+      if (!(await reactable(me(request), bookId, kind))) return reply.code(404).send(notFound);
+      if ((await addReaction(ctx.db, { bookId, kind, userId: me(request), emoji: chosen }, MAX_REACTIONS)) === 'full') {
+        return reply.code(409).send({ error: 'too_many_reactions' });
+      }
+      return { reactions: await entryReactions(me(request), bookId, kind) };
+    },
+  );
+  scope.delete(
+    '/:bookId/reactions/:kind',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.unreact', target: 'bookId' } },
+      schema: { params: reactionParams, querystring: z.strictObject({ emoji }) },
+    },
+    async (request, reply) => {
+      const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
+      const { emoji: chosen } = request.query as { emoji: string };
+      if (!(await reactable(me(request), bookId, kind))) return reply.code(404).send(notFound);
+      await removeReaction(ctx.db, { bookId, kind, userId: me(request), emoji: chosen });
+      return { reactions: await entryReactions(me(request), bookId, kind) };
     },
   );
 }

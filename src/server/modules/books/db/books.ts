@@ -104,7 +104,13 @@ export async function finishBook(
 export async function unfinishBook(db: Queryable, userId: string, bookId: string): Promise<Book | undefined> {
   if (!isUuid(userId) || !isUuid(bookId)) return undefined;
   const { rows } = await db.query<BookRow>(
-    `UPDATE books SET status = 'started', finished_at = NULL, rating = NULL, review = NULL, updated_at = now()
+    // FR-BOARD-002: the finish entry goes, and its reactions with it.
+    `WITH gone AS (
+       DELETE FROM reactions
+        WHERE book_id = $1 AND kind = 'finished'
+          AND EXISTS (SELECT 1 FROM books WHERE id = $1 AND user_id = $2 AND status = 'finished')
+     )
+     UPDATE books SET status = 'started', finished_at = NULL, rating = NULL, review = NULL, updated_at = now()
       WHERE id = $1 AND user_id = $2 AND status = 'finished' RETURNING ${COLUMNS}`,
     [bookId, userId],
   );

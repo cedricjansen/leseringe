@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** Where the test server writes mails (config/app.test.yaml). */
 const OUTBOX = resolve(import.meta.dirname, '..', '.outbox', 'test');
@@ -90,4 +90,18 @@ export async function finishBook(page: Page, bookId: string, body: { rating?: nu
 /** Answers the app's own confirmation sheet; its button carries the action's name. */
 export async function confirmSheet(page: Page, action: string): Promise<void> {
   await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click();
+}
+
+/** Makes a group (in the "New group" sheet when one exists) and returns its invitation link. */
+export async function groupLink(page: Page, name: string): Promise<string> {
+  await page.goto('/group');
+  // With a group already, a new one is made in the "New group" sheet.
+  const newGroup = page.getByRole('button', { name: 'New group' });
+  await expect(newGroup.or(page.getByLabel('Group name'))).toBeVisible();
+  if (await newGroup.isVisible()) await newGroup.click();
+  await page.getByLabel('Group name').fill(name);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+  return (await page.getByLabel('New invitation link').textContent()) ?? '';
 }

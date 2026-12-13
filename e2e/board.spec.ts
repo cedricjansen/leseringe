@@ -1,18 +1,5 @@
-import { devices, expect, test, type Page } from '@playwright/test';
-import { finishBook, signUp, startBook } from './helpers.ts';
-
-async function groupLink(page: Page, name: string): Promise<string> {
-  await page.goto('/group');
-  // With a group already, a new one is made in the "New group" sheet.
-  const newGroup = page.getByRole('button', { name: 'New group' });
-  await expect(newGroup.or(page.getByLabel('Group name'))).toBeVisible();
-  if (await newGroup.isVisible()) await newGroup.click();
-  await page.getByLabel('Group name').fill(name);
-  await page.getByRole('button', { name: 'Create' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Create invitation link' }).click();
-  return (await page.getByLabel('New invitation link').textContent()) ?? '';
-}
+import { devices, expect, test } from '@playwright/test';
+import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
 test('FR-BOARD-001, FR-BOARD-003: the group\'s activity as a timeline, newest first, by month', async ({ page, browser }) => {
   await signUp(page, 'Ada');

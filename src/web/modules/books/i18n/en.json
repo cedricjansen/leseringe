@@ -47,5 +47,12 @@
   "boardError": "The activity could not be loaded. Please try again.",
   "board.started": "started",
   "board.finished": "finished",
-  "board.added": "added {date}"
+  "board.added": "added {date}",
+  "react.add": "Add reaction",
+  "react.any": "Or type any emoji",
+  "react.wrong": "Please enter a single emoji.",
+  "react.send": "React",
+  "react.you": "You",
+  "react.chip": "{emoji} {count}: {names}",
+  "react.error": "The reaction could not be saved. Please try again."
 }

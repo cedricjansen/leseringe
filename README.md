@@ -169,6 +169,11 @@ user's groups (each entry once); the choice is remembered on the device and shar
 Group tab. The status bar above the tab bar shows the newest book being read and opens
 "finish"; without one it leads to the Add tab.
 
+Entries take reactions: any single emoji (the server refuses text or two emojis), up to 20
+different ones per person and entry. Tapping one's own reaction takes it back. Hovering or
+pressing and holding a reaction names who reacted, counting only people who share a group
+with the viewer. Un-finishing a book removes its finish entry's reactions.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,
