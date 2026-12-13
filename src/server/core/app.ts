@@ -1,13 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyServerOptions } from 'fastify';
+import { hasZodFastifySchemaValidationErrors, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { AUDIT_ACTION, resultFor, type AuditSink, type RouteAudit } from './audit.ts';
 import { enabledModuleNames, type AppConfig } from './config.ts';
 import type { Pool } from './db/pool.ts';
 import { startJobs } from './jobs.ts';
 import { createLogger, errorFields, type Logger } from './log.ts';
 import type { Job, ModuleContext, Registry } from './module.ts';
+import { checkRouteSchemas } from './security/schemas.ts';
+import { isSameOrigin } from './security/origin.ts';
+import { decide, isPermission, type AccessResolver, type Permission } from './security/permissions.ts';
 
 export interface BuildOptions {
   readonly config: AppConfig;
@@ -15,39 +21,109 @@ export interface BuildOptions {
   readonly version: string;
   readonly db: Pool;
   readonly audit: AuditSink;
+  readonly access: AccessResolver;
+  /** Returns the signed-in user's random ID, or null. Sign-in arrives with T06. */
+  readonly identify?: (request: FastifyRequest) => Promise<string | null>;
   readonly logger?: Logger;
+  /** Requests per minute and address, for all routes; routes may set a lower config.rateLimit. */
+  readonly rateLimitPerMinute?: number;
+  /** Number of proxies in front of the app whose X-Forwarded-For may be trusted (Uberspace: 1). */
+  readonly trustedProxies?: number;
   /** Folder with the built frontend. Served from the same origin as the API. */
   readonly webRoot?: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** NFR-SEC-009: only this site's own files and API; nothing inline, nothing embedded elsewhere. */
+export const CONTENT_SECURITY_POLICY = {
+  defaultSrc: ["'self'"],
+  scriptSrc: ["'self'"],
+  styleSrc: ["'self'"],
+  imgSrc: ["'self'", 'data:'],
+  fontSrc: ["'self'"],
+  connectSrc: ["'self'"],
+  manifestSrc: ["'self'"],
+  workerSrc: ["'self'"],
+  objectSrc: ["'none'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
+  frameAncestors: ["'none'"],
+  upgradeInsecureRequests: [],
+};
+
 /** Builds the one deployable service: enabled modules' routes and jobs plus the frontend. */
 export async function buildApp(options: BuildOptions): Promise<FastifyInstance> {
   const log = options.logger ?? createLogger();
-  const app = Fastify({
+  const identify = options.identify ?? (async () => null);
+  const serverOptions: FastifyServerOptions = {
     // Fastify's own logger stays off: it would log addresses and headers. See core/log.ts.
     logger: false,
     // Random request IDs; an ID sent by the client is never trusted (NFR-SEC-012).
     genReqId: () => randomUUID(),
     requestIdHeader: false,
-  });
+    // Trust X-Forwarded-For only from the first N hops (the Uberspace proxy), so a client cannot
+    // fake its address to get around rate limits.
+    trustProxy: (_address: string, hop: number) => hop < (options.trustedProxies ?? 0),
+    bodyLimit: 100_000,
+  };
+  const app = Fastify(serverOptions);
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
   app.decorateRequest('actorId', null);
+  app.decorateRequest('accessDenied', false);
+
+  // NFR-SEC-009: security headers and content security policy on every response.
+  await app.register(helmet, {
+    contentSecurityPolicy: { useDefaults: false, directives: CONTENT_SECURITY_POLICY },
+    strictTransportSecurity: { maxAge: 31_536_000, includeSubDomains: true },
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'no-referrer' },
+  });
+  // Rate limits per address; routes can set stricter ones with config.rateLimit.
+  await app.register(rateLimit, {
+    global: true,
+    max: options.rateLimitPerMinute ?? 600,
+    timeWindow: 60_000,
+    errorResponseBuilder: (_request, context) => ({ statusCode: context.statusCode, error: 'too_many_requests' }),
+  });
+
   // The random request ID is returned, so a problem can be traced in the logs without personal data.
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id);
+    // NFR-SEC-008: anything that changes data must come from this site.
+    if (!isSameOrigin(request.method, request.headers.origin, request.headers.host)) {
+      request.accessDenied = true;
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+    request.actorId = await identify(request);
+    return undefined;
   });
 
-  // NFR-CORE-AUDIT: an API route without an audit declaration stops the start.
+  // NFR-CORE-SEC, NFR-CORE-AUDIT, NFR-SEC-002: every API route declares a permission, an audit
+  // event and its input schemas, or the app does not start.
   app.addHook('onRoute', (route) => {
     if (!route.url.startsWith('/api/')) return;
-    const audit = (route.config as { audit?: RouteAudit } | undefined)?.audit;
-    if (audit === undefined) {
-      throw new Error(`Route ${String(route.method)} ${route.url} must declare config.audit (an action, or false).`);
+    const name = `${String(route.method)} ${route.url}`;
+    const config = route.config as { audit?: RouteAudit; permission?: unknown } | undefined;
+    if (!isPermission(config?.permission)) {
+      throw new Error(`Route ${name} must declare config.permission ('public', 'signedIn', 'appAdmin' or { group, param }).`);
     }
-    if (audit !== false && !AUDIT_ACTION.test(audit.action)) {
-      throw new Error(`Route ${route.url} has an invalid audit action "${audit.action}".`);
-    }
+    const audit = config.audit;
+    if (audit === undefined) throw new Error(`Route ${name} must declare config.audit (an action, or false).`);
+    if (audit !== false && !AUDIT_ACTION.test(audit.action)) throw new Error(`Route ${route.url} has an invalid audit action "${audit.action}".`);
+    checkRouteSchemas(route);
+  });
+
+  // Access is checked before input is validated, so a refused request learns nothing from errors.
+  app.addHook('preValidation', async (request, reply) => {
+    const permission = (request.routeOptions.config as { permission?: Permission }).permission;
+    if (permission === undefined) return undefined;
+    const decision = await decide(permission, request.actorId, (request.params ?? {}) as Record<string, unknown>, options.access);
+    if (decision.allowed) return undefined;
+    request.accessDenied = true;
+    const error = decision.status === 401 ? 'unauthorized' : decision.status === 403 ? 'forbidden' : 'not_found';
+    return reply.code(decision.status).send({ error });
   });
 
   app.addHook('onResponse', async (request, reply) => {
@@ -59,16 +135,18 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
       status: reply.statusCode,
       ms: reply.elapsedTime,
     });
-    const audit = (request.routeOptions.config as { audit?: RouteAudit }).audit;
+    const declared = (request.routeOptions.config as { audit?: RouteAudit } | undefined)?.audit;
+    // Refused requests are always recorded, also on routes that otherwise record nothing.
+    const audit = declared || (request.accessDenied ? { action: 'access.denied' } : undefined);
     if (!audit) return;
-    const raw = audit.target ? (request.params as Record<string, unknown> | undefined)?.[audit.target] : undefined;
+    const raw = 'target' in audit && audit.target ? (request.params as Record<string, unknown> | undefined)?.[audit.target] : undefined;
     try {
       await options.audit.record({
         actorId: request.actorId,
         action: audit.action,
         // Only real IDs are stored; anything else typed into the address is not.
         targetId: typeof raw === 'string' && UUID.test(raw) ? raw.toLowerCase() : null,
-        result: resultFor(reply.statusCode),
+        result: request.accessDenied ? 'denied' : resultFor(reply.statusCode),
         requestId: request.id,
       });
     } catch (error) {
@@ -77,13 +155,18 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
   });
 
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      // Which fields are wrong, never their values.
+      const fields = [...new Set(error.validation.map((issue) => issue.instancePath.replace(/^\//, '').replaceAll('/', '.')))];
+      return reply.code(400).send({ error: 'invalid_input', fields });
+    }
     const status = error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;
+    if (status === 429) return reply.code(429).send({ error: 'too_many_requests' });
     if (status === 500) {
       log.error({ event: 'error', reqId: request.id, route: request.routeOptions.url ?? null, ...errorFields(error) });
       return reply.code(500).send({ error: 'internal' });
     }
-    // Input and validation errors get their full treatment in T04.
-    return reply.code(status).send({ error: 'bad_request' });
+    return reply.code(status).send({ error: status === 413 ? 'too_large' : status === 415 ? 'unsupported_media_type' : 'bad_request' });
   });
 
   const enabledModules = enabledModuleNames(options.config);
@@ -135,9 +218,13 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Random ID of the signed-in user, or null. Set by sign-in (T06). */
     actorId: string | null;
+    /** True when a security check refused the request; it is then audited as denied. */
+    accessDenied: boolean;
   }
   interface FastifyContextConfig {
     /** Required for every /api route: see core/audit.ts. */
     audit?: RouteAudit;
+    /** Required for every /api route: see core/security/permissions.ts. */
+    permission?: Permission;
   }
 }

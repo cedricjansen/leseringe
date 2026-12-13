@@ -22,6 +22,8 @@ export function renderUnit(target: Target, secrets: readonly string[]): string {
     'ExecStart=/usr/bin/node src/server/main.ts',
     'Environment=NODE_ENV=production',
     'Environment=HOST=0.0.0.0',
+    // Requests arrive through one Uberspace proxy, which adds the client address.
+    'Environment=TRUSTED_PROXIES=1',
     `Environment=PORT=${String(target.port)}`,
     `Environment=DATABASE_URL=postgres://${target.user}@localhost:5432/${target.database}`,
     ...secrets.map((name) => `LoadCredentialEncrypted=${name}:%h/${target.credentials}/${name}.cred`),

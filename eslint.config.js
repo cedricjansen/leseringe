@@ -32,6 +32,14 @@ export default defineConfig([
       'no-restricted-properties': [
         'error',
         { property: 'innerHTML', message: 'User input is never rendered as HTML (NFR-SEC-003).' },
+        { property: 'outerHTML', message: 'User input is never rendered as HTML (NFR-SEC-003).' },
+        { property: 'insertAdjacentHTML', message: 'User input is never rendered as HTML (NFR-SEC-003).' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"]', message: 'User input is never rendered as HTML (NFR-SEC-003).' },
+        { selector: 'CallExpression[callee.name="eval"]', message: 'eval is not allowed.' },
+        { selector: 'NewExpression[callee.name="Function"]', message: 'new Function is not allowed.' },
       ],
     },
   },

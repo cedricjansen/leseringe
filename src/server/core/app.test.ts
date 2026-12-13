@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from './app.ts';
 import { parseConfig } from './config.ts';
-import { createPool } from './db/pool.ts';
-import { createLogger } from './log.ts';
+import { testOptions } from '../../../tests/app-options.ts';
 import { defineModule, type Registry } from './module.ts';
 
 const runs: string[] = [];
@@ -15,14 +14,14 @@ const registry: Registry = [
     name: 'system',
     core: true,
     routes(scope, ctx) {
-      scope.get('/info', { config: { audit: false } }, async () => ({ modules: ctx.app.enabledModules }));
+      scope.get('/info', { config: { permission: 'public', audit: false } }, async () => ({ modules: ctx.app.enabledModules }));
     },
   }),
   defineModule({
     name: 'books',
     settings: z.object({ pageSize: z.number().default(20) }),
     routes(scope, ctx) {
-      scope.get('/settings', { config: { audit: false } }, async () => ctx.settings);
+      scope.get('/settings', { config: { permission: 'public', audit: false } }, async () => ctx.settings);
     },
     jobs: () => [{ name: 'tidy', intervalMs: 1000, run: async () => void runs.push('books.tidy') }],
   }),
@@ -33,10 +32,7 @@ async function appWith(yaml: string, webRoot?: string) {
     config: parseConfig(yaml, registry),
     registry,
     version: '0.0.0-0000000',
-    // Never connected: these modules do not query.
-    db: createPool('postgres://unused@127.0.0.1:1/none'),
-    audit: { record: async () => undefined },
-    logger: createLogger(() => undefined),
+    ...testOptions(),
     ...(webRoot ? { webRoot } : {}),
   });
 }

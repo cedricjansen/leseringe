@@ -51,7 +51,11 @@ tests/, e2e/              repository-wide tests and browser tests
 ### Adding a module
 
 1. Create `src/server/modules/<name>/index.ts` exporting `defineModule({ name, routes, jobs, settings, dependsOn })`.
-   Its routes are mounted under `/api/<name>`. Every route declares its audit event in its config:
+   Its routes are mounted under `/api/<name>`. Every route declares who may call it,
+   `config.permission`: `'public'`, `'signedIn'`, `'appAdmin'` or `{ group: 'member' | 'admin', param: 'groupId' }`
+   (non-members get 404, members without the role 403). Every input has a `z.strictObject` schema
+   (`params`, `querystring`, `body`); text fields use `text(max)` from `core/security/text.ts`, which
+   removes control and text-direction characters first. Every route also declares its audit event in its config:
    `{ config: { audit: { action: 'books.read', target: 'id' } } }`, or `audit: false` for routes that
    neither read protected data nor change anything. The app does not start otherwise. Declared
    routes are audited automatically (allowed, denied or failed, with the request ID).
