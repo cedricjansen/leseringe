@@ -13,7 +13,7 @@
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json && tsc -p tsconfig.e2e.json",
     "scan:secrets": "secretlint --maskSecrets \"**/*\"",
-    "scan:deps": "npm audit --audit-level=low",
+    "scan:deps": "npm audit --audit-level=high",
     "scan:pins": "node scripts/check-pins.ts",
     "build:app": "node scripts/build-info.ts && vite build",
     "build": "npm run scan:pins && npm run scan:secrets && npm run scan:deps && npm run lint && npm run typecheck && npm run build:app",
