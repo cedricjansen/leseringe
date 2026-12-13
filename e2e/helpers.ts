@@ -75,7 +75,7 @@ export async function signUp(page: Page, name = 'Anna', link?: string): Promise<
 }
 
 /** Starts a book through the API, as the page's signed-in user; returns its id. */
-export async function startBook(page: Page, book: { title: string; ring: string; author?: string }): Promise<string> {
+export async function startBook(page: Page, book: { title: string; ring: string; author?: string; country?: string }): Promise<string> {
   const response = await page.request.post('/api/books', { headers: { origin: 'http://localhost:4317' }, data: book });
   if (response.status() !== 201) throw new Error(`Book not started: ${String(response.status())}`);
   return ((await response.json()) as { book: { id: string } }).book.id;

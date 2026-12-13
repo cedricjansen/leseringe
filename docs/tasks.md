@@ -30,7 +30,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 
 | Task | What | Requirements | Depends on | Status |
 |---|---|---|---|---|
-| T16 | Full-screen map with clustering | FR-MAP-001, FR-MAP-002, FR-MAP-003, FR-MAP-004 | T12 | todo |
+| T16 | Full-screen map with clustering | FR-MAP-001, FR-MAP-002, FR-MAP-003, FR-MAP-004 | T12 | done |
 | T17 | Profile photos | FR-PROF-002, NFR-SEC-010 | T11 | todo |
 | T18 | Account deletion | FR-ACC-001 | T11 | todo |
 

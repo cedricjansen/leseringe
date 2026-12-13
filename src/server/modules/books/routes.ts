@@ -4,7 +4,7 @@ import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
-import { boardEvents, booksOf, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { boardEvents, booksOf, mapBooks, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
 import { addReaction, entryOwner, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -274,6 +274,23 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   // FR-BOARD-001, FR-BOARD-003, FR-GROUP-004: the board of one group, or of all the user's
   // groups (each entry once). Only people sharing a group are shown (FR-GROUP-003).
+  // FR-MAP-002, FR-GROUP-004: the map's pins for one group or all groups, each book once.
+  scope.get(
+    '/map',
+    {
+      config: { permission: 'signedIn', audit: false },
+      schema: { querystring: z.strictObject({ group: z.union([id, z.literal('all')]).default('all') }) },
+    },
+    async (request, reply) => {
+      const { group } = request.query as { group: string };
+      if (group !== 'all') {
+        const membership = await findMembership(ctx.db, group, me(request));
+        if (membership?.state !== 'active') return reply.code(404).send(notFound);
+      }
+      return { pins: await mapBooks(ctx.db, await peopleOf(ctx.db, me(request), group === 'all' ? null : group)) };
+    },
+  );
+
   const BOARD_PAGE = 20;
   scope.get(
     '/board',

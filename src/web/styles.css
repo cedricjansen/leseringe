@@ -17,6 +17,10 @@
   --ring-africa: #1c1c1e;
   --ring-oceania: #00a651;
   --ring-americas: #ee334e;
+  /* The map (T16), as in the mockup. */
+  --sea: #dfe8ee;
+  --land: #fbfaf6;
+  --map-border: #c9cfd4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,6 +37,9 @@
     --segment-on: #636366;
     /* The black ring is shown light in dark mode. */
     --ring-africa: #e5e5ea;
+    --sea: #111c24;
+    --land: #2c2c2e;
+    --map-border: #48484a;
   }
 }
 
@@ -1523,4 +1530,174 @@ textarea.field {
   border: none;
   background: none;
   font: inherit;
+}
+
+/* The Map tab (T16): the map fills the screen behind the bars (FR-MAP-003). */
+main:has(.map-screen) {
+  padding: 0;
+  overflow: hidden;
+}
+
+.map-screen {
+  position: absolute;
+  inset: 0;
+  background: var(--sea);
+}
+
+/* More specific than the map library's own ".maplibregl-map { position: relative }". */
+.map-screen .map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.map-over {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: calc(20px + env(safe-area-inset-top));
+  pointer-events: none;
+}
+
+.map-over > * {
+  pointer-events: auto;
+}
+
+.map-over h1 {
+  width: max-content;
+  pointer-events: none;
+}
+
+.map-over .group-pill {
+  background: var(--bar);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 2px 10px #0002;
+}
+
+.map-zoom {
+  position: absolute;
+  right: 12px;
+  top: calc(150px + env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  background: var(--bar);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px #0003;
+  overflow: hidden;
+}
+
+.map-zoom button {
+  width: 42px;
+  height: 42px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+}
+
+.map-zoom button + button {
+  border-top: 0.5px solid var(--sep);
+}
+
+.map-books {
+  position: absolute;
+  /* Above the map's own controls. */
+  z-index: 3;
+  left: 10px;
+  right: 10px;
+  bottom: calc(132px + env(safe-area-inset-bottom));
+  max-height: 40%;
+  overflow-y: auto;
+  margin: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px #0004;
+}
+
+.map-books .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.map-empty {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(140px + env(safe-area-inset-bottom));
+  text-align: center;
+  background: var(--bar);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+/* Pins: hollow while reading, filled when finished, in the ring's colour (FR-MAP-002). */
+.map-pin,
+.map-cluster {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.map-pin svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+  filter: drop-shadow(0 1px 2px #0005);
+}
+
+.map-cluster svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+  filter: drop-shadow(0 1px 3px #0005);
+}
+
+.pin-circle {
+  fill: var(--card);
+  stroke-width: 3.5;
+}
+
+.pin-initial,
+.cluster-count {
+  fill: var(--text);
+  font: 700 13px -apple-system, system-ui, sans-serif;
+}
+
+.cluster-count {
+  font-size: 14px;
+}
+
+.fill-europe { fill: var(--ring-europe); }
+.fill-asia { fill: var(--ring-asia); }
+.fill-africa { fill: var(--ring-africa); }
+.fill-oceania { fill: var(--ring-oceania); }
+.fill-americas { fill: var(--ring-americas); }
+
+.pin-initial.on-europe,
+.pin-initial.on-asia,
+.pin-initial.on-oceania,
+.pin-initial.on-americas {
+  fill: #fff;
+}
+
+.pin-initial.on-africa {
+  fill: var(--bg);
+}
+
+.cluster-back {
+  fill: var(--card);
+}
+
+.cluster-slice {
+  fill: none;
+  stroke-width: 5;
+}
+
+/* The map service's credit, above the bars. */
+.map-screen .maplibregl-ctrl-bottom-right {
+  bottom: calc(132px + env(safe-area-inset-bottom));
 }

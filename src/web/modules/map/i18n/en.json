@@ -1,0 +1,14 @@
+{
+  "label": "World map with everyone's books",
+  "books": "Books here",
+  "cluster": "{count} books here",
+  "pinStarted": "{name} is reading {title}",
+  "pinFinished": "{name} finished {title}",
+  "started": "started",
+  "finished": "finished",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "world": "Whole world",
+  "empty": "No books yet. Start one on the Add tab.",
+  "error": "The map's books could not be loaded. Please try again."
+}

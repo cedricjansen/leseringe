@@ -20,3 +20,5 @@ modules:
     baseUrl: https://leseringe.de
   groups: { enabled: true }
   books: { enabled: true }
+  # T16: the world map; its data comes through the app from OpenFreeMap.
+  map: { enabled: true }
