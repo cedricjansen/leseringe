@@ -18,5 +18,6 @@
   "outside": "The pin stays in {country}.",
   "moveFailed": "The pin could not be saved. Please try again.",
   "save": "Save",
-  "automatic": "Automatic place"
+  "automatic": "Automatic place",
+  "showPin": "Show {title} ({name}) on the map"
 }

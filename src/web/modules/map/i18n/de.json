@@ -18,5 +18,6 @@
   "outside": "Der Pin bleibt in {country}.",
   "moveFailed": "Der Pin konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
   "save": "Speichern",
-  "automatic": "Automatischer Ort"
+  "automatic": "Automatischer Ort",
+  "showPin": "{title} ({name}) auf der Karte zeigen"
 }
