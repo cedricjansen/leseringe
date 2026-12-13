@@ -11,9 +11,9 @@ function project(files: Record<string, string>): string {
 }
 
 const good = {
-  'package.json': JSON.stringify({ engines: { node: '26.15.0' }, dependencies: { a: '1.2.3' }, devDependencies: { b: '4.5.6-beta.1' } }),
+  'package.json': JSON.stringify({ engines: { node: '26.12.1' }, dependencies: { a: '1.2.3' }, devDependencies: { b: '4.5.6-beta.1' } }),
   'package-lock.json': JSON.stringify({ packages: { 'node_modules/a': { version: '1.2.3' }, 'node_modules/b': { version: '4.5.6-beta.1' } } }),
-  '.node-version': '26.15.0\n',
+  '.node-version': '26.12.1\n',
   '.npmrc': 'save-exact=true\n',
 };
 
@@ -27,7 +27,7 @@ describe('NFR-CFG-006: dependencies are pinned to exact versions', () => {
   });
 
   it.each(['^1.2.3', '~1.2.3', '>=1', '*', 'latest', '1.x', 'github:user/repo', 'file:../a'])('refuses the range %s', (range) => {
-    const dir = project({ ...good, 'package.json': JSON.stringify({ engines: { node: '26.15.0' }, dependencies: { a: range } }) });
+    const dir = project({ ...good, 'package.json': JSON.stringify({ engines: { node: '26.12.1' }, dependencies: { a: range } }) });
     expect(pinProblems(dir).join('\n')).toMatch(/not an exact version/);
   });
 
