@@ -25,11 +25,24 @@ export interface Screen {
  * The screens of a feature module. Its name matches the server module of the same name;
  * the screens show only while that module is enabled in config/app.yaml (NFR-CFG-001).
  */
+/**
+ * How a person is shown by other modules (FR-PROF-001, NFR-UI-003), offered by one module.
+ * The Group tab, for instance, shows a member's badge and opens their profile.
+ */
+export interface PersonViews {
+  /** A person's profile, as a page of its own. */
+  readonly Profile: ComponentType<{ readonly userId: string }>;
+  /** A small mark next to a person in a group's list, e.g. their filled rings as dots. */
+  readonly Badge: ComponentType<{ readonly groupId: string; readonly userId: string }>;
+}
+
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
   /** Shown on the Me screen above the language choice, e.g. the profile. */
   readonly meSection?: ComponentType;
+  /** Views of a person for other modules' screens. */
+  readonly person?: PersonViews;
   /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */
   readonly signIn?: ComponentType<SignInProps>;
 }

@@ -214,3 +214,18 @@ export async function renameGroup(db: Queryable, groupId: string, name: string):
 export async function deleteGroup(db: Queryable, groupId: string): Promise<void> {
   await db.query('DELETE FROM groups WHERE id = $1', [groupId]);
 }
+
+/**
+ * FR-GROUP-003: whether two users are active members of a common group. Only then may one see
+ * the other (e.g. a profile, FR-PROF-001). A user always shares with themself.
+ */
+export async function sharesGroup(db: Queryable, userId: string, otherId: string): Promise<boolean> {
+  if (!isUuid(userId) || !isUuid(otherId)) return false;
+  if (userId === otherId) return true;
+  const result = await db.query(
+    `SELECT 1 FROM memberships a JOIN memberships b ON b.group_id = a.group_id
+      WHERE a.user_id = $1 AND b.user_id = $2 AND a.state = 'active' AND b.state = 'active' LIMIT 1`,
+    [userId, otherId],
+  );
+  return result.rows.length > 0;
+}

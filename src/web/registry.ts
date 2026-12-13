@@ -5,6 +5,7 @@ import { groupsWebModule } from './modules/groups/index.ts';
 
 /**
  * Screens of every module built into the app. To add one: create its folder under
- * modules/ and add one line here.
+ * modules/ and add one line here. The order is the order of their sections on the Me screen:
+ * the profile first, as in the mockup.
  */
-export const webRegistry: WebRegistry = [authWebModule, groupsWebModule, booksWebModule];
+export const webRegistry: WebRegistry = [booksWebModule, authWebModule, groupsWebModule];

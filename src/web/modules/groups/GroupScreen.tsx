@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode
 import { createPortal } from 'react-dom';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
+import { usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
 import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
 
@@ -65,6 +66,8 @@ export function GroupScreen() {
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   const [sheet, setSheet] = useState<'switch' | 'new' | null>(null);
   const [settings, setSettings] = useState(false);
+  // FR-PROF-001: a member's profile, opened from the list.
+  const [person, setPerson] = useState<Member | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Each reload asks for the list again, and then shows the preferred group if still there.
@@ -111,6 +114,7 @@ export function GroupScreen() {
 
   const choose = (id: string) => {
     setSettings(false);
+    setPerson(null);
     setSelected(id);
     saveGroup(id);
     setSheet(null);
@@ -136,6 +140,9 @@ export function GroupScreen() {
   }
 
   const current = groups.find((g) => g.id === selected);
+  if (person && detail?.id === selected) {
+    return <PersonPage member={person} groupName={detail.name} onBack={() => transition('back', () => setPerson(null))} />;
+  }
   if (settings && detail?.id === selected) {
     return <GroupSettings key={detail.id} detail={detail} onChanged={load} onBack={() => transition('back', () => setSettings(false))} />;
   }
@@ -151,7 +158,7 @@ export function GroupScreen() {
           <PlusIcon />
         </button>
       </div>
-      {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} />}
+      {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
         <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)}>
@@ -315,8 +322,18 @@ function NameAndVisibility({
 }
 
 /** The group's members (FR-GROUP-003), and the way into its settings. */
-function GroupDetails({ detail, onOpenSettings }: { readonly detail: GroupDetail; readonly onOpenSettings: () => void }) {
+function GroupDetails({
+  detail,
+  onOpenSettings,
+  onOpenPerson,
+}: {
+  readonly detail: GroupDetail;
+  readonly onOpenSettings: () => void;
+  readonly onOpenPerson: (member: Member) => void;
+}) {
   const { t } = useI18n();
+  // NFR-UI-003, FR-PROF-001: with a module showing people, members get their dots and a profile.
+  const views = usePersonViews();
   return (
     <>
       <div className="list">
@@ -329,17 +346,50 @@ function GroupDetails({ detail, onOpenSettings }: { readonly detail: GroupDetail
         </button>
       </div>
       <div className="list">
-        {detail.members.map((m) => (
-          <div key={m.id} className="row">
-            <Avatar name={m.displayName} />
-            <span className="grow">
-              <b className="one">{m.you ? t('groups.you', { name: m.displayName }) : m.displayName}</b>
-              {m.role === 'admin' && <span className="sub">{t('groups.admin')}</span>}
-            </span>
-          </div>
-        ))}
+        {detail.members.map((m) => {
+          const line = (
+            <>
+              <Avatar name={m.displayName} />
+              <span className="grow">
+                <b className="one">{m.you ? t('groups.you', { name: m.displayName }) : m.displayName}</b>
+                {m.role === 'admin' && <span className="sub">{t('groups.admin')}</span>}
+                {views && <views.Badge groupId={detail.id} userId={m.id} />}
+              </span>
+            </>
+          );
+          return views ? (
+            <button key={m.id} type="button" className="row" onClick={() => onOpenPerson(m)}>
+              {line}
+              <span className="sub chevron-right" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <div key={m.id} className="row">
+              {line}
+            </div>
+          );
+        })}
       </div>
     </>
+  );
+}
+
+/** FR-PROF-001: a member's profile, shown by the module that offers it. */
+function PersonPage({ member, groupName, onBack }: { readonly member: Member; readonly groupName: string; readonly onBack: () => void }) {
+  const views = usePersonViews();
+  if (!views) return null;
+  return (
+    <div className="settings">
+      <button type="button" className="link back one" onClick={onBack}>
+        ‹ {groupName}
+      </button>
+      <div className="person-head">
+        <Avatar name={member.displayName} />
+        <h2 className="one">{member.displayName}</h2>
+      </div>
+      <views.Profile userId={member.id} />
+    </div>
   );
 }
 

@@ -1,0 +1,51 @@
+import { api } from '../../core/api.ts';
+import type { Profile, Regions } from './types.ts';
+
+/** The countries per ring change only with a new release: asked once. */
+let regions: Promise<Regions | null> | null = null;
+export function loadRegions(): Promise<Regions | null> {
+  regions ??= api<Regions>('GET', 'books/regions').then(
+    (result) => (result.ok ? result.data : null),
+    () => null,
+  );
+  return regions.then((value) => {
+    if (!value) regions = null;
+    return value;
+  });
+}
+
+export async function loadProfile(userId: string, season: number | null): Promise<Profile | null> {
+  const query = season === null ? '' : `?season=${String(season)}`;
+  const result = await api<Profile>('GET', `books/profile/${encodeURIComponent(userId)}${query}`).catch(() => null);
+  return result?.ok ? result.data : null;
+}
+
+/** NFR-UI-003: a group's ring dots, asked once per group for a short while; all members' badges share it. */
+const DOTS_FOR_MS = 30_000;
+const dots = new Map<string, { at: number; rings: Promise<Readonly<Record<string, readonly string[]>>> }>();
+export function groupRings(groupId: string): Promise<Readonly<Record<string, readonly string[]>>> {
+  const known = dots.get(groupId);
+  if (known && Date.now() - known.at < DOTS_FOR_MS) return known.rings;
+  const rings = api<{ rings: Record<string, string[]> }>('GET', `books/groups/${encodeURIComponent(groupId)}/rings`).then(
+    (result) => (result.ok ? result.data.rings : {}),
+    () => ({}),
+  );
+  dots.set(groupId, { at: Date.now(), rings });
+  return rings;
+}
+
+/** After a change to one's books, the dots are asked again. */
+export function forgetRings(): void {
+  dots.clear();
+}
+
+/** A ring just filled by finishing a book, shown with a swell when the profile shows again. */
+let justFilled: string | null = null;
+export const rememberFilled = (ring: string | null) => {
+  justFilled = ring;
+};
+export function takeFilled(): string | null {
+  const ring = justFilled;
+  justFilled = null;
+  return ring;
+}

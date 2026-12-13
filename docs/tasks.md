@@ -20,7 +20,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | done |
 | T21 | Account settings on the Me screen: sign out, display name, password, passkeys | FR-ACC-002, FR-ACC-003, FR-ACC-004, FR-ACC-005 | T09 | done |
 | T10 | Books: search, custom entry, ring choice, country | FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, FR-BOOK-005, FR-BOOK-007, FR-RING-001, FR-MAP-005, NFR-SEC-004, NFR-SEC-011, NFR-SEC-019 | T07 | done |
-| T11 | Finish, rating, review, edit, rings, seasons, profile | FR-BOOK-004, FR-BOOK-006, FR-BOOK-008, FR-RING-002, FR-RING-003, FR-RING-004, FR-SEASON-001, FR-SEASON-002, FR-PROF-001, NFR-UI-003 | T10 | todo |
+| T11 | Finish, rating, review, edit, rings, seasons, profile | FR-BOOK-004, FR-BOOK-006, FR-BOOK-008, FR-RING-002, FR-RING-003, FR-RING-004, FR-SEASON-001, FR-SEASON-002, FR-PROF-001, NFR-UI-003 | T10 | done |
 | T12 | Board timeline, group filter, status bar | FR-BOARD-001, FR-BOARD-003, FR-GROUP-004, FR-STATUS-001 | T11 | todo |
 | T13 | Reactions and who reacted | FR-BOARD-002, FR-BOARD-004, FR-BOARD-005 | T12 | todo |
 | T14 | Uberspace deployment: service, web backend, domain, mail, database dumps with restore test. Confirm encryption (NFR-SEC-017) and that the app port is not reachable directly | NFR-PLAT-001, NFR-SEC-009, NFR-SEC-014, NFR-COST-001 | T06 | todo |
