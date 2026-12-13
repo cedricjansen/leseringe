@@ -86,3 +86,8 @@ export async function finishBook(page: Page, bookId: string, body: { rating?: nu
   const response = await page.request.post(`/api/books/${bookId}/finish`, { headers: { origin: 'http://localhost:4317' }, data: body });
   if (response.status() !== 200) throw new Error(`Book not finished: ${String(response.status())}`);
 }
+
+/** Answers the app's own confirmation sheet; its button carries the action's name. */
+export async function confirmSheet(page: Page, action: string): Promise<void> {
+  await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click();
+}

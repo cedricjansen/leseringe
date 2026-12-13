@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
+import { useConfirm } from '../../core/confirm.tsx';
 import { ALL_GROUPS, loadGroupChoice, saveGroupChoice } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import type { GroupSwitcherProps } from '../../core/module.ts';
@@ -450,6 +451,7 @@ function GroupSettings({
   readonly onBack: () => void;
 }) {
   const { t } = useI18n();
+  const { ask, dialog } = useConfirm();
   const admin = detail.role === 'admin';
   const [name, setName] = useState(detail.name);
   const [message, setMessage] = useState<{ key: string; error: boolean } | null>(null);
@@ -476,20 +478,25 @@ function GroupSettings({
   };
   const setRole = (member: Member, makeAdmin: boolean) =>
     void run(() => api('PUT', `groups/${detail.id}/members/${member.id}/role`, { role: makeAdmin ? 'admin' : 'member' }), () => onChanged(detail.id));
-  const removeMember = (member: Member) => {
-    if (window.confirm(t('groups.confirmRemove', { name: member.displayName, group: detail.name }))) {
+  const removeMember = async (member: Member) => {
+    if (await ask({ message: t('groups.confirmRemove', { name: member.displayName, group: detail.name }), confirm: t('groups.remove'), danger: true })) {
       void run(() => api('DELETE', `groups/${detail.id}/members/${member.id}`), () => onChanged(detail.id));
     }
   };
-  const leave = () => {
-    if (window.confirm(t('groups.confirmLeave', { name: detail.name }))) void run(() => api('POST', `groups/${detail.id}/leave`, {}), () => onChanged(null));
+  const leave = async () => {
+    if (await ask({ message: t('groups.confirmLeave', { name: detail.name }), confirm: t('groups.leave'), danger: true })) {
+      void run(() => api('POST', `groups/${detail.id}/leave`, {}), () => onChanged(null));
+    }
   };
-  const remove = () => {
-    if (window.confirm(t('groups.confirmDelete', { name: detail.name }))) void run(() => api('DELETE', `groups/${detail.id}`), () => onChanged(null));
+  const remove = async () => {
+    if (await ask({ message: t('groups.confirmDelete', { name: detail.name }), confirm: t('groups.delete'), danger: true })) {
+      void run(() => api('DELETE', `groups/${detail.id}`), () => onChanged(null));
+    }
   };
 
   return (
     <div className="settings">
+      {dialog}
       <button type="button" className="link back" onClick={onBack}>
         ‹ {t('groups.back')}
       </button>
@@ -674,22 +681,32 @@ interface ActiveLink {
 /** FR-RBAC-005: the admin creates links, shares them, sees who joined, and revokes them. */
 function InvitationLinks({ groupId }: { readonly groupId: string }) {
   const { t, language } = useI18n();
+  const { ask, dialog } = useConfirm();
   const [links, setLinks] = useState<readonly ActiveLink[]>([]);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [version, setVersion] = useState(0);
 
+  const load = useCallback(
+    () => api<{ invitations: ActiveLink[] }>('GET', `groups/${groupId}/invitations`).then((result) => (result.ok ? result.data.invitations : null)),
+    [groupId],
+  );
   useEffect(() => {
     let current = true;
-    void api<{ invitations: ActiveLink[] }>('GET', `groups/${groupId}/invitations`).then((result) => {
-      if (current && result.ok) setLinks(result.data.invitations);
+    void load().then((list) => {
+      if (current && list) setLinks(list);
     });
     return () => {
       current = false;
     };
-  }, [groupId, version]);
+  }, [load]);
+  // The buttons stay off until the list is fresh again: otherwise "Revoke" right after "New
+  // link" would aim at the link that was just replaced.
+  const reload = async () => {
+    const list = await load();
+    if (list) setLinks(list);
+  };
 
   const date = (iso: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(iso));
 
@@ -697,19 +714,17 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
   const current = links[0];
   const create = async () => {
     if (busy) return;
-    if (current && !window.confirm(t('groups.confirmNewLink'))) return;
+    if (current && !(await ask({ message: t('groups.confirmNewLink'), confirm: t('groups.replaceLink') }))) return;
     setBusy(true);
     setFailed(false);
     setCopied(false);
     const result = await api<{ invitation: { token: string } }>('POST', `groups/${groupId}/invitations`, {});
+    if (result.ok) {
+      // NFR-SEC-022: the token after "#" never reaches the server in an address.
+      setFresh(`${window.location.origin}/join#${result.data.invitation.token}`);
+      await reload();
+    } else setFailed(true);
     setBusy(false);
-    if (!result.ok) {
-      setFailed(true);
-      return;
-    }
-    // NFR-SEC-022: the token after "#" never reaches the server in an address.
-    setFresh(`${window.location.origin}/join#${result.data.invitation.token}`);
-    setVersion((n) => n + 1);
   };
   const share = async (url: string) => {
     if (typeof navigator.share === 'function') {
@@ -728,16 +743,19 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
     }
   };
   const revoke = async (id: string) => {
-    if (!window.confirm(t('groups.confirmRevoke'))) return;
+    if (busy || !(await ask({ message: t('groups.confirmRevoke'), confirm: t('groups.revoke'), danger: true }))) return;
     setBusy(true);
-    await api('DELETE', `groups/${groupId}/invitations/${id}`);
-    setBusy(false);
+    setFailed(false);
+    const result = await api('DELETE', `groups/${groupId}/invitations/${id}`);
+    if (!result.ok) setFailed(true);
     setFresh(null);
-    setVersion((n) => n + 1);
+    await reload();
+    setBusy(false);
   };
 
   return (
     <>
+      {dialog}
       <p className="section-title">{t('groups.invitations')}</p>
       <div className="list">
         {current && (

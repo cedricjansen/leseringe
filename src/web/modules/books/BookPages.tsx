@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../core/api.ts';
+import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages } from '../../core/session.ts';
 import { BookCover } from './BookCover.tsx';
@@ -112,6 +113,7 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
 export function EditPage({ book }: { readonly book: Book }) {
   const { t, language } = useI18n();
   const pages = useMePages();
+  const { ask, dialog } = useConfirm();
   const [title, setTitle] = useState(book.title);
   const [author, setAuthor] = useState(book.author ?? '');
   const [ring, setRing] = useState(book.ring);
@@ -162,15 +164,16 @@ export function EditPage({ book }: { readonly book: Book }) {
       }),
     );
   };
-  const unfinish = () => {
-    if (window.confirm(t('books.confirmUnfinish', { title: book.title }))) void run(() => api('POST', `books/${book.id}/unfinish`, {}));
+  const unfinish = async () => {
+    if (await ask({ message: t('books.confirmUnfinish', { title: book.title }), confirm: t('books.unfinish') })) void run(() => api('POST', `books/${book.id}/unfinish`, {}));
   };
-  const remove = () => {
-    if (window.confirm(t('books.confirmDelete', { title: book.title }))) void run(() => api('DELETE', `books/${book.id}`));
+  const remove = async () => {
+    if (await ask({ message: t('books.confirmDelete', { title: book.title }), confirm: t('books.delete'), danger: true })) void run(() => api('DELETE', `books/${book.id}`));
   };
 
   return (
     <form className="settings add-details" onSubmit={save} noValidate>
+      {dialog}
       <BackToMe />
       <h2>{t('books.edit')}</h2>
       <input className="field" aria-label={t('books.title')} placeholder={t('books.title')} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
@@ -210,11 +213,11 @@ export function EditPage({ book }: { readonly book: Book }) {
       </div>
       <div className="list">
         {finished && (
-          <button type="button" className="row" disabled={busy} onClick={unfinish}>
+          <button type="button" className="row" disabled={busy} onClick={() => void unfinish()}>
             <span className="grow">{t('books.unfinish')}</span>
           </button>
         )}
-        <button type="button" className="row danger" disabled={busy} onClick={remove}>
+        <button type="button" className="row danger" disabled={busy} onClick={() => void remove()}>
           <span className="grow">{t('books.delete')}</span>
         </button>
       </div>

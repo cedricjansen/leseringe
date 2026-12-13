@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
+import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages, useSession } from '../../core/session.ts';
 import { addPasskey, passkeysSupported } from './passkey.ts';
@@ -206,6 +207,7 @@ function PasswordPage() {
 /** FR-ACC-005: see, add and remove passkeys; the last way to sign in stays. */
 function PasskeysPage() {
   const { t, language } = useI18n();
+  const { ask, dialog } = useConfirm();
   const pages = useMePages();
   const { account, reload } = useAccount();
   const [error, setError] = useState<string | null>(null);
@@ -227,7 +229,7 @@ function PasskeysPage() {
   }
 
   async function remove(id: string, name: string) {
-    if (busy || !window.confirm(t('auth.account.confirmRemovePasskey', { name }))) return;
+    if (busy || !(await ask({ message: t('auth.account.confirmRemovePasskey', { name }), confirm: t('auth.account.remove'), danger: true }))) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -239,6 +241,7 @@ function PasskeysPage() {
 
   return (
     <div className="settings">
+      {dialog}
       <button type="button" className="link back" onClick={pages.close}>
         ‹ {t('tab.me')}
       </button>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, signUp } from './helpers.ts';
+import { PASSWORD, confirmSheet, signUp } from './helpers.ts';
 
 async function openMe(page: Page) {
   await page.goto('/me');
@@ -67,8 +67,8 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
   await expect(page.getByText('Passkey added. You can now sign in with Face ID.')).toBeVisible();
   await expect(page.getByText(/^Added /)).toHaveCount(1);
 
-  page.on('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Remove' }).click();
+  await confirmSheet(page, 'Remove');
   await expect(page.getByText(/^Added /)).toHaveCount(0);
   // A removed passkey no longer works.
   await page.getByRole('button', { name: '‹ Me' }).click();
