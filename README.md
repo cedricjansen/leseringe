@@ -190,6 +190,11 @@ a cluster that shows its rings' colours, and tapping it lists its books.
   (`src/web/modules/map/data/`), which saves loading large world tiles. Countries are tinted
   in their ring's colour; Russia and Turkey take Europe's, Kazakhstan Asia's, and a book in a
   two-continent country is placed in the part that matches its ring.
+- Readers can move the pins of their own books (FR-MAP-006): tap the pin, "Move pin", then
+  drag it or tap a place. The book's country is outlined, and the pin only stays inside it; the
+  server checks the same against `src/server/modules/books/data/borders.json` (Natural Earth
+  1:50m, about 100 m precise; Gibraltar drawn by hand). Changing the book's country, or
+  "Automatic place", puts the pin back.
 - `map.tiles: false` turns the map service off (the tests do this); the outlines and pins still
   show.
 

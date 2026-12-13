@@ -10,5 +10,13 @@
   "zoomOut": "Zoom out",
   "world": "Whole world",
   "empty": "No books yet. Start one on the Add tab.",
-  "error": "The map's books could not be loaded. Please try again."
+  "error": "The map's books could not be loaded. Please try again.",
+  "move": "Move pin",
+  "moveLabel": "Move the pin",
+  "moving": "Pin of {title}, drag to move",
+  "moveHint": "Drag the pin of “{title}”, or tap a place in {country}.",
+  "outside": "The pin stays in {country}.",
+  "moveFailed": "The pin could not be saved. Please try again.",
+  "save": "Save",
+  "automatic": "Automatic place"
 }

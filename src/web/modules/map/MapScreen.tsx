@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
-import { useGroupSwitcher } from '../../core/session.ts';
+import { useGroupSwitcher, useSession } from '../../core/session.ts';
 import { BookCover, loadRegions, onBooksChanged } from '../books/index.ts';
 import { clusterElement, pinElement } from './markers.ts';
-import { CLUSTER_PROPERTIES, pinFeatures, RINGS, tintRings, type MapPin, type Ring } from './pins.ts';
+import { borderBounds, CLUSTER_PROPERTIES, insideBorder, pinFeatures, placeOf, RINGS, tintRings, type Border, type LonLat, type MapPin, type Ring } from './pins.ts';
 import { landWithRings, mapStyle, TILE_ORIGIN, type MapColours } from './style.ts';
 
 // The map's worker comes from this site, as a file: the content security policy allows no
@@ -33,6 +33,18 @@ function readColours(): MapColours {
   };
 }
 
+/** A country's name in the reader's language. */
+function countryName(code: string, language: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** About a metre: enough for a pin. */
+const round = (value: number) => Math.round(value * 1e5) / 1e5;
+
 /** Map data asks go through the app's own server (NFR-SEC-019): the device never asks the map service. */
 function throughApp(url: string): { url: string } {
   return url.startsWith(TILE_ORIGIN) ? { url: `${window.location.origin}/api/map/tiles/${url.slice(TILE_ORIGIN.length)}` } : { url };
@@ -45,6 +57,7 @@ function throughApp(url: string): { url: string } {
  */
 export default function MapScreen() {
   const { t, language } = useI18n();
+  const { user: me } = useSession();
   const groups = useGroupSwitcher();
   const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
   const [pins, setPins] = useState<readonly MapPin[] | null>(null);
@@ -52,6 +65,11 @@ export default function MapScreen() {
   const [shown, setShown] = useState<readonly MapPin[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [changes, setChanges] = useState(0);
+  // FR-MAP-006: one's own pin being moved, inside its country's outline.
+  const [move, setMove] = useState<{ readonly pin: MapPin; readonly border: Border } | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const placed = useRef<LonLat | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef(new Map<string, Marker>());
@@ -231,10 +249,111 @@ export default function MapScreen() {
     };
   }, [pins, tint, language]);
 
+  // FR-MAP-006: while a pin is moved, its country stands out, the pin can be dragged (or a place
+  // tapped) inside it, and it springs back from anywhere outside.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !move || !pins) return undefined;
+    const { pin, border } = move;
+    const colour = readColours().rings[pin.book.ring];
+    placed.current ??= placeOf(pin);
+    const others = pinFeatures(pins.filter((p) => p.book.id !== pin.book.id));
+    const done = pin.book.status === 'finished';
+    const element = pinElement({
+      ring: pin.book.ring,
+      done,
+      initial: Array.from(pin.user.displayName)[0]?.toLocaleUpperCase() ?? '?',
+      label: labels.current.t('map.moving', { title: pin.book.title }),
+    });
+    element.classList.add('moving');
+    const marker = new Marker({ element, draggable: true });
+    const start = () => {
+      (instance.getSource('pins') as GeoJSONSource | undefined)?.setData(others as never);
+      instance.addSource('moving-border', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: border as never } } });
+      instance.addLayer({ id: 'moving-fill', type: 'fill', source: 'moving-border', paint: { 'fill-color': colour, 'fill-opacity': 0.25 } });
+      instance.addLayer({ id: 'moving-line', type: 'line', source: 'moving-border', paint: { 'line-color': colour, 'line-width': 2.5 } });
+      instance.fitBounds(borderBounds(border), { padding: { top: 150, bottom: 230, left: 40, right: 80 }, maxZoom: 9, duration: 400 });
+      marker.setLngLat([...(placed.current ?? placeOf(pin))] as [number, number]).addTo(instance);
+    };
+    const inside = (at: LonLat) => insideBorder(border, at);
+    const onDrag = () => {
+      const { lng, lat } = marker.getLngLat();
+      element.classList.toggle('outside', !inside([lng, lat]));
+    };
+    const onDragEnd = () => {
+      const { lng, lat } = marker.getLngLat();
+      element.classList.remove('outside');
+      if (inside([lng, lat])) {
+        placed.current = [lng, lat];
+        setMoveError(null);
+      } else {
+        marker.setLngLat([...(placed.current ?? placeOf(pin))] as [number, number]);
+        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.language) }));
+      }
+    };
+    const onTap = (event: { lngLat: { lng: number; lat: number } }) => {
+      const at: LonLat = [event.lngLat.lng, event.lngLat.lat];
+      if (inside(at)) {
+        placed.current = at;
+        marker.setLngLat([...at] as [number, number]);
+        setMoveError(null);
+      } else {
+        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.language) }));
+      }
+    };
+    marker.on('drag', onDrag);
+    marker.on('dragend', onDragEnd);
+    instance.on('click', onTap);
+    if (instance.isStyleLoaded()) start();
+    else instance.once('load', start);
+    return () => {
+      instance.off('load', start);
+      instance.off('click', onTap);
+      marker.remove();
+      if (instance.getLayer('moving-line')) instance.removeLayer('moving-line');
+      if (instance.getLayer('moving-fill')) instance.removeLayer('moving-fill');
+      if (instance.getSource('moving-border')) instance.removeSource('moving-border');
+      (instance.getSource('pins') as GeoJSONSource | undefined)?.setData(pinFeatures(pins) as never);
+    };
+  }, [move, pins]);
+
+  const startMove = async (pin: MapPin) => {
+    if (!pin.book.country) return;
+    const result = await api<{ coordinates: Border }>('GET', `books/borders/${pin.book.country}`);
+    if (!result.ok) {
+      setFailed(true);
+      return;
+    }
+    placed.current = null;
+    setShown(null);
+    setMoveError(null);
+    setMove({ pin, border: result.data.coordinates });
+  };
+
+  /** Saves the moved pin (a place) or puts it back to its automatic place (null). */
+  const finishMove = async (to: 'placed' | 'automatic') => {
+    if (!move) return;
+    const at = placed.current ?? placeOf(move.pin);
+    setSaving(true);
+    const result =
+      to === 'placed'
+        ? await api<{ pin: LonLat | null }>('PUT', `books/${move.pin.book.id}/pin`, { lon: round(at[0]), lat: round(at[1]) })
+        : await api<{ pin: LonLat | null }>('DELETE', `books/${move.pin.book.id}/pin`);
+    setSaving(false);
+    if (!result.ok) {
+      setMoveError(t(result.data.error === 'outside_country' ? 'map.outside' : 'map.moveFailed', { country: countryName(move.pin.book.country ?? '', language) }));
+      return;
+    }
+    const id = move.pin.book.id;
+    setPins((current) => current?.map((p) => (p.book.id === id ? { ...p, pin: result.data.pin } : p)) ?? null);
+    setMove(null);
+  };
+
   const changeGroup = useCallback((value: string) => {
     setGroup((current) => {
       if (current !== value) {
         setShown(null);
+        setMove(null);
         fitted.current = false;
       }
       return value;
@@ -244,7 +363,7 @@ export default function MapScreen() {
   const zoom = (how: 'in' | 'out' | 'world') => {
     const instance = map.current;
     if (!instance) return;
-    setShown(null);
+    if (!move) setShown(null);
     if (how === 'world') instance.easeTo({ center: WORLD.center, zoom: WORLD.zoom });
     else if (how === 'in') instance.zoomIn();
     else instance.zoomOut();
@@ -277,7 +396,9 @@ export default function MapScreen() {
       </div>
       {shown && shown.length > 0 && (
         <div className="map-books list" role="region" aria-label={t('map.books')}>
-          {shown.map(({ user, book }) => (
+          {shown.map((pin) => {
+            const { user, book } = pin;
+            return (
             <div key={book.id} className="row">
               <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
               <span className="grow">
@@ -288,8 +409,37 @@ export default function MapScreen() {
                 <b className="one">{book.title}</b>
                 {book.author && <span className="sub one">{book.author}</span>}
               </span>
+              {user.id === me.id && book.country && (
+                <button type="button" className="link small" onClick={() => void startMove(pin)}>
+                  {t('map.move')}
+                </button>
+              )}
             </div>
-          ))}
+            );
+          })}
+        </div>
+      )}
+      {move && (
+        <div className="map-books map-move" role="region" aria-label={t('map.moveLabel')}>
+          <p>{t('map.moveHint', { title: move.pin.book.title, country: countryName(move.pin.book.country ?? '', language) })}</p>
+          {moveError && (
+            <p className="error" role="alert">
+              {moveError}
+            </p>
+          )}
+          <div className="map-move-actions">
+            <button type="button" className="primary" disabled={saving} onClick={() => void finishMove('placed')}>
+              {t('map.save')}
+            </button>
+            {move.pin.pin && (
+              <button type="button" className="link" disabled={saving} onClick={() => void finishMove('automatic')}>
+                {t('map.automatic')}
+              </button>
+            )}
+            <button type="button" className="link" disabled={saving} onClick={() => setMove(null)}>
+              {t('confirm.cancel')}
+            </button>
+          </div>
         </div>
       )}
       {pins?.length === 0 && <p className="map-empty sub">{t('map.empty')}</p>}

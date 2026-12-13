@@ -18,9 +18,46 @@ export interface MapPin {
     readonly startedAt: string;
     readonly finishedAt: string | null;
   };
+  /** FR-MAP-006: where the reader put the pin; null for its automatic place. */
+  readonly pin: LonLat | null;
 }
 
-type LonLat = readonly [number, number];
+export type LonLat = readonly [number, number];
+
+/** A country's outline as the server gives it: polygons, each an outer ring and its holes. */
+export type Border = readonly (readonly (readonly LonLat[])[])[];
+
+/** Whether a point lies in a ring (even-odd rule). */
+function inRing(ring: readonly LonLat[], [lon, lat]: LonLat): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] ?? [0, 0];
+    const [xj, yj] = ring[j] ?? [0, 0];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** FR-MAP-006: whether a place lies inside a country's outline (the server checks the same). */
+export function insideBorder(border: Border, at: LonLat): boolean {
+  return border.some(([outer, ...holes]) => outer !== undefined && inRing(outer, at) && !holes.some((hole) => inRing(hole, at)));
+}
+
+/** The west-south and east-north corners around an outline. */
+export function borderBounds(border: Border): [[number, number], [number, number]] {
+  const points = border.flatMap(([outer]) => outer ?? []);
+  const lons = points.map(([lon]) => lon);
+  const lats = points.map(([, lat]) => lat);
+  return [
+    [Math.min(...lons), Math.min(...lats)],
+    [Math.max(...lons), Math.max(...lats)],
+  ];
+}
+
+/** Where a book's pin sits: where its reader put it, else its automatic place. */
+export function placeOf(pin: Pick<MapPin, 'book' | 'pin'>): LonLat {
+  return pin.pin ?? pinPosition(pin.book);
+}
 
 /** A pin as a map point (GeoJSON). */
 export interface PinFeature {
@@ -92,7 +129,7 @@ export function pinFeatures(pins: readonly MapPin[]): { type: 'FeatureCollection
       type: 'Feature',
       id: hash(pin.book.id),
       properties: { book: pin.book.id, ring: pin.book.ring, done: pin.book.status === 'finished' ? 1 : 0 },
-      geometry: { type: 'Point', coordinates: [...pinPosition(pin.book)] as [number, number] },
+      geometry: { type: 'Point', coordinates: [...placeOf(pin)] as [number, number] },
     })),
   };
 }

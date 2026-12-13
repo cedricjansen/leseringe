@@ -1622,6 +1622,42 @@ main:has(.map-screen) {
   min-width: 0;
 }
 
+/* FR-MAP-006: moving one's own pin. */
+.map-move {
+  padding: 12px 14px;
+}
+
+.map-move p {
+  margin: 0 0 10px;
+}
+
+.map-move-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.map-move-actions .primary {
+  width: auto;
+  margin: 0;
+  padding: 8px 22px;
+}
+
+.map-pin.moving {
+  cursor: grab;
+  transform-origin: center;
+  filter: drop-shadow(0 4px 6px #0006);
+}
+
+.map-pin.moving svg {
+  width: 40px;
+  height: 40px;
+}
+
+.map-pin.outside {
+  opacity: 0.45;
+}
+
 .map-empty {
   position: absolute;
   left: 16px;
