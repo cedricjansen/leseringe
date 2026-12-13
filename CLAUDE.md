@@ -12,4 +12,11 @@ Look and behaviour: `docs/design/mockup.html` (a mockup, not production code).
 - If a requirement is unclear, contradictory or missing, ask the owner. Do not invent scope.
 - Items marked "Proposed" need the owner's approval before they are built.
 - Commit after each task.
+
+## Branches
+
+- `main` is always working and releasable. Never commit to it directly.
+- One branch per task, from up-to-date `main`: `feature/T06-email-sign-in`. Use `fix/...` for bugs and `docs/...` for documentation.
+- Merge into `main` only when all tests pass, with `git merge --no-ff`, then delete the branch.
+- Release tags are set on `main`.
 - Releases are numbered x.y.z-hash (see NFR-REL-001), tagged and added to `CHANGELOG.md`. The owner decides when to release.
