@@ -12,6 +12,10 @@ export const PACKAGE_CONTENTS = [
   '.npmrc',
   '.node-version',
   'config/app.yaml',
+  // Each deploy target's overrides (APP_ENV) and the mail texts.
+  'config/app.production.yaml',
+  'config/app.staging.yaml',
+  'config/mail',
   'dist',
   'src/server',
   'scripts/db-migrate.ts',

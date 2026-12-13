@@ -83,3 +83,15 @@ targets:
     expect(loadTarget('production').service).toBe('olympic-reading-production');
   });
 });
+
+describe('NFR-CFG-001: a release carries the configuration of every target', () => {
+  it('packs each target\'s overrides and the mail texts, and the unit selects them', async () => {
+    const { PACKAGE_CONTENTS } = await import('./package.ts');
+    for (const name of ['production', 'staging']) {
+      expect(PACKAGE_CONTENTS).toContain(`config/app.${name}.yaml`);
+      expect(renderUnit(loadTarget(name), [])).toContain(`Environment=APP_ENV=${name}`);
+    }
+    expect(PACKAGE_CONTENTS).toContain('config/mail');
+    expect(PACKAGE_CONTENTS.filter((p) => /development|test/.test(p))).toEqual([]);
+  });
+});
