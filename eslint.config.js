@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import local from './eslint-rules/module-boundaries.js';
+import local from './eslint-rules/index.js';
 
 export default defineConfig([
   globalIgnores(['dist/', 'node_modules/', 'test-results/', 'playwright-report/']),
@@ -14,6 +14,7 @@ export default defineConfig([
     plugins: { local },
     rules: {
       'local/module-boundaries': 'error',
+      'local/no-sql-interpolation': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
       'no-restricted-syntax': [
         'error',

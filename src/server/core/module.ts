@@ -1,10 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import type { z } from 'zod';
+import type { Pool } from './db/pool.ts';
 
 /** What every module receives when the app starts. */
 export interface ModuleContext<Settings = Record<string, never>> {
   /** The module's own validated settings from config/app.yaml. */
   readonly settings: Settings;
+  /** The shared connection pool. Each module queries only its own tables, through its own db/ folder. */
+  readonly db: Pool;
   /** Facts about the running app that modules may read. */
   readonly app: {
     readonly version: string;

@@ -64,6 +64,7 @@ describe('NFR-ARCH-001: database access only through each module\'s own layer', 
     valid: [
       { filename: file('src/server/core/db/pool.ts'), code: "import pg from 'pg';" },
       { filename: file('src/server/modules/books/db/books.ts'), code: "import type { Pool } from 'pg';" },
+      { filename: file('tests/db.ts'), code: "import pg from 'pg';" },
     ],
     invalid: [
       { filename: file('src/server/modules/books/routes.ts'), code: "import pg from 'pg';", errors: [{ messageId: 'database' }] },
