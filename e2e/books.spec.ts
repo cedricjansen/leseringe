@@ -73,3 +73,36 @@ test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring'
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
 });
+
+test('FR-BOOK-002: a loading ring while searching; earlier results stay until new ones arrive', async ({ page }) => {
+  await signUp(page);
+  let release: () => void = () => undefined;
+  let held: () => void = () => undefined;
+  const slowAsked = new Promise<void>((resolve) => (held = resolve));
+  await page.route('**/api/books/search?**', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    if (q === 'Schwarm 2') {
+      const wait = new Promise<void>((resolve) => (release = resolve));
+      held();
+      await wait;
+    }
+    await route.fulfill({ json: { failed: false, results: [{ title: `Result for ${q}`, author: null, coverUrl: null, year: null }] } });
+  });
+  await page.goto('/add');
+  const field = page.getByLabel('Search title or author');
+  await field.fill('Schwarm');
+  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await field.fill('Schwarm 2');
+  await expect(page.getByRole('status', { name: 'Searching …' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await slowAsked;
+  release();
+  await expect(page.getByRole('button', { name: /Result for Schwarm 2/ })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Searching …' })).toHaveCount(0);
+  // Back to the first words: answered from memory, without asking again.
+  let askedAgain = false;
+  page.on('request', (request) => (askedAgain ||= request.url().includes('/api/books/search')));
+  await field.fill('schwarm ');
+  await expect(page.getByRole('button', { name: 'Result for Schwarm', exact: true })).toBeVisible();
+  expect(askedAgain).toBe(false);
+});

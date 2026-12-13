@@ -79,24 +79,53 @@ export function parseGoogleBooks(data: unknown): Found[] {
  * FR-BOOK-002: Open Library first, then Google Books. failed is true only when both could not be
  * asked; then the app offers the custom entry (FR-BOOK-003).
  */
-export async function searchBooks(query: string, fetch: Fetch = fetchAllowed): Promise<{ results: Found[]; failed: boolean }> {
+/** How long Open Library has before Google Books is asked as well. */
+export const HEDGE_MS = 1200;
+
+/**
+ * FR-BOOK-002: Open Library first. If it fails, finds nothing, or has not answered after
+ * HEDGE_MS, Google Books is asked too, and the first answer with books wins. `failed` only
+ * when both services failed, so the reader is pointed to the own entry.
+ */
+export async function searchBooks(query: string, fetch: Fetch = fetchAllowed, hedgeMs = HEDGE_MS): Promise<{ results: Found[]; failed: boolean }> {
   const q = encodeURIComponent(query);
-  let failures = 0;
-  try {
-    const answer = await fetch(`https://openlibrary.org/search.json?q=${q}&fields=title,author_name,cover_i,first_publish_year&limit=${String(MAX_RESULTS)}`, SEARCH_REQUEST);
-    const results = parseOpenLibrary(JSON.parse(answer.body.toString('utf8')));
-    if (results.length > 0) return { results, failed: false };
-  } catch {
-    failures++;
-  }
-  try {
-    const answer = await fetch(
+  const ask = async (url: string, parse: (body: unknown) => Found[]) => parse(JSON.parse((await fetch(url, SEARCH_REQUEST)).body.toString('utf8')));
+  const openLibrary = () =>
+    ask(`https://openlibrary.org/search.json?q=${q}&fields=title,author_name,cover_i,first_publish_year&limit=${String(MAX_RESULTS)}`, parseOpenLibrary);
+  const googleBooks = () =>
+    ask(
       `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=${String(MAX_RESULTS)}&printType=books&fields=items(id,volumeInfo(title,authors,imageLinks/thumbnail,publishedDate))`,
-      SEARCH_REQUEST,
+      parseGoogleBooks,
     );
-    return { results: parseGoogleBooks(JSON.parse(answer.body.toString('utf8'))), failed: false };
-  } catch {
-    failures++;
-  }
-  return { results: [], failed: failures === 2 };
+
+  return new Promise((resolve) => {
+    let failures = 0;
+    let settled = 0;
+    let fallback: Promise<void> | null = null;
+    const finish = (results: Found[], failed: boolean) => {
+      clearTimeout(timer);
+      resolve({ results, failed });
+    };
+    const done = (results: Found[] | null, isFallback: boolean) => {
+      settled++;
+      if (results === null) failures++;
+      if (results && results.length > 0) return finish(results, false);
+      if (!isFallback) startFallback();
+      if (settled === 2) finish([], failures === 2);
+    };
+    const startFallback = () => {
+      if (fallback) return;
+      clearTimeout(timer);
+      fallback = googleBooks().then(
+        (results) => done(results, true),
+        () => done(null, true),
+      );
+    };
+    // The functions above run only after this is set.
+    const timer = setTimeout(startFallback, hedgeMs);
+    void openLibrary().then(
+      (results) => done(results, false),
+      () => done(null, false),
+    );
+  });
 }

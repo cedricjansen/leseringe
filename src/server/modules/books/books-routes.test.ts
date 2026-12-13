@@ -75,6 +75,15 @@ describe('FR-BOOK-002: search a free book library', () => {
     expect(asked[0]?.url).toContain('q=Der%20Schwarm');
   });
 
+  it('answers the same search again from memory, ignoring case and spaces', async () => {
+    const me = await person();
+    answer = () => json(OPEN_LIBRARY);
+    await call('GET', '/search?q=Kafka%20am%20Strand', me);
+    const again = await call('GET', '/search?q=%20kafka%20%20AM%20strand', me);
+    expect(again.json<{ results: unknown[] }>().results).toHaveLength(2);
+    expect(asked).toHaveLength(1);
+  });
+
   it('falls back to Google Books, and says when both fail so the custom entry is offered', async () => {
     const me = await person();
     answer = (url) => {
@@ -89,7 +98,10 @@ describe('FR-BOOK-002: search a free book library', () => {
     answer = () => {
       throw new Error('down');
     };
-    expect((await call('GET', '/search?q=Swarm', me)).json()).toEqual({ results: [], failed: true });
+    expect((await call('GET', '/search?q=Swarm%20two', me)).json()).toEqual({ results: [], failed: true });
+    // A failure is not kept: the next try asks again.
+    expect((await call('GET', '/search?q=Swarm%20two', me)).json()).toEqual({ results: [], failed: true });
+    expect(asked.filter((a) => a.url.includes('Swarm%20two'))).toHaveLength(4);
   });
 
   it('only for signed-in users, and only with a sensible query', async () => {
