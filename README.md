@@ -77,8 +77,24 @@ a module is switched on or not, so switching a module off keeps its data.
 
 `config/app.yaml` is production. Each environment changes only what differs, in
 `config/app.<environment>.yaml`, chosen by `APP_ENV`: `staging` (set by the deployed service),
-`development` (`npm run dev`) and `test` (browser tests). Production keeps sign-up without an
-invitation switched off; staging switches it on until invitations exist (T08).
+`development` (`npm run dev`) and `test` (browser tests).
+
+## Invitations
+
+An account can only be made through an invitation link (FR-AUTH-006), in every environment. A
+group admin creates links in the group's settings; each works for anyone for 7 days and can be
+revoked. The token sits after `#` in the link (`/join#…`), so it never reaches server logs, and
+only its hash is stored.
+
+The first account of a server comes from a one-use admin link that makes its user app admin:
+
+```
+npm run invite:admin -- staging       # or production
+```
+
+It is created on the server and printed only on this PC. Someone already signed in who opens it
+becomes app admin with their account. Locally, `DATABASE_URL=… node scripts/invite-admin.ts
+http://localhost:5173` does the same for the development database.
 
 ## Sign-in and email
 

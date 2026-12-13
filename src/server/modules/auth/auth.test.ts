@@ -11,6 +11,8 @@ import type { AuditEvent } from '../../core/audit.ts';
 import { parseConfig } from '../../core/config.ts';
 import { createLogger } from '../../core/log.ts';
 import { registry } from '../../registry.ts';
+import { createGroup, createInvitation } from '../groups/index.ts';
+import { appRolesOf, createUser } from './index.ts';
 import { hashToken } from './db/session-tokens.ts';
 import { decryptEmail, emailLookup } from './email.ts';
 
@@ -20,8 +22,15 @@ let events: AuditEvent[];
 let logLines: string[];
 const apps: FastifyInstance[] = [];
 
+/** A link to a group every test sign-up uses, unless a test passes its own (FR-AUTH-006). */
+let invitation: string;
+let invitingGroup: string;
+
 beforeAll(async () => {
   database = await testDatabase();
+  const founder = await createUser(database.pool, { displayName: 'Founder' });
+  invitingGroup = (await createGroup(database.pool, { name: 'Readers', creatorId: founder.id })).group.id;
+  invitation = (await createInvitation(database.pool, { groupId: invitingGroup })).token;
   outbox = mkdtempSync(join(tmpdir(), 'or-outbox-'));
 });
 afterAll(async () => {
@@ -34,7 +43,7 @@ beforeEach(() => {
   logLines = [];
 });
 
-async function newApp(signUp = true, cooldownSeconds = 120) {
+async function newApp(cooldownSeconds = 120) {
   const yaml = [
     'modules:',
     '  mail:',
@@ -43,7 +52,6 @@ async function newApp(signUp = true, cooldownSeconds = 120) {
     `    outboxDir: "${outbox.replaceAll('\\', '/')}"`,
     '  auth:',
     '    enabled: true',
-    `    signUp: ${String(signUp)}`,
     '    secureCookies: false',
     '    baseUrl: http://localhost',
     `    codeCooldownSeconds: ${String(cooldownSeconds)}`,
@@ -87,8 +95,10 @@ async function nextMail(to: string): Promise<Mail> {
 
 const codeOf = (mail: Mail) => /\b(\d{6})\b/.exec(mail.text)?.[1] ?? '';
 
+/** Posts to /api/auth; sign-up requests get the shared invitation unless they bring one. */
 function post(app: FastifyInstance, url: string, payload: object, cookie?: string) {
-  return app.inject({ method: 'POST', url: `/api/auth${url}`, headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) }, payload });
+  const body = url.startsWith('/sign-up') && !('invitation' in payload) ? { ...payload, invitation } : payload;
+  return app.inject({ method: 'POST', url: `/api/auth${url}`, headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) }, payload: body });
 }
 
 /** The session cookie a response sets, as a Cookie header value. */
@@ -103,7 +113,6 @@ function cookieOf(response: { headers: Record<string, unknown> }): string {
 async function session(app: FastifyInstance, cookie?: string) {
   return (await app.inject({ method: 'GET', url: '/api/auth/session', headers: cookie ? { cookie } : {} })).json<{
     user: { id: string; displayName: string; language: string | null } | null;
-    signUp: boolean;
   }>();
 }
 
@@ -112,12 +121,13 @@ let counter = 0;
 const newEmail = () => `Reader.${String(++counter)}@Example.org`;
 
 /** Signs a new person up and returns their address and session cookie. */
-async function signUp(app: FastifyInstance, options: { email?: string; language?: string; name?: string } = {}) {
+async function signUp(app: FastifyInstance, options: { email?: string; language?: string; name?: string; invitation?: string } = {}) {
   const email = options.email ?? newEmail();
   const language = options.language ?? 'en';
-  expect((await post(app, '/sign-up/code', { email, language })).statusCode).toBe(202);
+  const link = options.invitation ? { invitation: options.invitation } : {};
+  expect((await post(app, '/sign-up/code', { email, language, ...link })).statusCode).toBe(202);
   const code = codeOf(await nextMail(email.toLowerCase()));
-  const response = await post(app, '/sign-up', { email, code, displayName: options.name ?? 'Anna', password: PASSWORD, language });
+  const response = await post(app, '/sign-up', { email, code, displayName: options.name ?? 'Anna', password: PASSWORD, language, ...link });
   expect(response.statusCode).toBe(201);
   return { email, cookie: cookieOf(response), user: response.json<{ user: { id: string } }>().user };
 }
@@ -176,7 +186,7 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
 
   it('answers the same for an address that has an account, and tells only its owner by mail', async () => {
     // No waiting time here: the account was just made with a code to the same address.
-    const app = await newApp(true, 0);
+    const app = await newApp(0);
     const { email } = await signUp(app, { language: 'de' });
     const fresh = await post(app, '/sign-up/code', { email: newEmail(), language: 'en' });
     const response = await post(app, '/sign-up/code', { email, language: 'en' });
@@ -200,11 +210,50 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
     expect((await post(app, '/sign-up', { email, code, displayName: 'A', password: PASSWORD, language: 'en' })).statusCode).toBe(201);
   });
 
-  it('is closed unless switched on (until invitations, T08)', async () => {
-    const app = await newApp(false);
-    expect((await session(app)).signUp).toBe(false);
-    const response = await post(app, '/sign-up/code', { email: newEmail(), language: 'en' });
-    expect([response.statusCode, response.json()]).toEqual([403, { error: 'sign_up_closed' }]);
+});
+
+describe('FR-AUTH-006: an account only through a valid invitation link', () => {
+  const refused = [403, { error: 'invitation_invalid' }];
+
+  it('refuses sign-up without a link, with an unknown, a revoked or an expired one', async () => {
+    const app = await newApp(0);
+    const revoked = await createInvitation(database.pool, { groupId: invitingGroup });
+    await database.pool.query('UPDATE invitations SET revoked_at = now() WHERE id = $1', [revoked.id]);
+    const expired = await createInvitation(database.pool, { groupId: invitingGroup });
+    await database.pool.query("UPDATE invitations SET expires_at = now() - interval '1 second' WHERE id = $1", [expired.id]);
+    expect((await post(app, '/sign-up/code', { email: newEmail(), language: 'en', invitation: undefined })).statusCode).toBe(400);
+    for (const token of ['A'.repeat(43), revoked.token, expired.token]) {
+      const response = await post(app, '/sign-up/code', { email: newEmail(), language: 'en', invitation: token });
+      expect([response.statusCode, response.json()]).toEqual(refused);
+    }
+  });
+
+  it('makes the new account a member of the inviting group (FR-AUTH-002)', async () => {
+    const app = await newApp(0);
+    const { user } = await signUp(app);
+    const membership = await database.pool.query<{ role: string; joined_via: string }>('SELECT role, joined_via FROM memberships WHERE group_id = $1 AND user_id = $2', [invitingGroup, user.id]);
+    expect(membership.rows).toEqual([{ role: 'member', joined_via: 'link' }]);
+  });
+
+  it('creates no account when the link is revoked between code and sign-up', async () => {
+    const app = await newApp(0);
+    const link = await createInvitation(database.pool, { groupId: invitingGroup });
+    const email = newEmail();
+    expect((await post(app, '/sign-up/code', { email, language: 'en', invitation: link.token })).statusCode).toBe(202);
+    const code = codeOf(await nextMail(email.toLowerCase()));
+    await database.pool.query('UPDATE invitations SET revoked_at = now() WHERE id = $1', [link.id]);
+    const response = await post(app, '/sign-up', { email, code, displayName: 'Late', password: PASSWORD, language: 'en', invitation: link.token });
+    expect([response.statusCode, response.json()]).toEqual(refused);
+    expect((await database.pool.query('SELECT 1 FROM users WHERE email_lookup = $1', [`${emailLookup(email, DEV_SECRETS.EMAIL_HASH_KEY)}@hash.invalid`])).rowCount).toBe(0);
+  });
+
+  it("makes the first admin's one-use link's user app admin, once (FR-RBAC-003)", async () => {
+    const app = await newApp(0);
+    const admin = await createInvitation(database.pool, { grantsAppAdmin: true, maxUses: 1 });
+    const { user } = await signUp(app, { invitation: admin.token });
+    expect(await appRolesOf(database.pool, user.id)).toEqual(['app_admin']);
+    const again = await post(app, '/sign-up/code', { email: newEmail(), language: 'en', invitation: admin.token });
+    expect([again.statusCode, again.json()]).toEqual(refused);
   });
 });
 

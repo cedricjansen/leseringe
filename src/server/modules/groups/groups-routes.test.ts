@@ -6,6 +6,7 @@ import { accessResolver } from '../../access.ts';
 import { buildApp } from '../../core/app.ts';
 import type { AuditEvent } from '../../core/audit.ts';
 import { parseConfig } from '../../core/config.ts';
+import { createLogger } from '../../core/log.ts';
 import { registry } from '../../registry.ts';
 import { createUser } from '../auth/index.ts';
 import { addMembership } from './index.ts';
@@ -13,6 +14,7 @@ import { addMembership } from './index.ts';
 let database: Awaited<ReturnType<typeof testDatabase>>;
 let app: FastifyInstance;
 let events: AuditEvent[] = [];
+const logLines: string[] = [];
 
 beforeAll(async () => {
   database = await testDatabase();
@@ -25,6 +27,7 @@ beforeAll(async () => {
     registry,
     version: '1.0.0-abcdef0',
     audit: { record: async (event) => void events.push(event) },
+    logger: createLogger((line) => logLines.push(line)),
   });
 });
 afterAll(async () => {
@@ -173,5 +176,109 @@ describe('FR-GROUP-013, FR-RBAC-002: leaving, and handing over admin rights', ()
     expect((await call('PUT', `/${group.id}/members/${admin}/role`, admin, { role: 'member' })).statusCode).toBe(409);
     expect((await call('PUT', `/${group.id}/members/${admin}/role`, member, { role: 'member' })).statusCode).toBe(403);
     expect((await call('PUT', `/${group.id}/members/${await person()}/role`, admin, { role: 'admin' })).statusCode).toBe(404);
+  });
+});
+
+async function newLink(groupId: string, admin: string) {
+  const response = await call('POST', `/${groupId}/invitations`, admin, {});
+  expect(response.statusCode).toBe(201);
+  return response.json<{ invitation: { id: string; token: string; expiresAt: string } }>().invitation;
+}
+
+describe('FR-RBAC-005: invitation links', () => {
+  it('lets only the admin create one; members get "forbidden", outsiders "not found"', async () => {
+    const admin = await person();
+    const member = await person();
+    const group = await newGroup(admin);
+    await join(group.id, member);
+    expect((await call('POST', `/${group.id}/invitations`, member, {})).statusCode).toBe(403);
+    expect((await call('POST', `/${group.id}/invitations`, await person(), {})).statusCode).toBe(404);
+    const link = await newLink(group.id, admin);
+    expect(link.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    // Expires after 7 days.
+    const days = (new Date(link.expiresAt).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.99);
+    expect(days).toBeLessThan(7.01);
+    expect(events.at(-1)).toMatchObject({ action: 'groups.invitation_create', targetId: group.id });
+  });
+
+  it('stores only a hash of the token (NFR-SEC-016) and keeps it out of the logs (NFR-SEC-022)', async () => {
+    const admin = await person();
+    const group = await newGroup(admin);
+    const link = await newLink(group.id, admin);
+    await call('POST', '/invitations/preview', null, { token: link.token });
+    const stored = await database.pool.query<{ token_hash: string }>('SELECT token_hash FROM invitations WHERE id = $1', [link.id]);
+    expect(stored.rows[0]?.token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(stored.rows)).not.toContain(link.token);
+    expect(logLines.join('\n')).not.toContain(link.token);
+  });
+
+  it('shows the group name to whoever has the link, and nothing for a wrong one', async () => {
+    const admin = await person();
+    const group = await newGroup(admin, 'Family');
+    const link = await newLink(group.id, admin);
+    expect((await call('POST', '/invitations/preview', null, { token: link.token })).json()).toEqual({ invitation: { groupName: 'Family', admin: false } });
+    const wrong = await call('POST', '/invitations/preview', null, { token: 'B'.repeat(43) });
+    expect([wrong.statusCode, wrong.json()]).toEqual([404, { error: 'invitation_invalid' }]);
+  });
+
+  it('works for several people; an existing user joins with their account (FR-AUTH-011)', async () => {
+    const admin = await person();
+    const group = await newGroup(admin);
+    const link = await newLink(group.id, admin);
+    const [first, second] = [await person('First'), await person('Second')];
+    for (const user of [first, second]) {
+      const response = await call('POST', '/invitations/accept', user, { token: link.token });
+      expect(response.json()).toEqual({ joined: { groupId: group.id, groupName: 'Sunday Readers', admin: false } });
+    }
+    const members = (await call('GET', `/${group.id}`, admin)).json<{ group: { members: { id: string }[] } }>().group.members;
+    expect(members.map((m) => m.id).sort()).toEqual([admin, first, second].sort());
+    // Joining again changes nothing, and no second account exists.
+    expect((await call('POST', '/invitations/accept', first, { token: link.token })).statusCode).toBe(200);
+    expect((await call('GET', `/${group.id}`, admin)).json<{ group: { members: unknown[] } }>().group.members).toHaveLength(3);
+    expect((await call('GET', '/invitations/accept', first)).statusCode).toBe(404);
+    expect((await call('POST', '/invitations/accept', null, { token: link.token })).statusCode).toBe(401);
+  });
+
+  it('lists the links that still work, and a revoked one stops working at once', async () => {
+    const admin = await person();
+    const group = await newGroup(admin);
+    const link = await newLink(group.id, admin);
+    const listed = (await call('GET', `/${group.id}/invitations`, admin)).json<{ invitations: { id: string; uses: number }[] }>().invitations;
+    expect(listed.map((i) => [i.id, i.uses])).toEqual([[link.id, 0]]);
+    expect((await call('DELETE', `/${group.id}/invitations/${link.id}`, admin)).statusCode).toBe(204);
+    expect((await call('POST', '/invitations/accept', await person(), { token: link.token })).statusCode).toBe(404);
+    expect((await call('GET', `/${group.id}/invitations`, admin)).json<{ invitations: unknown[] }>().invitations).toEqual([]);
+    // Another group's admin cannot revoke it.
+    const other = await person();
+    const otherGroup = await newGroup(other);
+    const theirs = await newLink(otherGroup.id, other);
+    expect((await call('DELETE', `/${group.id}/invitations/${theirs.id}`, admin)).statusCode).toBe(404);
+    expect((await call('POST', '/invitations/preview', null, { token: theirs.token })).statusCode).toBe(200);
+  });
+
+  it('stops working after 7 days', async () => {
+    const admin = await person();
+    const group = await newGroup(admin);
+    const link = await newLink(group.id, admin);
+    await database.pool.query("UPDATE invitations SET expires_at = now() - interval '1 second' WHERE id = $1", [link.id]);
+    expect((await call('POST', '/invitations/accept', await person(), { token: link.token })).statusCode).toBe(404);
+  });
+});
+
+describe('FR-RBAC-005: the admin removes members', () => {
+  it('removes a member; members get "forbidden"; nobody removes themselves this way', async () => {
+    const admin = await person();
+    const member = await person();
+    const other = await person();
+    const group = await newGroup(admin);
+    await join(group.id, member);
+    await join(group.id, other);
+    expect((await call('DELETE', `/${group.id}/members/${other}`, member)).statusCode).toBe(403);
+    expect((await call('DELETE', `/${group.id}/members/${admin}`, admin)).statusCode).toBe(400);
+    expect((await call('DELETE', `/${group.id}/members/${other}`, admin)).statusCode).toBe(204);
+    expect(events.at(-1)).toMatchObject({ action: 'groups.member_remove', targetId: group.id });
+    expect((await call('GET', `/${group.id}`, other)).statusCode).toBe(404);
+    expect((await call('DELETE', `/${group.id}/members/${other}`, admin)).statusCode).toBe(404);
   });
 });

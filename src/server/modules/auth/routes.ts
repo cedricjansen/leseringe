@@ -12,11 +12,13 @@ import { hashPassword, PASSWORD } from './password.ts';
 const language = z.string().regex(/^[a-z]{2,3}$/);
 const password = z.string().min(PASSWORD.min).max(PASSWORD.max);
 const code = z.string().regex(/^\d{6}$/);
+/** An invitation token (FR-AUTH-006): checked by the groups module. */
+const invitation = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const invalidInvitation = { error: 'invitation_invalid' };
 
 export interface AuthRouteOptions {
   readonly auth: Auth;
   readonly secrets: AuthSecrets;
-  readonly signUp: boolean;
   /** NFR-SEC-007: per address and 15 minutes, requests for codes and sign-in attempts. */
   readonly limits: { readonly codeRequests: number; readonly attempts: number };
   /** Seconds before another code can be sent to the same address for the same purpose. */
@@ -50,19 +52,21 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   scope.get('/session', { config: { permission: 'public', audit: false } }, async (request) => ({
     user: request.actorId ? ((await findProfile(ctx.db, request.actorId)) ?? null) : null,
-    signUp: options.signUp,
   }));
+
+  /** FR-AUTH-006: whether a link is valid. Without the groups module, nobody can sign up. */
+  const invitationValid = async (token: string) => (await ctx.services.invitations?.find(token)) !== undefined;
 
   // FR-AUTH-001: step 1 of sign-up, a code to the address. Nothing is stored about the person yet.
   scope.post(
     '/sign-up/code',
     {
       config: { permission: 'public', audit: { action: 'auth.sign_up_code' }, rateLimit: CODE_REQUESTS },
-      schema: { body: z.strictObject({ email: emailInput, language }) },
+      schema: { body: z.strictObject({ email: emailInput, language, invitation }) },
     },
     async (request, reply) => {
-      if (!options.signUp) return reply.code(403).send({ error: 'sign_up_closed' });
-      const { email, language: lang } = request.body as { email: string; language: string };
+      const { email, language: lang, invitation: token } = request.body as { email: string; language: string; invitation: string };
+      if (!(await invitationValid(token))) return reply.code(403).send(invalidInvitation);
       const key = lookup(email);
       if (tooSoon(reply, `sign-up:${key}`)) return reply;
       const existing = await accountLanguage(ctx.db, key);
@@ -84,11 +88,11 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     '/sign-up',
     {
       config: { permission: 'public', audit: { action: 'auth.sign_up' }, rateLimit: ATTEMPTS },
-      schema: { body: z.strictObject({ email: emailInput, code, displayName: text(40), password, language }) },
+      schema: { body: z.strictObject({ email: emailInput, code, displayName: text(40), password, language, invitation }) },
     },
     async (request, reply) => {
-      if (!options.signUp) return reply.code(403).send({ error: 'sign_up_closed' });
-      const body = request.body as { email: string; code: string; displayName: string; password: string; language: string };
+      const body = request.body as { email: string; code: string; displayName: string; password: string; language: string; invitation: string };
+      if (!(await invitationValid(body.invitation))) return reply.code(403).send(invalidInvitation);
       const key = lookup(body.email);
       if (await hasAccount(ctx.db, key)) return reply.code(400).send({ error: 'invalid_code' });
       const passwordHash = await hashPassword(body.password);
@@ -108,6 +112,13 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       } catch (error) {
         await deleteUser(ctx.db, userId);
         throw error;
+      }
+      // FR-AUTH-002: the new account joins the inviting group. A link revoked or used up a moment
+      // ago takes the account away again: none exists without a valid link (FR-AUTH-006).
+      const joined = await ctx.services.invitations?.redeem(body.invitation, userId);
+      if (!joined) {
+        await deleteUser(ctx.db, userId);
+        return reply.code(403).send(invalidInvitation);
       }
       forwardCookies(reply, result.headers);
       request.actorId = userId;

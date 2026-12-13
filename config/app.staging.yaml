@@ -4,5 +4,3 @@ modules:
     appUrl: https://staging.leseringe.de
   auth:
     baseUrl: https://staging.leseringe.de
-    # For trying sign-up before invitations exist (T08). Off again once they do.
-    signUp: true

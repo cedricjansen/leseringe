@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { withTransaction } from '../../core/db/pool.ts';
+import { activeInvitations, createInvitation, findInvitation, redeemInvitation, revokeInvitation, TOKEN_PATTERN } from './db/invitations.ts';
 import {
   activeMembers,
   createGroup,
@@ -22,12 +23,20 @@ import {
 const visibility = z.enum(['private', 'public', 'on_request']);
 const groupParams = z.strictObject({ groupId: id });
 const lastAdmin = { error: 'last_admin' };
+const token = z.string().regex(TOKEN_PATTERN);
+const invalidInvitation = { error: 'invitation_invalid' };
+
+export interface GroupRouteOptions {
+  /** NFR-SEC-007: looking up invitation links, per address and 15 minutes. */
+  readonly invitationLookups: number;
+}
 
 /**
  * Groups (FR-GROUP-001 to -013, FR-RBAC-002, FR-RBAC-003). Group routes check membership first:
  * a non-member gets 404, the same as for a group that does not exist (FR-GROUP-012).
  */
-export function groupRoutes(scope: FastifyInstance, ctx: ModuleContext): void {
+export function groupRoutes(scope: FastifyInstance, ctx: ModuleContext, options: GroupRouteOptions): void {
+  const LOOKUPS = { max: options.invitationLookups, timeWindow: 15 * 60_000 };
   const actor = (request: { actorId: string | null }): string => {
     if (!request.actorId) throw new Error('Route without a signed-in actor');
     return request.actorId;
@@ -138,6 +147,91 @@ export function groupRoutes(scope: FastifyInstance, ctx: ModuleContext): void {
       if (membership?.state !== 'active') return reply.code(404).send({ error: 'not_found' });
       try {
         await setMemberRole(ctx.db, groupId, userId, (request.body as { role: string }).role);
+      } catch (error) {
+        if (error instanceof LastGroupAdminError) return reply.code(409).send(lastAdmin);
+        throw error;
+      }
+      return reply.code(204).send();
+    },
+  );
+
+  // FR-AUTH-006, FR-AUTH-011: what a link leads to, shown before signing up or joining. The
+  // token travels in the body, never in an address, so it stays out of logs (NFR-SEC-022).
+  scope.post(
+    '/invitations/preview',
+    {
+      config: { permission: 'public', audit: false, rateLimit: LOOKUPS },
+      schema: { body: z.strictObject({ token }) },
+    },
+    async (request, reply) => {
+      const target = await findInvitation(ctx.db, (request.body as { token: string }).token);
+      if (!target) return reply.code(404).send(invalidInvitation);
+      return { invitation: { groupName: target.groupName, admin: target.grantsAppAdmin } };
+    },
+  );
+
+  // FR-AUTH-011: an existing user joins the group with the account they have.
+  scope.post(
+    '/invitations/accept',
+    {
+      config: { permission: 'signedIn', audit: { action: 'groups.invitation_accept' }, rateLimit: LOOKUPS },
+      schema: { body: z.strictObject({ token }) },
+    },
+    async (request, reply) => {
+      const target = await redeemInvitation(ctx.db, (request.body as { token: string }).token, actor(request));
+      if (!target) return reply.code(404).send(invalidInvitation);
+      return { joined: { groupId: target.groupId, groupName: target.groupName, admin: target.grantsAppAdmin } };
+    },
+  );
+
+  // FR-RBAC-005: the admin creates a link; the token is shown once and stored only as a hash.
+  scope.post(
+    '/:groupId/invitations',
+    {
+      config: { permission: { group: 'admin', param: 'groupId' }, audit: { action: 'groups.invitation_create', target: 'groupId' } },
+      schema: { params: groupParams, body: z.strictObject({}) },
+    },
+    async (request, reply) => {
+      const { groupId } = request.params as { groupId: string };
+      const created = await createInvitation(ctx.db, { groupId, createdBy: actor(request) });
+      return reply.code(201).send({ invitation: { id: created.id, token: created.token, expiresAt: created.expiresAt } });
+    },
+  );
+
+  scope.get(
+    '/:groupId/invitations',
+    { config: { permission: { group: 'admin', param: 'groupId' }, audit: false }, schema: { params: groupParams } },
+    async (request) => ({ invitations: await activeInvitations(ctx.db, (request.params as { groupId: string }).groupId) }),
+  );
+
+  // FR-RBAC-005: a revoked link stops working at once.
+  scope.delete(
+    '/:groupId/invitations/:invitationId',
+    {
+      config: { permission: { group: 'admin', param: 'groupId' }, audit: { action: 'groups.invitation_revoke', target: 'groupId' } },
+      schema: { params: z.strictObject({ groupId: id, invitationId: id }) },
+    },
+    async (request, reply) => {
+      const { groupId, invitationId } = request.params as { groupId: string; invitationId: string };
+      if (!(await revokeInvitation(ctx.db, groupId, invitationId))) return reply.code(404).send({ error: 'not_found' });
+      return reply.code(204).send();
+    },
+  );
+
+  // FR-RBAC-005: the admin removes a member. Leaving oneself goes through /leave.
+  scope.delete(
+    '/:groupId/members/:userId',
+    {
+      config: { permission: { group: 'admin', param: 'groupId' }, audit: { action: 'groups.member_remove', target: 'groupId' } },
+      schema: { params: z.strictObject({ groupId: id, userId: id }) },
+    },
+    async (request, reply) => {
+      const { groupId, userId } = request.params as { groupId: string; userId: string };
+      if (userId === actor(request)) return reply.code(400).send({ error: 'use_leave' });
+      const membership = await findMembership(ctx.db, groupId, userId);
+      if (!membership) return reply.code(404).send({ error: 'not_found' });
+      try {
+        await removeMembership(ctx.db, groupId, userId);
       } catch (error) {
         if (error instanceof LastGroupAdminError) return reply.code(409).send(lastAdmin);
         throw error;

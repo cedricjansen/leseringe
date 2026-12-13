@@ -19,6 +19,8 @@ export const PACKAGE_CONTENTS = [
   'dist',
   'src/server',
   'scripts/db-migrate.ts',
+  // FR-RBAC-003: the first admin's invitation, created on the server.
+  'scripts/invite-admin.ts',
   'scripts/deploy/activate.ts',
 ];
 

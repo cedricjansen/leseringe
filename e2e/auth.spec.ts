@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { codeFor, newEmail, PASSWORD, signUp } from './helpers.ts';
+import { codeFor, invitationToken, newEmail, PASSWORD, signUp } from './helpers.ts';
 
 test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed by an emailed code', async ({ page }) => {
   const email = newEmail();
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  // FR-AUTH-006: through an invitation link; the token leaves the address bar at once.
+  await page.goto(`/join#${await invitationToken()}`);
+  await expect(page.getByRole('heading', { name: 'You are invited' })).toBeVisible();
+  expect(page.url()).not.toContain('#');
   await page.getByLabel('Display name').fill('Clara');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password (at least 12 characters)').fill('short');

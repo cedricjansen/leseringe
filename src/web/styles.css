@@ -848,3 +848,27 @@ html[data-nav='fade']::view-transition-new(root) {
 .round-button:active {
   opacity: 0.6;
 }
+
+/* Invitations: the join card, link rows. */
+.join-card {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.join-card .primary {
+  margin: 4px 0 0;
+}
+
+.link-row {
+  color: var(--tint);
+}
+
+.fresh-link .one {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  user-select: all;
+}
+
+.danger {
+  color: var(--red, #ff3b30);
+}

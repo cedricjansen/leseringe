@@ -18,6 +18,4 @@ modules:
   auth:
     enabled: true
     baseUrl: https://leseringe.de
-    # Registering needs an invitation (T08); until then nobody can register in production.
-    signUp: false
   groups: { enabled: true }

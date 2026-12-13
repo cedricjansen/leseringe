@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
+import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
 
 type Visibility = 'private' | 'public' | 'on_request';
 const VISIBILITIES: readonly Visibility[] = ['private', 'public', 'on_request'];
@@ -122,9 +123,12 @@ export function GroupScreen() {
 
   if (groups === null) return error ? <p className="error" role="alert">{t(error)}</p> : null;
 
+  const joinCard = <JoinCard onJoined={(groupId) => load(groupId)} />;
+
   if (groups.length === 0 || !selected) {
     return (
       <>
+        {joinCard}
         <p className="sub">{t('groups.none')}</p>
         <NewGroupForm onCreated={created} />
       </>
@@ -137,6 +141,7 @@ export function GroupScreen() {
   }
   return (
     <>
+      {joinCard}
       <div className="group-bar">
         <button type="button" className="group-pill" onClick={() => setSheet('switch')} aria-label={t('groups.switch', { name: current?.name ?? '' })}>
           <span>{current?.name}</span>
@@ -398,6 +403,11 @@ function GroupSettings({
   };
   const setRole = (member: Member, makeAdmin: boolean) =>
     void run(() => api('PUT', `groups/${detail.id}/members/${member.id}/role`, { role: makeAdmin ? 'admin' : 'member' }), () => onChanged(detail.id));
+  const removeMember = (member: Member) => {
+    if (window.confirm(t('groups.confirmRemove', { name: member.displayName, group: detail.name }))) {
+      void run(() => api('DELETE', `groups/${detail.id}/members/${member.id}`), () => onChanged(detail.id));
+    }
+  };
   const leave = () => {
     if (window.confirm(t('groups.confirmLeave', { name: detail.name }))) void run(() => api('POST', `groups/${detail.id}/leave`, {}), () => onChanged(null));
   };
@@ -467,16 +477,31 @@ function GroupSettings({
         </p>
       )}
 
+      {admin && <InvitationLinks groupId={detail.id} />}
+
       {admin && (
         <>
-          <p className="section-title">{t('groups.admins')}</p>
+          <p className="section-title">{t('groups.membersTitle')}</p>
           <div className="list">
             {detail.members.map((m) => (
-              <label key={m.id} className="row">
+              <div key={m.id} className="row">
                 <Avatar name={m.displayName} />
                 <span className="grow one">{m.you ? t('groups.you', { name: m.displayName }) : m.displayName}</span>
-                <input type="checkbox" role="switch" className="switch" checked={m.role === 'admin'} disabled={busy} onChange={(e) => setRole(m, e.target.checked)} />
-              </label>
+                {!m.you && (
+                  <button type="button" className="link small danger" disabled={busy} onClick={() => removeMember(m)}>
+                    {t('groups.remove')}
+                  </button>
+                )}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  aria-label={t('groups.adminOf', { name: m.displayName })}
+                  checked={m.role === 'admin'}
+                  disabled={busy}
+                  onChange={(e) => setRole(m, e.target.checked)}
+                />
+              </div>
             ))}
           </div>
           <p className="section-footer">{t('groups.adminsHelp')}</p>
@@ -499,5 +524,177 @@ function GroupSettings({
         </>
       )}
     </div>
+  );
+}
+
+/** FR-AUTH-011: someone signed in opened an invitation link: join with the account they have. */
+function JoinCard({ onJoined }: { readonly onJoined: (groupId: string | null) => void }) {
+  const { t } = useI18n();
+  const [token, setToken] = useState(pendingInvitation);
+  const [preview, setPreview] = useState<InvitationPreview | null>(null);
+  const [expired, setExpired] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let current = true;
+    void api<{ invitation: InvitationPreview }>('POST', 'groups/invitations/preview', { token }).then((result) => {
+      if (!current) return;
+      if (result.ok) setPreview(result.data.invitation);
+      else if (result.status === 404) {
+        clearInvitation();
+        setToken(null);
+        setExpired(true);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [token]);
+
+  const dismiss = () => {
+    clearInvitation();
+    setToken(null);
+  };
+  const join = async () => {
+    if (!token || busy) return;
+    setBusy(true);
+    const result = await api<{ joined: { groupId: string | null } }>('POST', 'groups/invitations/accept', { token });
+    setBusy(false);
+    clearInvitation();
+    setToken(null);
+    if (result.ok) onJoined(result.data.joined.groupId);
+    else setExpired(true);
+  };
+
+  if (expired) {
+    return (
+      <div className="card join-card" role="alert">
+        <p className="sub">{t('groups.invitationExpired')}</p>
+        <button type="button" className="link" onClick={() => setExpired(false)}>
+          {t('groups.close')}
+        </button>
+      </div>
+    );
+  }
+  if (!token || !preview) return null;
+  return (
+    <div className="card join-card" role="region" aria-label={t('groups.invited')}>
+      <b>{t('groups.invited')}</b>
+      <p className="sub">{preview.groupName ? t('groups.joinGroup', { group: preview.groupName }) : t('groups.joinAdmin')}</p>
+      <button type="button" className="primary" disabled={busy} onClick={() => void join()}>
+        {preview.groupName ? t('groups.join') : t('groups.becomeAdmin')}
+      </button>
+      <button type="button" className="link" disabled={busy} onClick={dismiss}>
+        {t('groups.notNow')}
+      </button>
+    </div>
+  );
+}
+
+interface ActiveLink {
+  readonly id: string;
+  readonly expiresAt: string;
+  readonly uses: number;
+}
+
+/** FR-RBAC-005: the admin creates links, shares them, sees who joined, and revokes them. */
+function InvitationLinks({ groupId }: { readonly groupId: string }) {
+  const { t, language } = useI18n();
+  const [links, setLinks] = useState<readonly ActiveLink[]>([]);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    void api<{ invitations: ActiveLink[] }>('GET', `groups/${groupId}/invitations`).then((result) => {
+      if (current && result.ok) setLinks(result.data.invitations);
+    });
+    return () => {
+      current = false;
+    };
+  }, [groupId, version]);
+
+  const date = (iso: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(iso));
+
+  const create = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    setCopied(false);
+    const result = await api<{ invitation: { token: string } }>('POST', `groups/${groupId}/invitations`, {});
+    setBusy(false);
+    if (!result.ok) {
+      setFailed(true);
+      return;
+    }
+    // NFR-SEC-022: the token after "#" never reaches the server in an address.
+    setFresh(`${window.location.origin}/join#${result.data.invitation.token}`);
+    setVersion((n) => n + 1);
+  };
+  const share = async (url: string) => {
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ url });
+        return;
+      } catch {
+        // Cancelled, or not allowed here: copying still works.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setFailed(true);
+    }
+  };
+  const revoke = async (id: string) => {
+    if (!window.confirm(t('groups.confirmRevoke'))) return;
+    setBusy(true);
+    await api('DELETE', `groups/${groupId}/invitations/${id}`);
+    setBusy(false);
+    setFresh(null);
+    setVersion((n) => n + 1);
+  };
+
+  return (
+    <>
+      <p className="section-title">{t('groups.invitations')}</p>
+      <div className="list">
+        <button type="button" className="row link-row" disabled={busy} onClick={() => void create()}>
+          {t('groups.createLink')}
+        </button>
+        {fresh && (
+          <div className="row fresh-link">
+            <span className="grow one sub" aria-label={t('groups.newLink')}>
+              {fresh}
+            </span>
+            <button type="button" className="link small" onClick={() => void share(fresh)}>
+              {copied ? t('groups.copied') : t('groups.share')}
+            </button>
+          </div>
+        )}
+        {links.map((l) => (
+          <div key={l.id} className="row">
+            <span className="grow">
+              <span className="one">{t('groups.linkUntil', { date: date(l.expiresAt) })}</span>
+              <span className="sub">{l.uses === 0 ? t('groups.joinedNone') : l.uses === 1 ? t('groups.joinedOne') : t('groups.joinedMany', { count: l.uses })}</span>
+            </span>
+            <button type="button" className="link small danger" disabled={busy} onClick={() => void revoke(l.id)}>
+              {t('groups.revoke')}
+            </button>
+          </div>
+        ))}
+      </div>
+      {failed && (
+        <p className="error" role="alert">
+          {t('groups.error')}
+        </p>
+      )}
+      <p className="section-footer">{t('groups.inviteHelp')}</p>
+    </>
   );
 }

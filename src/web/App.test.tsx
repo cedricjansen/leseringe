@@ -15,7 +15,7 @@ const registry: WebRegistry = [
 const ALL = ['board', 'map', 'books', 'groups', 'profile'];
 const VERSION = '1.2.0-abcdef0';
 const ANNA = { id: '6a1f2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b', displayName: 'Anna', language: null };
-const signedIn = async () => ({ user: ANNA, signUp: false });
+const signedIn = async () => ({ user: ANNA });
 
 function renderApp(modules: string[] = ALL, languages: string[] = ['en-GB']) {
   return render(
@@ -135,7 +135,7 @@ describe('NFR-I18N-002: German and English, switchable', () => {
 describe('FR-AUTH-002: nobody sees the app without signing in', () => {
   const withSignIn: WebRegistry = [
     ...registry,
-    { name: 'auth', screens: [], signIn: ({ signUp, onSignedIn }) => <button onClick={() => onSignedIn({ ...ANNA, language: 'de' })}>sign in here {String(signUp)}</button> },
+    { name: 'auth', screens: [], signIn: ({ invitation, onSignedIn }) => <button onClick={() => onSignedIn({ ...ANNA, language: 'de' })}>sign in here {String(invitation)}</button> },
   ];
 
   it('shows the sign-in screen without tabs, then the app with the account\'s language', async () => {
@@ -148,11 +148,11 @@ describe('FR-AUTH-002: nobody sees the app without signing in', () => {
         splashMs={0}
         preferredLanguages={['en']}
         loadInfo={async () => ({ version: VERSION, modules: [...ALL, 'auth'] })}
-        loadSession={async () => ({ user: null, signUp: true })}
+        loadSession={async () => ({ user: null })}
         saveLanguage={async (l) => void saved.push(l)}
       />,
     );
-    const button = await screen.findByText('sign in here true');
+    const button = await screen.findByText('sign in here null');
     expect(screen.queryByText('board screen')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     fireEvent.click(button);
@@ -171,7 +171,7 @@ describe('FR-AUTH-002: nobody sees the app without signing in', () => {
         splashMs={0}
         preferredLanguages={['en']}
         loadInfo={async () => ({ version: VERSION, modules: [...ALL, 'auth'] })}
-        loadSession={async () => ({ user: { ...ANNA, language: 'de' }, signUp: false })}
+        loadSession={async () => ({ user: { ...ANNA, language: 'de' } })}
         saveLanguage={async (l) => void saved.push(l)}
       />,
     );

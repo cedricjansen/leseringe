@@ -1,3 +1,4 @@
+import { pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
@@ -128,7 +129,7 @@ export function App({
   };
 
   const onSignedIn = (user: User) => {
-    setSession((current) => ({ signUp: current?.signUp ?? false, user }));
+    setSession({ user });
     // A new account takes the language it was made in; an existing one brings its own.
     if (user.language && user.language !== language) adoptLanguage(user);
     else if (!user.language) void saveLanguage(language).catch(() => undefined);
@@ -152,7 +153,7 @@ export function App({
       </div>
     );
   } else if (!signedIn && SignIn) {
-    content = <SignIn signUp={session.signUp} onSignedIn={onSignedIn} />;
+    content = <SignIn invitation={pendingInvitation()} onSignedIn={onSignedIn} />;
   } else {
     content = (
       <div className="enter" key={tab}>

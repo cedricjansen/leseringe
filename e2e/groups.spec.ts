@@ -62,7 +62,7 @@ test('FR-GROUP-013, FR-RBAC-002: settings save by themselves; the last admin can
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await page.getByLabel('Visibility').selectOption('public');
   await expect(page.locator('.row-value', { hasText: 'Public' })).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Bea (you)' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Bea is admin' })).toBeChecked();
 
   page.on('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Leave group' }).click();

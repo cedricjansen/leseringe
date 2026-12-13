@@ -1,6 +1,23 @@
+import { z } from 'zod';
 import { defineModule } from '../../core/module.ts';
+import { findInvitation, redeemInvitation, type InvitationTarget } from './db/invitations.ts';
 import { groupRoutes } from './routes.ts';
 
+/** Invitation links, for the sign-up (FR-AUTH-006): no account without a valid link. */
+export interface Invitations {
+  /** Where a link leads, if it is valid. */
+  find(token: string): Promise<InvitationTarget | undefined>;
+  /** Uses the link for a new or existing user; undefined if it is not valid (any more). */
+  redeem(token: string, userId: string): Promise<InvitationTarget | undefined>;
+}
+
+declare module '../../core/module.ts' {
+  interface AppServices {
+    invitations: Invitations;
+  }
+}
+
+export { createInvitation, type InvitationTarget } from './db/invitations.ts';
 export {
   addMembership,
   createGroup,
@@ -27,5 +44,15 @@ export const groupsModule = defineModule({
   name: 'groups',
   core: true,
   dependsOn: ['auth'],
-  routes: groupRoutes,
+  settings: z.strictObject({
+    /** NFR-SEC-007: link lookups per address and 15 minutes. Only the browser tests raise it. */
+    invitationLookups: z.number().int().min(1).max(10_000).default(30),
+  }),
+  services: (ctx) => ({
+    invitations: {
+      find: (token) => findInvitation(ctx.db, token),
+      redeem: (token, userId) => redeemInvitation(ctx.db, token, userId),
+    },
+  }),
+  routes: (scope, ctx) => groupRoutes(scope, ctx as never, { invitationLookups: ctx.settings.invitationLookups }),
 });
