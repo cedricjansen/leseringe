@@ -75,6 +75,9 @@ export default function MapScreen() {
   const markers = useRef(new Map<string, Marker>());
   const byBook = useRef(new Map<string, MapPin>());
   const fitted = useRef(false);
+  // Whether the map has loaded once. (maplibre's isStyleLoaded() is also false while tiles
+  // load, and its "load" event comes only once.)
+  const ready = useRef(false);
   const labels = useRef({ t, language });
   useEffect(() => {
     labels.current = { t, language };
@@ -120,7 +123,13 @@ export default function MapScreen() {
       const key = clusterId === null ? `p${String(properties['book'])}` : `c${String(clusterId)}`;
       if (keep.has(key)) continue;
       keep.add(key);
-      if (markers.current.has(key)) continue;
+      // A pin already drawn follows its place: it may just have been moved (FR-MAP-006).
+      const drawn = markers.current.get(key);
+      if (drawn) {
+        const at = drawn.getLngLat();
+        if (at.lng !== lon || at.lat !== lat) drawn.setLngLat([lon, lat]);
+        continue;
+      }
       let element: HTMLButtonElement;
       if (clusterId !== null) {
         const total = Number(properties['point_count'] ?? 0);
@@ -177,9 +186,13 @@ export default function MapScreen() {
     });
     instance.touchZoomRotate.disableRotation();
     instance.keyboard.disableRotation();
-    instance.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+    // Top right, where no panel ever covers it.
+    instance.addControl(new AttributionControl({ compact: true }), 'top-right');
     // The credit starts folded into its ⓘ button; a tap opens it.
-    instance.once('load', () => box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
+    instance.once('load', () => {
+      ready.current = true;
+      box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    });
     instance.on('click', () => setShown(null));
     instance.on('render', drawMarkers);
     // Also once everything has loaded: the last frame may come before the pins' data is ready.
@@ -196,6 +209,7 @@ export default function MapScreen() {
       shownMarkers.clear();
       instance.remove();
       map.current = null;
+      ready.current = false;
     };
   }, [tint, language, drawMarkers]);
 
@@ -242,7 +256,7 @@ export default function MapScreen() {
         instance.jumpTo(camera ?? { center: [(west + east) / 2, (south + north) / 2], zoom: MIN_ZOOM });
       }
     };
-    if (instance.isStyleLoaded()) place();
+    if (ready.current) place();
     else instance.once('load', place);
     return () => {
       instance.off('load', place);
@@ -304,7 +318,7 @@ export default function MapScreen() {
     marker.on('drag', onDrag);
     marker.on('dragend', onDragEnd);
     instance.on('click', onTap);
-    if (instance.isStyleLoaded()) start();
+    if (ready.current) start();
     else instance.once('load', start);
     return () => {
       instance.off('load', start);
