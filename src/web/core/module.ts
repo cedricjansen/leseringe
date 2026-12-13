@@ -1,8 +1,13 @@
 import type { ComponentType } from 'react';
 
+/** NFR-UI-002: the tab bar, in this order. "me" belongs to the shell and is always there. */
+export const TABS = ['activity', 'map', 'add', 'group', 'me'] as const;
+export type TabId = (typeof TABS)[number];
+export type ModuleTab = Exclude<TabId, 'me'>;
+
 export interface Screen {
-  /** Unique within the app, used in the address and as the tab key. */
-  readonly id: string;
+  /** The tab this screen fills. */
+  readonly tab: ModuleTab;
   readonly component: ComponentType;
 }
 
@@ -13,11 +18,28 @@ export interface Screen {
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
+  /** Shown on the Me screen above the language choice, e.g. the profile. */
+  readonly meSection?: ComponentType;
 }
 
 export type WebRegistry = readonly WebModule[];
 
-/** Screens of the modules the server reports as enabled, in registry order. */
+/** Screens of the modules the server reports as enabled, one per tab. */
 export function enabledScreens(registry: WebRegistry, enabledModules: readonly string[]): Screen[] {
-  return registry.filter((m) => enabledModules.includes(m.name)).flatMap((m) => m.screens);
+  const screens = registry.filter((m) => enabledModules.includes(m.name)).flatMap((m) => m.screens);
+  for (const tab of TABS) {
+    if (screens.filter((s) => s.tab === tab).length > 1) throw new Error(`Two enabled modules fill the "${tab}" tab.`);
+  }
+  return screens;
+}
+
+/** The tabs to show, in tab bar order: those with an enabled screen, and always "me". */
+export function visibleTabs(screens: readonly Screen[]): TabId[] {
+  return TABS.filter((tab) => tab === 'me' || screens.some((s) => s.tab === tab));
+}
+
+/** The tab named by the address, e.g. /map, or the first tab. */
+export function tabFromPath(path: string, tabs: readonly TabId[]): TabId {
+  const name = path.replace(/^\/+/, '').split('/')[0] ?? '';
+  return tabs.find((tab) => tab === name) ?? tabs[0] ?? 'me';
 }

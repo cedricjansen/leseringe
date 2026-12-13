@@ -2,14 +2,23 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { fetchInfo } from './core/api.ts';
+import { catalog } from './core/catalog.ts';
+import { watchForUpdates } from './core/update.ts';
 import { webRegistry } from './registry.ts';
+import './styles.css';
 
 document.documentElement.dataset['appVersion'] = __APP_VERSION__;
+
+watchForUpdates({
+  current: __APP_VERSION__,
+  fetchVersion: async () => (await fetchInfo()).version,
+  reload: () => window.location.reload(),
+});
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 createRoot(root).render(
   <StrictMode>
-    <App registry={webRegistry} loadInfo={fetchInfo} />
+    <App registry={webRegistry} catalog={catalog} loadInfo={fetchInfo} version={__APP_VERSION__} />
   </StrictMode>,
 );

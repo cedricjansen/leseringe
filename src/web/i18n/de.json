@@ -1,0 +1,15 @@
+{
+  "language.name": "Deutsch",
+  "app.name": "Olympic Reading",
+  "app.loading": "Wird geladen …",
+  "app.offline": "Keine Verbindung. Bitte versuche es noch einmal.",
+  "app.retry": "Erneut versuchen",
+  "tab.activity": "Aktivität",
+  "tab.map": "Karte",
+  "tab.add": "Neu",
+  "tab.group": "Gruppe",
+  "tab.me": "Ich",
+  "nav.label": "Bildschirme",
+  "me.language": "Sprache",
+  "me.version": "Version {version}"
+}
