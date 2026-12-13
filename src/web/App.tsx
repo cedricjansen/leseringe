@@ -1,3 +1,4 @@
+import { transition } from './core/transition.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
@@ -119,9 +120,11 @@ export function App({
 
   const open = (next: TabId) => {
     if (next !== tab) window.history.pushState(null, '', `/${next}`);
-    setPath(`/${next}`);
-    const main = document.getElementById('main');
-    if (main) main.scrollTop = 0;
+    transition('fade', () => {
+      setPath(`/${next}`);
+      const main = document.getElementById('main');
+      if (main) main.scrollTop = 0;
+    });
   };
 
   const onSignedIn = (user: User) => {
