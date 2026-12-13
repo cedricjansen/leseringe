@@ -6,6 +6,7 @@ import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } 
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
+import { InstallBanner } from './core/InstallBanner.tsx';
 import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
@@ -174,7 +175,12 @@ export function App({
       </div>
     );
   } else if (!signedIn && SignIn) {
-    content = <SignIn invitation={pendingInvitation()} google={session.google === true} onSignedIn={onSignedIn} />;
+    content = (
+      <>
+        <InstallBanner prominent />
+        <SignIn invitation={pendingInvitation()} google={session.google === true} onSignedIn={onSignedIn} />
+      </>
+    );
   } else {
     content = (
       <SessionContext.Provider value={sessionValue}>
@@ -183,6 +189,7 @@ export function App({
           <GroupSwitcherContext.Provider value={groupSwitcher}>
             <div className="enter" key={tab}>
               <h1>{t(`tab.${tab}`)}</h1>
+              {tab !== 'map' && <InstallBanner />}
               {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
             </div>
           </GroupSwitcherContext.Provider>
