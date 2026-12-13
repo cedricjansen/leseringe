@@ -11,6 +11,8 @@ import { z } from 'zod';
 export const MAIL_TEMPLATES = {
   'sign-up-code': { values: ['code', 'minutes'], required: ['code'] },
   'reset-code': { values: ['code', 'minutes'], required: ['code'] },
+  /** Sent instead of a sign-up code when the address already has an account. */
+  'account-exists': { values: [], required: [] },
 } as const satisfies Record<string, { values: readonly string[]; required: readonly string[] }>;
 
 export type MailTemplate = keyof typeof MAIL_TEMPLATES;

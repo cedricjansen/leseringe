@@ -34,7 +34,7 @@ beforeEach(() => {
   logLines = [];
 });
 
-async function newApp(signUp = true) {
+async function newApp(signUp = true, cooldownSeconds = 120) {
   const yaml = [
     'modules:',
     '  mail:',
@@ -46,6 +46,7 @@ async function newApp(signUp = true) {
     `    signUp: ${String(signUp)}`,
     '    secureCookies: false',
     '    baseUrl: http://localhost',
+    `    codeCooldownSeconds: ${String(cooldownSeconds)}`,
   ].join('\n');
   const app = await buildApp({
     ...testOptions(),
@@ -82,11 +83,6 @@ async function nextMail(to: string): Promise<Mail> {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   throw new Error(`No mail to ${to}`);
-}
-
-async function noMailTo(to: string): Promise<boolean> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  return !readdirSync(outbox).some((file) => (JSON.parse(readFileSync(join(outbox, file), 'utf8')) as Mail).to === to);
 }
 
 const codeOf = (mail: Mail) => /\b(\d{6})\b/.exec(mail.text)?.[1] ?? '';
@@ -130,7 +126,7 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
   it('sends a code in the chosen language, and creates the account only with it', async () => {
     const app = await newApp();
     const email = newEmail();
-    expect((await post(app, '/sign-up/code', { email, language: 'de' })).json()).toEqual({ status: 'sent' });
+    expect((await post(app, '/sign-up/code', { email, language: 'de' })).json()).toEqual({ status: 'sent', retryAfter: 120 });
     const mail = await nextMail(email.toLowerCase());
     const code = codeOf(mail);
     expect(mail).toMatchObject({ template: 'sign-up-code', language: 'de' });
@@ -178,12 +174,18 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
     expect((await post(app, '/sign-up', { email, code, displayName: 'A', password: PASSWORD, language: 'en' })).statusCode).toBe(400);
   });
 
-  it('answers the same for an address that has an account, without sending it a code', async () => {
-    const app = await newApp();
-    const { email } = await signUp(app);
+  it('answers the same for an address that has an account, and tells only its owner by mail', async () => {
+    // No waiting time here: the account was just made with a code to the same address.
+    const app = await newApp(true, 0);
+    const { email } = await signUp(app, { language: 'de' });
+    const fresh = await post(app, '/sign-up/code', { email: newEmail(), language: 'en' });
     const response = await post(app, '/sign-up/code', { email, language: 'en' });
-    expect([response.statusCode, response.json()]).toEqual([202, { status: 'sent' }]);
-    expect(await noMailTo(email.toLowerCase())).toBe(true);
+    expect([response.statusCode, response.body]).toEqual([fresh.statusCode, fresh.body]);
+    const mail = await nextMail(email.toLowerCase());
+    // No code, and in the account's own language.
+    expect(mail).toMatchObject({ template: 'account-exists', language: 'de', subject: 'Du hast schon ein Konto bei Olympic Reading' });
+    expect(mail.text).not.toMatch(/\b\d{6}\b/);
+    expect(mail.text).toContain('Passwort vergessen?');
   });
 
   it('refuses weak passwords and bad input before using the code', async () => {
@@ -364,6 +366,32 @@ describe('what is stored', () => {
     const log = logLines.join('\n').toLowerCase();
     expect(logLines.length).toBeGreaterThan(1);
     for (const secret of [email.toLowerCase(), 'reader', PASSWORD, code, token.toLowerCase(), 'ludwig']) expect(log).not.toContain(secret);
+  });
+});
+
+describe('NFR-SEC-007: a new code for the same address only after 120 seconds', () => {
+  it('refuses another code too soon, saying how long to wait', async () => {
+    const app = await newApp();
+    const email = newEmail();
+    expect((await post(app, '/sign-up/code', { email, language: 'en' })).statusCode).toBe(202);
+    const again = await post(app, '/sign-up/code', { email, language: 'en' });
+    expect(again.statusCode).toBe(429);
+    expect(again.json()).toMatchObject({ error: 'wait' });
+    expect(again.json<{ retryAfter: number }>().retryAfter).toBeGreaterThan(110);
+    expect(again.headers['retry-after']).toBe(String(again.json<{ retryAfter: number }>().retryAfter));
+    // Another address, or another purpose, is not affected.
+    expect((await post(app, '/sign-up/code', { email: newEmail(), language: 'en' })).statusCode).toBe(202);
+    expect((await post(app, '/reset/code', { email, language: 'en' })).statusCode).toBe(202);
+  });
+
+  it('waits alike whether or not the address has an account', async () => {
+    const app = await newApp();
+    const { email } = await signUp(app);
+    const unknown = newEmail();
+    for (const address of [email, unknown]) await post(app, '/reset/code', { email: address, language: 'en' });
+    const known = await post(app, '/reset/code', { email, language: 'en' });
+    const other = await post(app, '/reset/code', { email: unknown, language: 'en' });
+    expect([known.statusCode, known.json<{ error: string }>().error]).toEqual([other.statusCode, other.json<{ error: string }>().error]);
   });
 });
 

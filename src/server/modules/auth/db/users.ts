@@ -88,3 +88,9 @@ export async function setLanguage(db: Queryable, id: string, language: string): 
 export async function deleteUser(db: Queryable, id: string): Promise<void> {
   await db.query('DELETE FROM users WHERE id = $1', [id]);
 }
+
+/** For an address's keyed hash: undefined if it has no account, else the account's language. */
+export async function accountLanguage(db: Queryable, emailLookup: string): Promise<string | null | undefined> {
+  const result = await db.query<{ language: string | null }>('SELECT language FROM users WHERE email_lookup = $1', [emailLookup]);
+  return result.rows[0] ? result.rows[0].language : undefined;
+}

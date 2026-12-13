@@ -3,7 +3,9 @@ import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { text } from '../../core/security/text.ts';
 import type { Auth, AuthSecrets } from './auth.ts';
-import { deleteUser, findProfile, hasAccount, setLanguage } from './db/users.ts';
+import { errorFields } from '../../core/log.ts';
+import { Cooldown } from './cooldown.ts';
+import { accountLanguage, deleteUser, findProfile, hasAccount, setLanguage } from './db/users.ts';
 import { emailInput, emailLookup, encryptEmail } from './email.ts';
 import { hashPassword, PASSWORD } from './password.ts';
 
@@ -17,6 +19,8 @@ export interface AuthRouteOptions {
   readonly signUp: boolean;
   /** NFR-SEC-007: per address and 15 minutes, requests for codes and sign-in attempts. */
   readonly limits: { readonly codeRequests: number; readonly attempts: number };
+  /** Seconds before another code can be sent to the same address for the same purpose. */
+  readonly codeCooldownSeconds: number;
 }
 
 /** Passes on the session cookie Better Auth sets or clears. */
@@ -33,6 +37,16 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   const CODE_REQUESTS = { max: options.limits.codeRequests, timeWindow: 15 * 60_000 };
   const ATTEMPTS = { max: options.limits.attempts, timeWindow: 15 * 60_000 };
   const lookup = (email: string) => emailLookup(email, secrets.emailHashKey);
+  const cooldown = new Cooldown(options.codeCooldownSeconds);
+
+  /** Refuses another code too soon; the answer tells the app how long to wait. */
+  const tooSoon = (reply: FastifyReply, key: string): boolean => {
+    const wait = cooldown.take(key);
+    if (wait === 0) return false;
+    void reply.code(429).header('retry-after', String(wait)).send({ error: 'wait', retryAfter: wait });
+    return true;
+  };
+  const sent = { status: 'sent', retryAfter: options.codeCooldownSeconds };
 
   scope.get('/session', { config: { permission: 'public', audit: false } }, async (request) => ({
     user: request.actorId ? ((await findProfile(ctx.db, request.actorId)) ?? null) : null,
@@ -49,11 +63,18 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     async (request, reply) => {
       if (!options.signUp) return reply.code(403).send({ error: 'sign_up_closed' });
       const { email, language: lang } = request.body as { email: string; language: string };
-      // An existing account gets no code, but the answer is the same.
-      if (!(await hasAccount(ctx.db, lookup(email)))) {
-        await auth.forRecipient({ email, language: lang }, () => auth.api.sendVerificationOTP({ body: { email: lookup(email), type: 'sign-in' } }));
+      const key = lookup(email);
+      if (tooSoon(reply, `sign-up:${key}`)) return reply;
+      const existing = await accountLanguage(ctx.db, key);
+      if (existing === undefined) {
+        await auth.forRecipient({ email, language: lang }, () => auth.api.sendVerificationOTP({ body: { email: key, type: 'sign-in' } }));
+      } else {
+        // The answer is the same; only the mailbox owner learns that the account exists.
+        void ctx.services.mailer
+          ?.send(email, 'account-exists', existing ?? lang, {})
+          .catch((error: unknown) => ctx.log.error({ event: 'mail_error', ...errorFields(error) }));
       }
-      return reply.code(202).send({ status: 'sent' });
+      return reply.code(202).send(sent);
     },
   );
 
@@ -142,8 +163,9 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     },
     async (request, reply) => {
       const { email, language: lang } = request.body as { email: string; language: string };
+      if (tooSoon(reply, `reset:${lookup(email)}`)) return reply;
       await auth.forRecipient({ email, language: lang }, () => auth.api.requestPasswordResetEmailOTP({ body: { email: lookup(email) } }));
-      return reply.code(202).send({ status: 'sent' });
+      return reply.code(202).send(sent);
     },
   );
 

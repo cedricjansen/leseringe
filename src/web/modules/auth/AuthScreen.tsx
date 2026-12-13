@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type ApiResult, type User } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
@@ -7,7 +7,16 @@ import { CodeInput } from './CodeInput.tsx';
 import type { SignInProps } from '../../core/module.ts';
 
 type Step = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
+/** The answer to a request for a code. */
+interface Sent {
+  readonly retryAfter?: number;
+}
 const MIN_PASSWORD = 12;
+
+/** "1:45" for 105 seconds. */
+export function formatWait(seconds: number): string {
+  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 /** The message key for an answer the server refused. */
 function errorKey(result: ApiResult<unknown>): string {
@@ -41,24 +50,45 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // NFR-SEC-007: when the next code may be asked for, as the server says.
+  const [waitUntil, setWaitUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const waitSeconds = Math.max(0, Math.ceil((waitUntil - now) / 1000));
+
+  useEffect(() => {
+    if (waitUntil <= Date.now()) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [waitUntil]);
+  const startWait = (seconds: number | undefined) => {
+    setNow(Date.now());
+    setWaitUntil(Date.now() + (seconds ?? 0) * 1000);
+  };
 
   const go = (next: Step) => {
     setError(null);
     setNotice(null);
     setCode('');
-    if (next === 'signIn' || next === 'signUp' || next === 'forgot') setPassword('');
+    if (next === 'signIn' || next === 'signUp' || next === 'forgot') {
+      setPassword('');
+      setWaitUntil(0);
+    }
     setStep(next);
   };
 
   /** Sends a request; on success runs then(), otherwise shows the reason. */
-  async function send<T>(method: 'POST', path: string, body: unknown, then: (data: T) => void) {
+  async function send<T>(method: 'POST', path: string, body: unknown, then: (data: T) => void, onWait?: () => void) {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       const result = await api<T>(method, path, body);
       if (result.ok) then(result.data);
-      else {
+      else if (result.data.error === 'wait' && typeof result.data.retryAfter === 'number') {
+        // A code was sent a moment ago and still works: wait for it, or for the countdown.
+        startWait(result.data.retryAfter);
+        onWait?.();
+      } else {
         setError(errorKey(result));
         // A wrong code is cleared, so the next one can be typed or pasted straight away.
         if (result.data.error === 'invalid_code') setCode('');
@@ -86,13 +116,19 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
         break;
       case 'signUp':
         if (tooShort()) return;
-        void send('POST', 'auth/sign-up/code', { email, language }, () => go('code'));
+        void send<Sent>('POST', 'auth/sign-up/code', { email, language }, (data) => {
+          go('code');
+          startWait(data.retryAfter);
+        }, () => go('code'));
         break;
       case 'code':
         createAccount(code);
         break;
       case 'forgot':
-        void send('POST', 'auth/reset/code', { email, language }, () => go('reset'));
+        void send<Sent>('POST', 'auth/reset/code', { email, language }, (data) => {
+          go('reset');
+          startWait(data.retryAfter);
+        }, () => go('reset'));
         break;
       case 'reset':
         if (tooShort()) return;
@@ -105,7 +141,15 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
     void send('POST', 'auth/sign-up', { email, code: value, displayName, password, language }, signedIn);
 
   const resend = () =>
-    void send('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', { email, language }, () => setNotice('auth.resent'));
+    void send<Sent>('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', { email, language }, (data) => {
+      setNotice('auth.resent');
+      startWait(data.retryAfter);
+    });
+  const resendLink = () => (
+    <button type="button" className="link" onClick={resend} disabled={busy || waitSeconds > 0}>
+      {waitSeconds > 0 ? t('auth.resendIn', { time: formatWait(waitSeconds) }) : t('auth.resend')}
+    </button>
+  );
 
   const field = (props: {
     id: string;
@@ -187,7 +231,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
         <>
           {codeField(createAccount)}
           {button(t('auth.createAccount'))}
-          {link(t('auth.resend'), resend)}
+          {resendLink()}
           {link(`‹ ${t('auth.back')}`, () => go('signUp'))}
         </>
       );
@@ -211,7 +255,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
           {codeField(() => document.getElementById('password')?.focus())}
           {newPasswordField}
           {button(t('auth.saveAndSignIn'))}
-          {link(t('auth.resend'), resend)}
+          {resendLink()}
           {link(`‹ ${t('auth.back')}`, () => go('forgot'))}
         </>
       );

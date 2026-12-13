@@ -479,3 +479,9 @@ h2 {
     transform: none;
   }
 }
+
+.link:disabled {
+  color: var(--sub);
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}

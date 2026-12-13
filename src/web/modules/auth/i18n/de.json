@@ -15,6 +15,7 @@
   "code": "Code",
   "digit": "Ziffer {n} von {total}",
   "resend": "Neuen Code senden",
+  "resendIn": "Neuen Code senden in {time}",
   "resent": "Ein neuer Code ist unterwegs.",
   "reset": "Passwort zurücksetzen",
   "resetText": "Falls es ein Konto zu dieser E-Mail gibt, senden wir einen Code.",

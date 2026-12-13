@@ -22,6 +22,8 @@ const settings = z.strictObject({
   secureCookies: z.boolean().default(true),
   /** FR-AUTH-010: days a session lasts without use. */
   sessionDays: z.number().int().min(30).max(400).default(180),
+  /** NFR-SEC-007: seconds before a new code can go to the same address. */
+  codeCooldownSeconds: z.number().int().min(0).max(3600).default(120),
   /** NFR-SEC-007: per address and 15 minutes. Only the browser tests raise these. */
   limits: z
     .strictObject({ codeRequests: z.number().int().min(1).max(10_000).default(5), attempts: z.number().int().min(1).max(10_000).default(10) })
@@ -84,6 +86,6 @@ export const authModule = defineModule({
   },
   routes(scope, ctx) {
     const { auth, secrets } = authFor(ctx);
-    authRoutes(scope, ctx as never, { auth, secrets, signUp: ctx.settings.signUp, limits: ctx.settings.limits });
+    authRoutes(scope, ctx as never, { auth, secrets, signUp: ctx.settings.signUp, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
   },
 });
