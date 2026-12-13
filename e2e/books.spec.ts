@@ -75,31 +75,47 @@ test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring'
   await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
 });
 
-test('FR-BOOK-002: a loading ring while searching; earlier results stay until new ones arrive', async ({ page }) => {
+test('FR-BOOK-002, NFR-UX-003: result shapes while searching; earlier results stay until new ones arrive', async ({ page }) => {
   await signUp(page);
-  let release: () => void = () => undefined;
-  let held: () => void = () => undefined;
-  const slowAsked = new Promise<void>((resolve) => (held = resolve));
+  // Each of these searches is held back until released; `asked` resolves once it has been sent.
+  const held = new Map<string, { asked: Promise<void>; arrived: () => void; release: () => void; gate: Promise<void> }>();
+  for (const q of ['Schwarm', 'Schwarm 2']) {
+    let arrived = () => {};
+    let release = () => {};
+    const asked = new Promise<void>((resolve) => (arrived = resolve));
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    held.set(q, { asked, arrived, release, gate });
+  }
+  const answer = async (q: string) => {
+    const entry = held.get(q);
+    await entry?.asked;
+    entry?.release();
+  };
   await page.route('**/api/books/search?**', async (route) => {
     const q = new URL(route.request().url()).searchParams.get('q') ?? '';
-    if (q === 'Schwarm 2') {
-      const wait = new Promise<void>((resolve) => (release = resolve));
-      held();
-      await wait;
+    const entry = held.get(q);
+    if (entry) {
+      entry.arrived();
+      await entry.gate;
     }
     await route.fulfill({ json: { failed: false, results: [{ title: `Result for ${q}`, author: null, coverUrl: null, year: null }] } });
   });
   await page.goto('/add');
   const field = page.getByLabel('Search title or author');
   await field.fill('Schwarm');
+  // The first search: grey rows in the shape of results.
+  await expect(page.getByRole('status', { name: 'Loading…' })).toBeVisible();
+  await expect(page.locator('.skeleton .bone-cover')).toHaveCount(3);
+  await answer('Schwarm');
   await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+  // A newer search: the earlier results stay, faded and marked busy, until new ones arrive.
   await field.fill('Schwarm 2');
-  await expect(page.getByRole('status', { name: 'Searching …' })).toBeVisible();
+  await expect(page.locator('.results[aria-busy="true"]')).toBeVisible();
   await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
-  await slowAsked;
-  release();
+  await answer('Schwarm 2');
   await expect(page.getByRole('button', { name: /Result for Schwarm 2/ })).toBeVisible();
-  await expect(page.getByRole('status', { name: 'Searching …' })).toHaveCount(0);
+  await expect(page.locator('.results[aria-busy="true"]')).toHaveCount(0);
   // Back to the first words: answered from memory, without asking again.
   let askedAgain = false;
   page.on('request', (request) => (askedAgain ||= request.url().includes('/api/books/search')));
