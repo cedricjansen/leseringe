@@ -60,9 +60,10 @@ export async function invitationToken(): Promise<string> {
 }
 
 /** Creates an account through the API; the page's browser is then signed in. */
-export async function signUp(page: Page, name = 'Anna'): Promise<string> {
+export async function signUp(page: Page, name = 'Anna', link?: string): Promise<string> {
   const email = newEmail();
-  const invitation = await invitationToken();
+  // A group's invitation link (…/join#token) joins that group; without one, a one-use admin link.
+  const invitation = link ? (new URL(link).hash.slice(1) || link) : await invitationToken();
   const origin = new URL(page.url() === 'about:blank' ? 'http://localhost:4317' : page.url()).origin;
   const headers = { origin };
   const requested = await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en', invitation } });
@@ -71,4 +72,17 @@ export async function signUp(page: Page, name = 'Anna'): Promise<string> {
   const response = await page.request.post('/api/auth/sign-up', { headers, data: { email, code, displayName: name, password: PASSWORD, language: 'en', invitation } });
   if (response.status() !== 201) throw new Error(`Sign-up failed: ${String(response.status())}`);
   return email;
+}
+
+/** Starts a book through the API, as the page's signed-in user; returns its id. */
+export async function startBook(page: Page, book: { title: string; ring: string; author?: string }): Promise<string> {
+  const response = await page.request.post('/api/books', { headers: { origin: 'http://localhost:4317' }, data: book });
+  if (response.status() !== 201) throw new Error(`Book not started: ${String(response.status())}`);
+  return ((await response.json()) as { book: { id: string } }).book.id;
+}
+
+/** Finishes a book through the API. */
+export async function finishBook(page: Page, bookId: string, body: { rating?: number; review?: string } = {}): Promise<void> {
+  const response = await page.request.post(`/api/books/${bookId}/finish`, { headers: { origin: 'http://localhost:4317' }, data: body });
+  if (response.status() !== 200) throw new Error(`Book not finished: ${String(response.status())}`);
 }

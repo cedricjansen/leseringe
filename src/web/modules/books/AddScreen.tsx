@@ -6,6 +6,9 @@ import { Spinner } from '../../core/Spinner.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
+import { loadRegions } from './data.ts';
+import { RingPicker } from './Rings.tsx';
+import type { Book, Regions } from './types.ts';
 
 /** A search result (FR-BOOK-002). */
 interface Found {
@@ -13,21 +16,6 @@ interface Found {
   readonly author: string | null;
   readonly coverUrl: string | null;
   readonly year: number | null;
-}
-
-export interface Book {
-  readonly id: string;
-  readonly title: string;
-  readonly author: string | null;
-  readonly coverUrl: string | null;
-  readonly ring: string;
-  readonly country: string | null;
-  readonly status: 'started' | 'finished';
-}
-
-interface Regions {
-  readonly rings: readonly string[];
-  readonly countries: Readonly<Record<string, readonly string[]>>;
 }
 
 const TITLE_MAX = 200;
@@ -68,8 +56,8 @@ export function AddScreen() {
 
   useEffect(() => {
     let current = true;
-    void api<Regions>('GET', 'books/regions').then((result) => {
-      if (current && result.ok) setRegions(result.data);
+    void loadRegions().then((loaded) => {
+      if (current && loaded) setRegions(loaded);
     });
     return () => {
       current = false;
@@ -200,25 +188,15 @@ export function AddScreen() {
         )}
 
         <p className="section-title">{t('books.ringQuestion')}</p>
-        <div className="pick" role="radiogroup" aria-label={t('books.ringQuestion')}>
-          {(regions?.rings ?? []).map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={ring === r}
-              className={`pick-${r}${ring === r ? ' on' : ''}`}
-              onClick={() => {
-                setRing(r);
-                // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
-                setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
-              }}
-            >
-              <i aria-hidden="true" />
-              {t(`books.ring.${r}`)}
-            </button>
-          ))}
-        </div>
+        <RingPicker
+          rings={regions?.rings ?? []}
+          value={ring}
+          onChange={(r) => {
+            setRing(r);
+            // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
+            setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
+          }}
+        />
 
         <p className="section-title">{t('books.where')}</p>
         <CountryPicker

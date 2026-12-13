@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { User } from './api.ts';
+import type { PersonViews } from './module.ts';
 
 /** The signed-in user, for screens that show or change the account (FR-ACC-002, FR-ACC-003). */
 export interface SessionValue {
@@ -27,3 +28,8 @@ export interface MePages {
 export const MePagesContext = createContext<MePages>({ open: () => undefined, close: () => undefined });
 
 export const useMePages = (): MePages => useContext(MePagesContext);
+
+/** The person views of the enabled module offering them, if any (see WebModule.person). */
+export const PersonContext = createContext<PersonViews | null>(null);
+
+export const usePersonViews = (): PersonViews | null => useContext(PersonContext);

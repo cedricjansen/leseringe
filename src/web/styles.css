@@ -1193,3 +1193,111 @@ html[data-nav='fade']::view-transition-new(root) {
   opacity: 0.55;
   transition: opacity 0.2s;
 }
+
+/* FR-RING-002, NFR-UI-003: interlocked rings on profiles, grey until filled; dots in lists. */
+.rings {
+  display: block;
+  width: 100%;
+  max-width: 290px;
+  margin: 0 auto;
+}
+
+.rings circle {
+  fill: none;
+  stroke-width: 7;
+  transition: stroke 0.9s, stroke-width 0.5s;
+}
+
+.rings circle.empty {
+  stroke: var(--empty);
+}
+
+.rings circle.pop {
+  stroke-width: 11;
+}
+
+.profile-rings {
+  padding: 16px 12px 8px;
+}
+
+.season {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.season p {
+  margin: 0;
+}
+
+.season .link {
+  font-size: 22px;
+  padding: 0 6px;
+}
+
+.season .link:disabled {
+  visibility: hidden;
+}
+
+.dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+  min-height: 10px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2.5px solid var(--empty);
+}
+
+.dot-europe { background: var(--ring-europe); border-color: var(--ring-europe); }
+.dot-asia { background: var(--ring-asia); border-color: var(--ring-asia); }
+.dot-africa { background: var(--ring-africa); border-color: var(--ring-africa); }
+.dot-oceania { background: var(--ring-oceania); border-color: var(--ring-oceania); }
+.dot-americas { background: var(--ring-americas); border-color: var(--ring-americas); }
+
+/* FR-BOOK-006: stars as in the mockup. */
+.stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 10px 0 12px;
+}
+
+.stars button {
+  font-size: 38px;
+  line-height: 1;
+  color: #ff9f0a;
+  padding: 2px 4px;
+}
+
+.star-line {
+  color: #ff9f0a;
+}
+
+.review {
+  display: block;
+  margin-top: 2px;
+  font-style: italic;
+}
+
+textarea.field {
+  resize: vertical;
+  font: inherit;
+}
+
+.person-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 14px;
+}
+
+.person-head h2 {
+  margin: 0;
+}

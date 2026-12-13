@@ -32,6 +32,7 @@ export {
   removeMembership,
   setMemberRole,
   setVisibility,
+  sharesGroup,
   type Group,
   type JoinedVia,
   type Membership,

@@ -1,0 +1,201 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { api } from '../../core/api.ts';
+import { useI18n } from '../../core/i18n.ts';
+import { useMePages } from '../../core/session.ts';
+import { BookCover } from './BookCover.tsx';
+import { countryOptions } from './countries.ts';
+import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
+import { forgetRings, loadRegions, rememberFilled } from './data.ts';
+import { RingPicker, StarInput } from './Rings.tsx';
+import type { Book, Regions } from './types.ts';
+
+const TITLE_MAX = 200;
+const AUTHOR_MAX = 100;
+const REVIEW_MAX = 500;
+
+function BackToMe() {
+  const { t } = useI18n();
+  const pages = useMePages();
+  return (
+    <button type="button" className="link back" onClick={pages.close}>
+      ‹ {t('tab.me')}
+    </button>
+  );
+}
+
+/**
+ * FR-BOOK-004, FR-BOOK-006: finishing a book, as in the mockup's sheet: stars and a short
+ * review, both optional. `ringFilled`: whether the book's ring is already filled this season.
+ */
+export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly ringFilled: boolean }) {
+  const { t } = useI18n();
+  const pages = useMePages();
+  const [rating, setRating] = useState<number | null>(null);
+  const [review, setReview] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function finish(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const text = review.trim();
+    const result = await api('POST', `books/${book.id}/finish`, { ...(rating !== null ? { rating } : {}), ...(text ? { review: text } : {}) }).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError('books.error');
+      return;
+    }
+    forgetRings();
+    // FR-RING-002: the ring colours in on the profile, if this book fills it.
+    rememberFilled(ringFilled ? null : book.ring);
+    pages.close();
+  }
+
+  return (
+    <form className="settings" onSubmit={(e) => void finish(e)} noValidate>
+      <BackToMe />
+      <div className="chosen">
+        <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
+        <span className="grow">
+          <b>{book.title}</b>
+          {book.author && <span className="sub">{book.author}</span>}
+        </span>
+      </div>
+      <StarInput value={rating} onChange={setRating} />
+      <textarea
+        className="field"
+        rows={3}
+        maxLength={REVIEW_MAX}
+        aria-label={t('books.review')}
+        placeholder={t('books.review')}
+        value={review}
+        onChange={(e) => setReview(e.target.value)}
+      />
+      <button type="submit" className="primary" disabled={busy}>
+        {t('books.finish')}
+      </button>
+      <button type="button" className="link own" onClick={() => pages.open(<EditPage book={book} />)}>
+        {t('books.edit')}
+      </button>
+      <div role="alert" className="error">
+        {error ? t(error) : null}
+      </div>
+    </form>
+  );
+}
+
+/** FR-BOOK-008: edit, un-finish or delete one's own book. */
+export function EditPage({ book }: { readonly book: Book }) {
+  const { t, language } = useI18n();
+  const pages = useMePages();
+  const [title, setTitle] = useState(book.title);
+  const [author, setAuthor] = useState(book.author ?? '');
+  const [ring, setRing] = useState(book.ring);
+  const [country, setCountry] = useState<CountryChoice | null>(book.country ? { ring: book.ring, code: book.country } : null);
+  const [rating, setRating] = useState(book.rating);
+  const [review, setReview] = useState(book.review ?? '');
+  const [regions, setRegions] = useState<Regions | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const finished = book.status === 'finished';
+
+  useEffect(() => {
+    let current = true;
+    void loadRegions().then((loaded) => current && setRegions(loaded));
+    return () => {
+      current = false;
+    };
+  }, []);
+  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
+
+  const run = async (call: () => Promise<{ ok: boolean } | null>) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await call().catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError('books.error');
+      return;
+    }
+    forgetRings();
+    pages.close();
+  };
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    const text = review.trim();
+    void run(() =>
+      api('PUT', `books/${book.id}`, {
+        title: title.trim(),
+        author: author.trim() || null,
+        coverUrl: book.coverUrl,
+        ring,
+        country: country?.code ?? null,
+        rating: finished ? rating : null,
+        review: finished && text ? text : null,
+      }),
+    );
+  };
+  const unfinish = () => {
+    if (window.confirm(t('books.confirmUnfinish', { title: book.title }))) void run(() => api('POST', `books/${book.id}/unfinish`, {}));
+  };
+  const remove = () => {
+    if (window.confirm(t('books.confirmDelete', { title: book.title }))) void run(() => api('DELETE', `books/${book.id}`));
+  };
+
+  return (
+    <form className="settings add-details" onSubmit={save} noValidate>
+      <BackToMe />
+      <h2>{t('books.edit')}</h2>
+      <input className="field" aria-label={t('books.title')} placeholder={t('books.title')} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+      <input className="field" aria-label={t('books.author')} placeholder={t('books.author')} value={author} maxLength={AUTHOR_MAX} onChange={(e) => setAuthor(e.target.value)} />
+      <p className="section-title">{t('books.ringQuestion')}</p>
+      <RingPicker
+        rings={regions?.rings ?? []}
+        value={ring}
+        onChange={(next) => {
+          setRing(next);
+          setCountry((current) => (current && regions?.countries[next]?.includes(current.code) ? { ring: next, code: current.code } : null));
+        }}
+      />
+      <p className="section-title">{t('books.where')}</p>
+      <CountryPicker
+        options={countries}
+        rings={regions?.rings ?? []}
+        ring={ring}
+        value={country}
+        onChange={(choice) => {
+          setCountry(choice);
+          if (choice) setRing(choice.ring);
+        }}
+      />
+      {finished && (
+        <>
+          <p className="section-title">{t('books.rating')}</p>
+          <StarInput value={rating} onChange={setRating} />
+          <textarea className="field" rows={3} maxLength={REVIEW_MAX} aria-label={t('books.review')} placeholder={t('books.review')} value={review} onChange={(e) => setReview(e.target.value)} />
+        </>
+      )}
+      <button type="submit" className="primary" disabled={busy || !title.trim()}>
+        {t('books.save')}
+      </button>
+      <div role="alert" className="error">
+        {error ? t(error) : null}
+      </div>
+      <div className="list">
+        {finished && (
+          <button type="button" className="row" disabled={busy} onClick={unfinish}>
+            <span className="grow">{t('books.unfinish')}</span>
+          </button>
+        )}
+        <button type="button" className="row danger" disabled={busy} onClick={remove}>
+          <span className="grow">{t('books.delete')}</span>
+        </button>
+      </div>
+    </form>
+  );
+}

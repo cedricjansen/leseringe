@@ -1,8 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
-import { LIMITS, text } from '../../core/security/text.ts';
-import { booksOf, startBook } from './db/books.ts';
+import { id, LIMITS, text } from '../../core/security/text.ts';
+import { findUser } from '../auth/index.ts';
+import { listMemberships, sharesGroup } from '../groups/index.ts';
+import { booksOf, deleteBook, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
 import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch, type Found } from './sources.ts';
 
@@ -158,4 +161,112 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   // FR-BOOK-005: all of one's books; several may be started at once.
   scope.get('/mine', { config: { permission: 'signedIn', audit: false } }, async (request) => ({ books: await booksOf(ctx.db, me(request)) }));
+
+  const bookParams = z.strictObject({ bookId: id });
+  const notFound = { error: 'not_found' };
+  const rating = z.number().int().min(1).max(5);
+  const review = text(LIMITS.review);
+
+  // FR-BOOK-004, FR-BOOK-006: finished now; stars and review are both optional.
+  scope.post(
+    '/:bookId/finish',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.finish', target: 'bookId' } },
+      schema: { params: bookParams, body: z.strictObject({ rating: rating.optional(), review: review.optional() }) },
+    },
+    async (request, reply) => {
+      const { bookId } = request.params as { bookId: string };
+      const body = request.body as { rating?: number; review?: string };
+      const book = await finishBook(ctx.db, me(request), bookId, { rating: body.rating ?? null, review: body.review ?? null });
+      if (book) return { book };
+      // Another reader's book is "not found"; one's own finished book is a conflict.
+      return (await ownBook(ctx.db, me(request), bookId)) ? reply.code(409).send({ error: 'already_finished' }) : reply.code(404).send(notFound);
+    },
+  );
+
+  // FR-BOOK-008: un-finish one's own book.
+  scope.post(
+    '/:bookId/unfinish',
+    { config: { permission: 'signedIn', audit: { action: 'books.unfinish', target: 'bookId' } }, schema: { params: bookParams, body: z.strictObject({}) } },
+    async (request, reply) => {
+      const { bookId } = request.params as { bookId: string };
+      const book = await unfinishBook(ctx.db, me(request), bookId);
+      if (book) return { book };
+      return (await ownBook(ctx.db, me(request), bookId)) ? reply.code(409).send({ error: 'not_finished' }) : reply.code(404).send(notFound);
+    },
+  );
+
+  // FR-BOOK-008: edit one's own book. The whole book is sent; author, cover, country, rating
+  // and review may be null. Rating and review only for a finished book.
+  scope.put(
+    '/:bookId',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.edit', target: 'bookId' } },
+      schema: {
+        params: bookParams,
+        body: z.strictObject({
+          title: text(LIMITS.title),
+          author: text(LIMITS.author).nullable(),
+          coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').nullable(),
+          ring,
+          country: z.string().regex(/^[A-Z]{2}$/).nullable(),
+          rating: rating.nullable(),
+          review: review.nullable(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { bookId } = request.params as { bookId: string };
+      const body = request.body as { title: string; author: string | null; coverUrl: string | null; ring: Ring; country: string | null; rating: number | null; review: string | null };
+      if (body.country !== null && !isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
+      const current = await ownBook(ctx.db, me(request), bookId);
+      if (!current) return reply.code(404).send(notFound);
+      if (current.status !== 'finished' && (body.rating !== null || body.review !== null)) return reply.code(400).send({ error: 'invalid_input' });
+      const book = await editBook(ctx.db, me(request), bookId, body);
+      return book ? { book } : reply.code(404).send(notFound);
+    },
+  );
+
+  // FR-BOOK-008: delete one's own book.
+  scope.delete(
+    '/:bookId',
+    { config: { permission: 'signedIn', audit: { action: 'books.delete', target: 'bookId' } }, schema: { params: bookParams } },
+    async (request, reply) => ((await deleteBook(ctx.db, me(request), (request.params as { bookId: string }).bookId)) ? reply.code(204).send() : reply.code(404).send(notFound)),
+  );
+
+  const seasonQuery = z.strictObject({ season: z.coerce.number().int().min(FIRST_SEASON).max(9999).optional() });
+
+  // FR-PROF-001, FR-RING-002, FR-SEASON-001: a profile, for the user and people sharing a group
+  // with them only (FR-GROUP-003); anyone else gets "not found".
+  scope.get(
+    '/profile/:userId',
+    { config: { permission: 'signedIn', audit: false }, schema: { params: z.strictObject({ userId: id }), querystring: seasonQuery } },
+    async (request, reply) => {
+      const { userId } = request.params as { userId: string };
+      const season = (request.query as { season?: number }).season ?? currentSeason();
+      if (!(await sharesGroup(ctx.db, me(request), userId))) return reply.code(404).send(notFound);
+      const user = await findUser(ctx.db, userId);
+      if (!user) return reply.code(404).send(notFound);
+      const [books, rings] = await Promise.all([profileBooks(ctx.db, userId, season), filledRings(ctx.db, [userId], season)]);
+      return {
+        user: { id: user.id, displayName: user.displayName, you: user.id === me(request) },
+        season,
+        seasons: seasonsUntil(),
+        rings: rings.get(userId) ?? [],
+        ...books,
+      };
+    },
+  );
+
+  // NFR-UI-003: the filled rings of a group's members this season, as dots in lists.
+  scope.get(
+    '/groups/:groupId/rings',
+    { config: { permission: { group: 'member', param: 'groupId' }, audit: false }, schema: { params: z.strictObject({ groupId: id }) } },
+    async (request) => {
+      const { groupId } = request.params as { groupId: string };
+      const members = (await listMemberships(ctx.db, groupId)).filter((m) => m.state === 'active').map((m) => m.userId);
+      const rings = await filledRings(ctx.db, members, currentSeason());
+      return { season: currentSeason(), rings: Object.fromEntries(rings) };
+    },
+  );
 }

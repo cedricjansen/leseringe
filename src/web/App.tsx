@@ -6,7 +6,7 @@ import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } 
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
-import { SessionContext } from './core/session.ts';
+import { PersonContext, SessionContext } from './core/session.ts';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
@@ -119,6 +119,7 @@ export function App({
   const tab = tabFromPath(path, tabs);
   const meSections = registry.flatMap((m) => (m.meSection && enabled.includes(m.name) ? [m.meSection] : []));
   const SignIn = registry.find((m) => m.signIn && enabled.includes(m.name))?.signIn;
+  const person = registry.find((m) => m.person && enabled.includes(m.name))?.person ?? null;
 
   const open = (next: TabId) => {
     if (next !== tab) window.history.pushState(null, '', `/${next}`);
@@ -172,10 +173,12 @@ export function App({
   } else {
     content = (
       <SessionContext.Provider value={sessionValue}>
-        <div className="enter" key={tab}>
-          <h1>{t(`tab.${tab}`)}</h1>
-          {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
-        </div>
+        <PersonContext.Provider value={person}>
+          <div className="enter" key={tab}>
+            <h1>{t(`tab.${tab}`)}</h1>
+            {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
+          </div>
+        </PersonContext.Provider>
       </SessionContext.Provider>
     );
   }

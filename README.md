@@ -154,6 +154,13 @@ A book can always be entered by hand.
 Settings in `config/app.yaml` under `books`: `search` (on by default; off offers only the own
 entry) and `searchesPerMinute` per address (default 30). The browser tests switch the search off.
 
+### Rings and seasons
+
+A ring fills when a book for it is finished; a started book leaves it grey. A season is a
+calendar year in Berlin time, starting with 2027; books finished before 2027 count for 2027.
+A new year starts a new season by itself, and earlier seasons stay viewable on the profile.
+Profiles are shown only to people sharing a group.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,

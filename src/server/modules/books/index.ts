@@ -3,13 +3,14 @@ import { defineModule } from '../../core/module.ts';
 import { fetchAllowed } from '../../core/net/outbound.ts';
 import { bookRoutes } from './routes.ts';
 
-export { booksOf, type Book } from './db/books.ts';
+export { booksOf, filledRings, type Book } from './db/books.ts';
+export { currentSeason, FIRST_SEASON, seasonOf } from './seasons.ts';
 export { COUNTRIES, RINGS, type Ring } from './regions.ts';
 
 /** Books: search, custom entry, ring and country (T10). Routes under /api/books. */
 export const booksModule = defineModule({
   name: 'books',
-  dependsOn: ['auth'],
+  dependsOn: ['auth', 'groups'],
   settings: z.strictObject({
     /** FR-BOOK-002: search Open Library and Google Books. Off, only the custom entry is offered. */
     search: z.boolean().default(true),
