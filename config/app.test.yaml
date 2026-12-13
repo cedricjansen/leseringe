@@ -12,3 +12,6 @@ modules:
   groups:
     # Many tests look up invitation links from the same address.
     invitationLookups: 10000
+  books:
+    # Browser tests never ask the real book services; they answer searches themselves.
+    search: false

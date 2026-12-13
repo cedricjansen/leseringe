@@ -90,7 +90,8 @@ main {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  overflow-wrap: anywhere;
+  /* Words stay whole; a long one is cut at the edge, as on a real spine. */
+  overflow-wrap: normal;
   padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
 }
 
@@ -923,4 +924,103 @@ html[data-nav='fade']::view-transition-new(root) {
 .row-value.end {
   flex: 1;
   text-align: right;
+}
+
+/* FR-BOOK-001: covers, and the cover made from the title when a book has none (as in the mockup). */
+.cover {
+  flex: none;
+  width: 46px;
+  height: 68px;
+  border-radius: 4px 7px 7px 4px;
+  object-fit: cover;
+  box-shadow: 0 3px 8px #0004, inset 3px 0 #ffffff30;
+  background: linear-gradient(150deg, #8e8e93, #1c1c1e);
+}
+
+.cover.small {
+  width: 34px;
+  height: 50px;
+}
+
+.cover.made {
+  display: block;
+  overflow: hidden;
+  padding: 6px 4px;
+  color: #fff;
+  font: 600 8px/1.2 ui-serif, Georgia, serif;
+  /* Words stay whole; a long one is cut at the edge, as on a real spine. */
+  overflow-wrap: normal;
+}
+
+.cover.small.made {
+  font-size: 6px;
+}
+
+.cover-europe { background: linear-gradient(150deg, var(--ring-europe), #1c1c1e); }
+.cover-asia { background: linear-gradient(150deg, var(--ring-asia), #1c1c1e); }
+.cover-africa { background: linear-gradient(150deg, #48484a, #1c1c1e); }
+.cover-oceania { background: linear-gradient(150deg, var(--ring-oceania), #1c1c1e); }
+.cover-americas { background: linear-gradient(150deg, var(--ring-americas), #1c1c1e); }
+
+.results .row b,
+.chosen b {
+  display: block;
+}
+
+.own {
+  display: block;
+  margin: 14px auto 0;
+}
+
+.notice-line {
+  min-height: 1.35em;
+  margin-top: 12px;
+  color: var(--sub);
+  text-align: center;
+}
+
+.chosen {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 6px 0 4px;
+}
+
+/* FR-RING-001: the ring picker, as in the mockup. */
+.pick {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+
+.pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 20%;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.pick i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 5px solid currentColor;
+}
+
+.pick .on i {
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--tint);
+}
+
+.pick-europe i { color: var(--ring-europe); }
+.pick-asia i { color: var(--ring-asia); }
+.pick-africa i { color: var(--ring-africa); }
+.pick-oceania i { color: var(--ring-oceania); }
+.pick-americas i { color: var(--ring-americas); }
+
+.add-details .primary {
+  margin-top: 18px;
 }

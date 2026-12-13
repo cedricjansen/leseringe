@@ -28,12 +28,14 @@ describe('migrations', () => {
       '20261213190000_invitations',
       '20261213200000_one_invitation_per_group',
       '20261213210000_passkeys',
+      '20261213220000_books',
     ]);
     expect(await tables()).toEqual([
       'app_roles',
       'audit_events',
       'auth_accounts',
       'auth_verifications',
+      'books',
       'group_roles',
       'groups',
       'invitations',
@@ -52,8 +54,8 @@ describe('migrations', () => {
 
   it('can be rolled back completely and applied again', async () => {
     const down = await migrate(database.url, 'down', 100);
-    expect(down).toHaveLength(7);
+    expect(down).toHaveLength(8);
     expect(await tables()).toEqual(['schema_migrations']);
-    expect(await migrate(database.url)).toHaveLength(7);
+    expect(await migrate(database.url)).toHaveLength(8);
   });
 });

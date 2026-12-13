@@ -143,6 +143,17 @@ Mail is sent through the server's own `sendmail`, from `noreply@leseringe.de` (t
 Uberspace mail domain, so no mail password is needed). In development and tests, mails are
 written to `.outbox/` instead; codes can be read there.
 
+## Books
+
+The Add tab searches [Open Library](https://openlibrary.org) and, if that fails, Google Books.
+Only the words searched for leave the server; readers' devices never talk to these services.
+Covers are fetched by the server too, only from those services' cover addresses (https, no
+private addresses, every redirect checked, size and time limited), and are kept in memory.
+A book can always be entered by hand.
+
+Settings in `config/app.yaml` under `books`: `search` (on by default; off offers only the own
+entry) and `searchesPerMinute` per address (default 30). The browser tests switch the search off.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,
