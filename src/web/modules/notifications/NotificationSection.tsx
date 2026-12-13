@@ -1,3 +1,4 @@
+import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
@@ -40,8 +41,22 @@ export function NotificationSection() {
     };
   }, [support]);
 
+  if (!settings) {
+    return (
+      <>
+        <p className="section-title">{t('notifications.title')}</p>
+        <Skeleton className="list">
+          <div className="row">
+            <Bone shape="title" />
+            <span className="grow" />
+            <Bone shape="switch" />
+          </div>
+        </Skeleton>
+      </>
+    );
+  }
   // Nothing to turn on: the server has no key.
-  if (!settings || publicKey === null) return null;
+  if (publicKey === null) return null;
 
   const switchDevice = async (wanted: boolean) => {
     setBusy(true);

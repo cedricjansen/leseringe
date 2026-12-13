@@ -1,3 +1,4 @@
+import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { Avatar } from '../../core/avatar.tsx';
@@ -124,7 +125,17 @@ export function GroupScreen() {
     load(group.id);
   };
 
-  if (groups === null) return error ? <p className="error" role="alert">{t(error)}</p> : null;
+  if (groups === null) {
+    if (error) return <p className="error" role="alert">{t(error)}</p>;
+    return (
+      <Skeleton>
+        <div className="group-bar">
+          <Bone shape="pill" />
+        </div>
+        <GroupDetailBones />
+      </Skeleton>
+    );
+  }
 
   const joinCard = <JoinCard onJoined={(groupId) => load(groupId)} />;
 
@@ -157,6 +168,11 @@ export function GroupScreen() {
           <PlusIcon />
         </button>
       </div>
+      {detail?.id !== selected && (
+        <Skeleton>
+          <GroupDetailBones />
+        </Skeleton>
+      )}
       {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
@@ -787,6 +803,20 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
         </p>
       )}
       <p className="section-footer">{current && !fresh ? t('groups.linkHidden') : t('groups.inviteHelp')}</p>
+    </>
+  );
+}
+
+/** NFR-UX-003: the settings row and members, while a group loads. */
+function GroupDetailBones() {
+  return (
+    <>
+      <div className="list">
+        <div className="row">
+          <Bone shape="title" />
+        </div>
+      </div>
+      <BoneList count={3} lead="avatar" />
     </>
   );
 }

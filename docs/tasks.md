@@ -36,7 +36,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T22 | Mail after each successful backup | NFR-SEC-023 | T14 | done |
 | T23 | Move one's own pins within the chosen country | FR-MAP-006 | T16 | done |
 | T24 | Banner that helps add the app to the home screen | NFR-UX-002 | T12 | done |
-| T25 | Skeleton placeholders wherever content loads later | NFR-UX-003 | T16 | todo |
+| T25 | Skeleton placeholders wherever content loads later | NFR-UX-003 | T16 | done |
 
 ## M3: later
 

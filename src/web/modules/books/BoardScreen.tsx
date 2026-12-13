@@ -3,7 +3,7 @@ import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useGroupSwitcher } from '../../core/session.ts';
-import { Spinner } from '../../core/Spinner.tsx';
+import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
@@ -118,9 +118,16 @@ export function BoardScreen() {
         </p>
       )}
       {!failed && events === null && (
-        <div className="searching">
-          <Spinner label={t('books.loading')} />
-        </div>
+        <Skeleton className="tl">
+          <section>
+            <h2>
+              <Bone shape="short" />
+            </h2>
+            <BoardEntryBones />
+            <BoardEntryBones />
+            <BoardEntryBones />
+          </section>
+        </Skeleton>
       )}
       {events?.length === 0 && <p className="sub empty">{t('books.boardEmpty')}</p>}
       {events && events.length > 0 && (
@@ -164,10 +171,34 @@ export function BoardScreen() {
             </section>
           ))}
           <div ref={end} className="tl-end">
-            {loadingMore && <Spinner label={t('books.loading')} />}
+            {loadingMore && (
+              <Skeleton>
+                <BoardEntryBones />
+              </Skeleton>
+            )}
           </div>
         </div>
       )}
     </>
+  );
+}
+
+/** NFR-UX-003: the shape of one board entry, while entries load. */
+function BoardEntryBones() {
+  return (
+    <div className="ev">
+      <div className="top">
+        <Bone shape="short" />
+      </div>
+      <div className="card ev-card">
+        <Bone shape="avatar" />
+        <div className="grow bone-lines">
+          <Bone shape="line" />
+          <Bone shape="title" />
+          <Bone shape="short" />
+        </div>
+        <Bone shape="cover-small" />
+      </div>
+    </div>
   );
 }

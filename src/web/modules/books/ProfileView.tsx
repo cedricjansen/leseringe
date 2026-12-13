@@ -5,7 +5,7 @@ import { loadProfile } from './data.ts';
 import { Rings, StarLine } from './Rings.tsx';
 import type { Book, Profile } from './types.ts';
 import { RINGS } from './types.ts';
-import { Spinner } from '../../core/Spinner.tsx';
+import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 
 /**
  * FR-PROF-001: a profile: the season's rings, the books being read and the books finished in
@@ -51,9 +51,18 @@ export function ProfileView({
         {t('books.profileError')}
       </p>
     ) : (
-      <div className="searching">
-        <Spinner label={t('books.loading')} />
-      </div>
+      <Skeleton>
+        <div className="card profile-rings">
+          <Rings filled={[]} pop={null} />
+          <div className="season">
+            <Bone shape="short" />
+          </div>
+        </div>
+        <p className="section-title">{t('books.readingNow')}</p>
+        <BoneList count={1} lead="cover-small" />
+        <p className="section-title">{t('books.finishedBooks')}</p>
+        <BoneList count={2} lead="cover-small" />
+      </Skeleton>
     );
   }
 
