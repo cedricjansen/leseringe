@@ -6,5 +6,8 @@
   "saving": "Wird gespeichert …",
   "unreadable": "Dieses Bild ließ sich nicht lesen. Bitte wähle ein Foto (JPEG, PNG, HEIC oder WebP).",
   "tooMany": "Gerade zu viele neue Fotos. Bitte versuch es später noch einmal.",
-  "failed": "Das Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal."
+  "failed": "Das Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
+  "name": "Dein Name",
+  "nameSaved": "Name gespeichert.",
+  "nameInvalid": "Der Name braucht 1 bis 40 Zeichen."
 }

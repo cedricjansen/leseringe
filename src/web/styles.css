@@ -636,8 +636,26 @@ img.avatar {
   min-width: 0;
 }
 
-.photo-card b {
+.photo-name {
+  width: 100%;
+  font: inherit;
   font-size: 20px;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--sub);
+  border-radius: 0;
+  padding: 2px 0;
+}
+
+.photo-name:focus {
+  border-bottom: 1px solid var(--tint);
+  outline: none;
+}
+
+.photo-card p {
+  margin: 4px 0 0;
 }
 
 .photo-actions {

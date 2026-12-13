@@ -6,5 +6,8 @@
   "saving": "Saving…",
   "unreadable": "This picture could not be read. Please choose a photo (JPEG, PNG, HEIC or WebP).",
   "tooMany": "Too many new photos for now. Please try again later.",
-  "failed": "The photo could not be saved. Please try again."
+  "failed": "The photo could not be saved. Please try again.",
+  "name": "Your name",
+  "nameSaved": "Name saved.",
+  "nameInvalid": "The name needs 1 to 40 characters."
 }
