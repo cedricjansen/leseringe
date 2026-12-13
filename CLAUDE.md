@@ -12,4 +12,4 @@ Look and behaviour: `docs/design/mockup.html` (a mockup, not production code).
 - If a requirement is unclear, contradictory or missing, ask the owner. Do not invent scope.
 - Items marked "Proposed" need the owner's approval before they are built.
 - Commit after each task.
-- Releases are numbered x.y.z.aaaa (see NFR-REL-001), tagged and added to `CHANGELOG.md`. The owner decides when to release.
+- Releases are numbered x.y.z.hash (see NFR-REL-001), tagged and added to `CHANGELOG.md`. The owner decides when to release.
