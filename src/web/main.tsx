@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { fetchInfo, fetchSession } from './core/api.ts';
 import { catalog } from './core/catalog.ts';
-import { captureInvitation } from './core/invitation.ts';
+import { captureInvitation, captureReturn } from './core/invitation.ts';
 import { watchForUpdates } from './core/update.ts';
 import { webRegistry } from './registry.ts';
 import './styles.css';
@@ -11,6 +11,7 @@ import './styles.css';
 document.documentElement.dataset['appVersion'] = __APP_VERSION__;
 // Before the app reads the address: /join#<token> becomes /group.
 captureInvitation();
+captureReturn();
 
 watchForUpdates({
   current: __APP_VERSION__,

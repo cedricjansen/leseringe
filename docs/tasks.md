@@ -17,7 +17,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T06 | Email and password sign-up and sign-in, one-time codes, reset, long sessions, encrypted email. Check how the library stores tokens; record a decision if it cannot hash them | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003, FR-AUTH-007, FR-AUTH-010, NFR-SEC-001, NFR-SEC-007, NFR-SEC-016, NFR-SEC-017, NFR-EXT-002 | T04, T05 | done |
 | T07 | Groups: create, switch, visibility, leave | FR-GROUP-001, FR-GROUP-002, FR-GROUP-003, FR-GROUP-005, FR-GROUP-006, FR-GROUP-012, FR-GROUP-013, FR-RBAC-003 | T06 | done |
 | T08 | Invitation links: create, revoke, remove members, register only with a link | FR-AUTH-006, FR-AUTH-011, FR-RBAC-005, NFR-SEC-022 | T07 | done |
-| T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | todo |
+| T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | done |
 | T21 | Account settings on the Me screen: sign out, display name, password, passkeys | FR-ACC-002, FR-ACC-003, FR-ACC-004, FR-ACC-005 | T09 | todo |
 | T10 | Books: search, custom entry, ring choice, country | FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, FR-BOOK-005, FR-BOOK-007, FR-RING-001, FR-MAP-005, NFR-SEC-004, NFR-SEC-011, NFR-SEC-019 | T07 | todo |
 | T11 | Finish, rating, review, edit, rings, seasons, profile | FR-BOOK-004, FR-BOOK-006, FR-BOOK-008, FR-RING-002, FR-RING-003, FR-RING-004, FR-SEASON-001, FR-SEASON-002, FR-PROF-001, NFR-UI-003 | T10 | todo |

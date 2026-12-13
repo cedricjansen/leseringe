@@ -1,11 +1,11 @@
 # Browser tests (npm run test:browser): mails go to .outbox/test, where the tests read the codes.
 modules:
   mail:
-    appUrl: http://127.0.0.1:4317
+    appUrl: http://localhost:4317
     transport: outbox
     outboxDir: .outbox/test
   auth:
-    baseUrl: http://127.0.0.1:4317
+    baseUrl: http://localhost:4317
     secureCookies: false
     # Many tests ask for codes from the same address within minutes.
     limits: { codeRequests: 1000, attempts: 1000 }

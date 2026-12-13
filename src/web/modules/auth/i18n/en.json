@@ -32,5 +32,18 @@
   "joinGroup": "Join “{group}” and read around the world.",
   "joinFirst": "Create the first account of Leseringe. It becomes the app admin.",
   "invitationExpired": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link.",
-  "error.invitation": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link."
+  "error.invitation": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link.",
+  "withEmail": "Sign up with email",
+  "or": "or",
+  "google": "Continue with Google",
+  "passkey": "Use Face ID (passkey)",
+  "passkeyIntro": "Your iPhone saves a passkey for Leseringe. You sign in with Face ID, without a password.",
+  "passkeyTitle": "Set up Face ID",
+  "passkeyFailed": "Your account is ready, but the passkey was not saved.",
+  "passkeyLater": "Without a passkey, you sign in with “Forgot password?” and a code from your email.",
+  "tryAgain": "Try again",
+  "continueWithout": "Continue without passkey",
+  "error.passkey": "This passkey did not work. Sign in another way, or use “Forgot password?”.",
+  "error.googleNoAccount": "There is no account for this Google address yet. To create one, you need an invitation link from a group.",
+  "error.google": "Sign-in with Google did not work. Please try again."
 }

@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sameOrigin, testOptions } from '../../../../tests/app-options.ts';
 import { testDatabase } from '../../../../tests/db.ts';
 import { DEV_SECRETS } from '../../../../scripts/dev-secrets.ts';
@@ -43,7 +43,7 @@ beforeEach(() => {
   logLines = [];
 });
 
-async function newApp(cooldownSeconds = 120) {
+async function newApp(cooldownSeconds = 120, authLines: string[] = []) {
   const yaml = [
     'modules:',
     '  mail:',
@@ -55,6 +55,9 @@ async function newApp(cooldownSeconds = 120) {
     '    secureCookies: false',
     '    baseUrl: http://localhost',
     `    codeCooldownSeconds: ${String(cooldownSeconds)}`,
+    ...authLines.map((line) => `    ${line}`),
+    '  groups:',
+    '    enabled: true',
   ].join('\n');
   const app = await buildApp({
     ...testOptions(),
@@ -450,5 +453,203 @@ describe('NFR-SEC-007: requests for codes are rate limited per address', () => {
     const statuses = [];
     for (let i = 0; i < 6; i++) statuses.push((await post(app, '/reset/code', { email: newEmail(), language: 'en' })).statusCode);
     expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
+  });
+});
+
+describe('FR-AUTH-008: sign-up without a password, for a passkey', () => {
+  it('makes the account without a password; signing in with one is refused', async () => {
+    const app = await newApp();
+    const email = newEmail();
+    await post(app, '/sign-up/code', { email, language: 'en' });
+    const code = codeOf(await nextMail(email.toLowerCase()));
+    const done = await post(app, '/sign-up', { email, code, displayName: 'Pia', language: 'en' });
+    expect(done.statusCode).toBe(201);
+    const { id } = done.json<{ user: { id: string } }>().user;
+    expect((await database.pool.query('SELECT 1 FROM auth_accounts WHERE user_id = $1', [id])).rowCount).toBe(0);
+    expect((await post(app, '/sign-in', { email, password: PASSWORD })).statusCode).toBe(401);
+  });
+});
+
+describe('FR-AUTH-008: passkeys', () => {
+  it('gives options for a new passkey only when signed in, named with the address and name', async () => {
+    const app = await newApp();
+    expect((await post(app, '/passkey/register/options', {})).statusCode).toBe(401);
+    const { cookie, email } = await signUp(app, { name: 'Pia' });
+    const response = await post(app, '/passkey/register/options', {}, cookie);
+    expect(response.statusCode).toBe(200);
+    const options = response.json<{ rp: { id: string; name: string }; user: { name: string; displayName: string }; authenticatorSelection: object }>();
+    expect(options.rp).toEqual({ id: 'localhost', name: 'Leseringe' });
+    expect(options.user).toMatchObject({ name: email.toLowerCase(), displayName: 'Pia' });
+    expect(options.authenticatorSelection).toMatchObject({ residentKey: 'required', userVerification: 'required' });
+    expect(String(response.headers['set-cookie'])).toContain('or.passkey=');
+  });
+
+  it('offers sign-in without an address, and refuses a forged answer', async () => {
+    const app = await newApp();
+    const options = await post(app, '/passkey/sign-in/options', {});
+    expect(options.statusCode).toBe(200);
+    const offered = options.json<{ challenge: string; rpId: string; allowCredentials?: unknown[] }>();
+    expect(offered.rpId).toBe('localhost');
+    expect(offered.allowCredentials ?? []).toEqual([]);
+    const challenge = String(options.headers['set-cookie']).split(';')[0] ?? '';
+    const forged = {
+      id: 'AAAA',
+      rawId: 'AAAA',
+      type: 'public-key',
+      clientExtensionResults: {},
+      response: { clientDataJSON: 'AAAA', authenticatorData: 'AAAA', signature: 'AAAA' },
+    };
+    const answer = await post(app, '/passkey/sign-in', { response: forged }, challenge);
+    expect(answer.statusCode).toBe(401);
+    expect(answer.headers['set-cookie'] ?? '').not.toContain('session_token=');
+    // NFR-SEC-002: anything not in the schema is refused.
+    expect((await post(app, '/passkey/sign-in', { response: { ...forged, extra: 1 } }, challenge)).statusCode).toBe(400);
+  });
+
+  it('removes passkeys with the account', async () => {
+    const { rows } = await database.pool.query<{ confdeltype: string }>(
+      "SELECT confdeltype FROM pg_constraint WHERE conrelid = 'passkeys'::regclass AND contype = 'f'",
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(['c']);
+  });
+});
+
+describe('FR-AUTH-004: sign-in with Google', () => {
+  const CLIENT_ID = '123456789-abcdefghijklmnop.apps.googleusercontent.com';
+  /** Who Google says signed in, for the next code exchange. */
+  let profile: Record<string, unknown>;
+  let googleSub = 0;
+
+  /** An ID token as Google's token endpoint returns it (read, not verified, after the exchange). */
+  const idToken = (claims: Record<string, unknown>) =>
+    [{ alg: 'RS256', typ: 'JWT' }, { iss: 'https://accounts.google.com', aud: CLIENT_ID, ...claims }, 'signature']
+      .map((part) => Buffer.from(typeof part === 'string' ? part : JSON.stringify(part)).toString('base64url'))
+      .join('.');
+
+  beforeAll(() => {
+    process.env['GOOGLE_CLIENT_SECRET'] = 'test-google-client-secret-0001';
+  });
+  beforeEach(() => {
+    const realFetch = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.startsWith('https://oauth2.googleapis.com/token')) return realFetch(input, init);
+      return Response.json({ access_token: 'google-access', id_token: idToken(profile), expires_in: 3600, token_type: 'Bearer', scope: 'openid email profile' });
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  afterAll(() => {
+    delete process.env['GOOGLE_CLIENT_SECRET'];
+  });
+
+  const googleApp = () => newApp(120, ['google:', `  clientId: ${CLIENT_ID}`]);
+  const googleUser = (email: string, extra: Record<string, unknown> = {}) => {
+    profile = { sub: String(++googleSub), email: email.toLowerCase(), email_verified: true, name: 'Gina Google', ...extra };
+  };
+
+  /** Starts at the app, "comes back" from Google with a code, and returns where it ends. */
+  async function viaGoogle(app: FastifyInstance, body: object, meanwhile?: () => Promise<unknown>) {
+    const start = await post(app, '/google', { language: 'de', ...body });
+    if (start.statusCode !== 200) return { start, location: '', cookie: '' };
+    await meanwhile?.();
+    const url = new URL(start.json<{ url: string }>().url);
+    const stateCookies = [start.headers['set-cookie']].flat().filter((h): h is string => typeof h === 'string').map((h) => h.split(';')[0]);
+    const back = await app.inject({
+      method: 'GET',
+      url: `/api/auth/callback/google?code=abc&state=${encodeURIComponent(url.searchParams.get('state') ?? '')}&scope=email%20profile&authuser=0&prompt=consent`,
+      headers: { cookie: stateCookies.join('; ') },
+    });
+    const set = [back.headers['set-cookie']].flat().filter((h): h is string => typeof h === 'string');
+    const session = set.find((h) => h.startsWith('or.session_token='))?.split(';')[0] ?? '';
+    return { start, url, back, location: String(back.headers['location']), cookie: session };
+  }
+
+  it('is offered only when the app has a Google client', async () => {
+    const plain = await newApp();
+    expect((await session(plain)) as object).toMatchObject({ google: false });
+    expect((await post(plain, '/google', { language: 'en' })).statusCode).toBe(404);
+    const app = await googleApp();
+    expect((await session(app)) as object).toMatchObject({ google: true });
+  });
+
+  it('sends the browser to Google with this app as the way back', async () => {
+    const app = await googleApp();
+    const start = await post(app, '/google', { language: 'en', invitation });
+    const url = new URL(start.json<{ url: string }>().url);
+    expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
+    expect(url.searchParams.get('client_id')).toBe(CLIENT_ID);
+    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost/api/auth/callback/google');
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(url.searchParams.get('state')).toBeTruthy();
+  });
+
+  it('FR-AUTH-006: makes a new account only with a valid link, which joins the group', async () => {
+    const app = await googleApp();
+    const email = newEmail();
+    googleUser(email);
+    const without = await viaGoogle(app, {});
+    expect(without.location).toBe('/?error=signup_disabled');
+    expect(without.cookie).toBe('');
+    expect((await database.pool.query('SELECT 1 FROM users WHERE email_lookup = $1', [emailLookup(email, DEV_SECRETS.EMAIL_HASH_KEY)])).rowCount).toBe(0);
+    expect((await post(app, '/google', { language: 'de', invitation: 'A'.repeat(43) })).statusCode).toBe(403);
+
+    const joined = await viaGoogle(app, { invitation });
+    expect(joined.location).toBe('/group?joined=1');
+    const me = await session(app, joined.cookie);
+    expect(me.user).toMatchObject({ displayName: 'Gina Google', language: 'de' });
+    const id = me.user?.id ?? '';
+    const member = await database.pool.query('SELECT 1 FROM memberships WHERE group_id = $1 AND user_id = $2', [invitingGroup, id]);
+    expect(member.rowCount).toBe(1);
+
+    // NFR-SEC-017: the address only encrypted and as a keyed hash; FR-AUTH-004: no Google tokens.
+    const row = (await database.pool.query<{ email_lookup: string; email_encrypted: string; image: string | null }>('SELECT * FROM users WHERE id = $1', [id])).rows[0];
+    expect(row?.email_lookup).toBe(emailLookup(email, DEV_SECRETS.EMAIL_HASH_KEY));
+    expect(await decryptEmail(row?.email_encrypted ?? '', DEV_SECRETS.EMAIL_KEY)).toBe(email.toLowerCase());
+    expect(row?.image).toBeNull();
+    const account = (await database.pool.query('SELECT access_token, refresh_token, id_token FROM auth_accounts WHERE user_id = $1', [id])).rows[0];
+    expect(account).toEqual({ access_token: null, refresh_token: null, id_token: null });
+  });
+
+  it('lets someone with an account sign in without a link, also one made with a password', async () => {
+    const app = await googleApp();
+    const { email, user } = await signUp(app);
+    googleUser(email);
+    const back = await viaGoogle(app, {});
+    expect(back.location).toBe('/group');
+    expect((await session(app, back.cookie)).user?.id).toBe(user.id);
+    // Again, now by the linked Google account.
+    const again = await viaGoogle(app, {});
+    expect((await session(app, again.cookie)).user).toMatchObject({ id: user.id, displayName: 'Anna' });
+  });
+
+  it('creates no account when the link is revoked before Google answers', async () => {
+    const app = await googleApp();
+    const email = newEmail();
+    googleUser(email);
+    const link = await createInvitation(database.pool, { groupId: invitingGroup });
+    const back = await viaGoogle(app, { invitation: link.token }, () => database.pool.query('UPDATE invitations SET revoked_at = now() WHERE id = $1', [link.id]));
+    expect(back.location).toMatch(/^\/\?error=invitation_invalid(&|$)/);
+    expect((await database.pool.query('SELECT 1 FROM users WHERE email_lookup = $1', [emailLookup(email, DEV_SECRETS.EMAIL_HASH_KEY)])).rowCount).toBe(0);
+  });
+
+  it('refuses an address Google has not verified, and a forged return', async () => {
+    const app = await googleApp();
+    googleUser(newEmail(), { email_verified: false });
+    const unverified = await viaGoogle(app, { invitation });
+    expect(unverified.location).toMatch(/^\/\?error=/);
+    expect(unverified.cookie).toBe('');
+
+    const forged = await app.inject({ method: 'GET', url: '/api/auth/callback/google?code=abc&state=made-up' });
+    expect(String(forged.headers['location'])).toMatch(/^\/\?error=/);
+  });
+
+  it('keeps names Google gives to what the app allows', async () => {
+    const app = await googleApp();
+    const email = newEmail();
+    googleUser(email, { name: `  ${'Ö'.repeat(50)}\u{202E}` });
+    const back = await viaGoogle(app, { invitation });
+    expect((await session(app, back.cookie)).user?.displayName).toBe('Ö'.repeat(40));
   });
 });

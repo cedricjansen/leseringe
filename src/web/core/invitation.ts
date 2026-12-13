@@ -14,6 +14,31 @@ function store(): Storage | null {
   }
 }
 
+/** Why the last sign-in with Google failed (?error=… on return), read once. */
+let returnedError: string | null = null;
+
+/**
+ * FR-AUTH-004: the app's address after Google. A new account made with the link is in its group
+ * (?joined=1), so the link is used up; a failure brings ?error=<code>. Both leave the address bar.
+ */
+export function captureReturn(location: Location = window.location, history: History = window.history): void {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('joined') && !params.has('error')) return;
+  if (params.get('joined') === '1') clearInvitation();
+  const error = params.get('error');
+  returnedError = error && /^[a-z_]{1,64}$/.test(error) ? error : null;
+  history.replaceState(null, '', location.pathname);
+}
+
+/** The error Google's return brought, until it has been shown. */
+export function peekReturnedError(): string | null {
+  return returnedError;
+}
+
+export function clearReturnedError(): void {
+  returnedError = null;
+}
+
 /** Keeps the token of an opened invitation link, and shows the Group tab's address instead. */
 export function captureInvitation(location: Location = window.location, history: History = window.history): void {
   if (location.pathname.replace(/\/+$/, '') !== '/join') return;

@@ -94,3 +94,10 @@ export async function accountLanguage(db: Queryable, emailLookup: string): Promi
   const result = await db.query<{ language: string | null }>('SELECT language FROM users WHERE email_lookup = $1', [emailLookup]);
   return result.rows[0] ? result.rows[0].language : undefined;
 }
+
+/** The encrypted address of a user (NFR-SEC-017), to be decrypted with EMAIL_KEY. */
+export async function encryptedEmailOf(db: Queryable, id: string): Promise<string | undefined> {
+  if (!isUuid(id)) return undefined;
+  const result = await db.query<{ email_encrypted: string | null }>('SELECT email_encrypted FROM users WHERE id = $1', [id]);
+  return result.rows[0]?.email_encrypted ?? undefined;
+}

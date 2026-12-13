@@ -12,6 +12,8 @@ export interface User {
 
 export interface Session {
   readonly user: User | null;
+  /** FR-AUTH-004: whether this app offers sign-in with Google. */
+  readonly google?: boolean;
 }
 
 export interface ApiResult<T> {

@@ -129,7 +129,7 @@ export function App({
   };
 
   const onSignedIn = (user: User) => {
-    setSession({ user });
+    setSession((current) => ({ ...current, user }));
     // A new account takes the language it was made in; an existing one brings its own.
     if (user.language && user.language !== language) adoptLanguage(user);
     else if (!user.language) void saveLanguage(language).catch(() => undefined);
@@ -153,7 +153,7 @@ export function App({
       </div>
     );
   } else if (!signedIn && SignIn) {
-    content = <SignIn invitation={pendingInvitation()} onSignedIn={onSignedIn} />;
+    content = <SignIn invitation={pendingInvitation()} google={session.google === true} onSignedIn={onSignedIn} />;
   } else {
     content = (
       <div className="enter" key={tab}>

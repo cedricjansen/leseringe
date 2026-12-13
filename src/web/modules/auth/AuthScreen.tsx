@@ -1,16 +1,36 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type ApiResult, type User } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
-import { clearInvitation, type InvitationPreview } from '../../core/invitation.ts';
+import { clearInvitation, clearReturnedError, peekReturnedError, type InvitationPreview } from '../../core/invitation.ts';
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
 import { Logo } from '../../core/Logo.tsx';
 import { CodeInput } from './CodeInput.tsx';
+import { GoogleLogo } from './GoogleLogo.tsx';
+import { addPasskey, passkeysSupported, signInWithPasskey } from './passkey.ts';
 import { directionBetween, transition } from '../../core/transition.ts';
 import type { SignInProps } from '../../core/module.ts';
 
-type Step = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
+type Step = 'signIn' | 'signUp' | 'details' | 'code' | 'passkey' | 'forgot' | 'reset';
 /** How deep each step is: deeper steps slide in from the right, going back slides out. */
-const DEPTH: Readonly<Record<Step, number>> = { signIn: 0, signUp: 1, forgot: 1, code: 2, reset: 2 };
+const DEPTH: Readonly<Record<Step, number>> = { signIn: 0, signUp: 1, forgot: 1, details: 2, reset: 2, code: 3, passkey: 4 };
+
+/** How a new account signs in: a password, or a passkey made right after (FR-AUTH-008). */
+type Method = 'password' | 'passkey';
+
+/** The message for a failed return from Google; none when the person cancelled there. */
+export function googleErrorKey(error: string | null): string | null {
+  switch (error) {
+    case null:
+    case 'access_denied':
+      return null;
+    case 'signup_disabled':
+      return 'auth.error.googleNoAccount';
+    case 'invitation_invalid':
+      return 'auth.error.invitation';
+    default:
+      return 'auth.error.google';
+  }
+}
 
 /** The answer to a request for a code. */
 interface Sent {
@@ -45,7 +65,7 @@ function errorKey(result: ApiResult<unknown>): string {
  * mockup. The name and password typed for sign-up stay in the page until the code is confirmed;
  * only then does the server create the account.
  */
-export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
+export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
   const { t, language } = useI18n();
   // With an invitation link, the page starts with creating the account.
   const [step, setStep] = useState<Step>(invitation ? 'signUp' : 'signIn');
@@ -72,7 +92,13 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [method, setMethod] = useState<Method>('password');
+  // FR-AUTH-004: a failed sign-in with Google comes back with a reason, shown once.
+  const [error, setError] = useState<string | null>(() => googleErrorKey(peekReturnedError()));
+  useEffect(() => clearReturnedError(), []);
+  // The account made just now, while its passkey is being set up.
+  const [newUser, setNewUser] = useState<User | null>(null);
+  const passkeys = passkeysSupported();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // NFR-SEC-007: when the next code may be asked for, as the server says.
@@ -95,7 +121,7 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
       setError(null);
       setNotice(null);
       setCode('');
-      if (next === 'signIn' || next === 'signUp' || next === 'forgot') {
+      if (next === 'signIn' || next === 'signUp' || next === 'forgot' || next === 'details') {
         setPassword('');
         setWaitUntil(0);
       }
@@ -141,7 +167,10 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
         void send('POST', 'auth/sign-in', { email, password }, signedIn);
         break;
       case 'signUp':
-        if (tooShort()) return;
+      case 'passkey':
+        break;
+      case 'details':
+        if (method === 'password' && tooShort()) return;
         void send<Sent>('POST', 'auth/sign-up/code', { email, language, invitation }, (data) => {
           go('code');
           startWait(data.retryAfter);
@@ -164,11 +193,61 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
   }
 
   const createAccount = (value: string) =>
-    void send('POST', 'auth/sign-up', { email, code: value, displayName, password, language, invitation }, (data: { user: User }) => {
-      // The server used the link: the new account is in the group.
-      clearInvitation();
-      signedIn(data);
-    });
+    void send(
+      'POST',
+      'auth/sign-up',
+      { email, code: value, displayName, ...(method === 'password' ? { password } : {}), language, invitation },
+      (data: { user: User }) => {
+        // The server used the link: the new account is in the group.
+        clearInvitation();
+        if (method === 'password') signedIn(data);
+        else void savePasskey(data.user);
+      },
+    );
+
+  /** FR-AUTH-008: the new account's passkey; if it is not saved, the person can try again. */
+  async function savePasskey(user: User) {
+    setBusy(true);
+    setError(null);
+    const result = await addPasskey().catch(() => ({ ok: false as const, cancelled: false }));
+    setBusy(false);
+    if (result.ok) onSignedIn(user);
+    else {
+      setNewUser(user);
+      if (step !== 'passkey') go('passkey');
+    }
+  }
+
+  /** FR-AUTH-008: sign-in with Face ID; nothing to type. */
+  async function signInPasskey() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await signInWithPasskey().catch(() => ({ ok: false as const, cancelled: false }));
+    setBusy(false);
+    if (result.ok) onSignedIn(result.value);
+    else if (!result.cancelled) setError('auth.error.passkey');
+  }
+
+  /** FR-AUTH-004: on to Google; with a valid link a new account may be made (FR-AUTH-006). */
+  async function goToGoogle() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await api<{ url: string }>('POST', 'auth/google', { language, ...(signUp && invitation ? { invitation } : {}) }).catch(() => null);
+    if (result?.ok && result.data.url.startsWith('https://accounts.google.com/')) {
+      window.location.assign(result.data.url);
+      return;
+    }
+    setBusy(false);
+    setError(result ? errorKey(result) : 'auth.error.generic');
+  }
+
+  const startSignUp = (next: Method) => {
+    setMethod(next);
+    go('details');
+  };
 
   const resend = () =>
     void send<Sent>('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', step === 'code' ? { email, language, invitation } : { email, language }, (data) => {
@@ -225,6 +304,24 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
       {label}
     </button>
   );
+  // The other ways in, as in the mockup: Google (when offered) and a passkey (when supported).
+  const others = (passkeyAction: () => void) =>
+    google || passkeys ? (
+      <>
+        <p className="or">{t('auth.or')}</p>
+        {google && (
+          <button type="button" className="alt" onClick={() => void goToGoogle()} disabled={busy}>
+            <GoogleLogo />
+            {t('auth.google')}
+          </button>
+        )}
+        {passkeys && (
+          <button type="button" className="alt" onClick={passkeyAction} disabled={busy}>
+            {t('auth.passkey')}
+          </button>
+        )}
+      </>
+    ) : null;
 
   let heading: string;
   let intro: string | null = null;
@@ -238,6 +335,7 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
           {field({ id: 'password', label: t('auth.password'), value: password, set: setPassword, type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           {button(t('auth.signIn'))}
           {link(t('auth.forgot'), () => go('forgot'))}
+          {others(() => void signInPasskey())}
           {signUp ? link(t('auth.signUpLink'), () => go('signUp')) : <p className="sub hint">{t(preview === 'invalid' ? 'auth.invitationExpired' : 'auth.noAccount')}</p>}
         </>
       );
@@ -249,11 +347,37 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
       }
       body = (
         <>
+          <button type="button" className="primary" onClick={() => startSignUp('password')}>
+            {t('auth.withEmail')}
+          </button>
+          {others(() => startSignUp('passkey'))}
+          {link(t('auth.haveAccount'), () => go('signIn'))}
+        </>
+      );
+      break;
+    case 'details':
+      heading = t('auth.createAccount');
+      if (method === 'passkey') intro = t('auth.passkeyIntro');
+      body = (
+        <>
           {field({ id: 'name', label: t('auth.displayName'), value: displayName, set: setDisplayName, autoComplete: 'nickname', maxLength: 40 })}
           {emailField}
-          {newPasswordField}
+          {method === 'password' && newPasswordField}
           {button(t('auth.continue'))}
-          {link(t('auth.haveAccount'), () => go('signIn'))}
+          {link(`‹ ${t('auth.back')}`, () => go('signUp'))}
+        </>
+      );
+      break;
+    case 'passkey':
+      heading = t('auth.passkeyTitle');
+      intro = t('auth.passkeyFailed');
+      body = (
+        <>
+          <button type="button" className="primary" disabled={busy || !newUser} onClick={() => newUser && void savePasskey(newUser)}>
+            {t('auth.tryAgain')}
+          </button>
+          {link(t('auth.continueWithout'), () => newUser && onSignedIn(newUser))}
+          <p className="sub hint">{t('auth.passkeyLater')}</p>
         </>
       );
       break;
@@ -265,7 +389,7 @@ export function AuthScreen({ invitation, onSignedIn }: SignInProps) {
           {codeField(createAccount)}
           {button(t('auth.createAccount'))}
           {resendLink()}
-          {link(`‹ ${t('auth.back')}`, () => go('signUp'))}
+          {link(`‹ ${t('auth.back')}`, () => go('details'))}
         </>
       );
       break;

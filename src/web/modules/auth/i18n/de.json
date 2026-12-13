@@ -32,5 +32,18 @@
   "joinGroup": "Tritt „{group}“ bei und lies dich um die Welt.",
   "joinFirst": "Erstelle das erste Konto von Leseringe. Es wird der App-Admin.",
   "invitationExpired": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link.",
-  "error.invitation": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link."
+  "error.invitation": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link.",
+  "withEmail": "Mit E-Mail registrieren",
+  "or": "oder",
+  "google": "Weiter mit Google",
+  "passkey": "Face ID verwenden (Passkey)",
+  "passkeyIntro": "Dein iPhone speichert einen Passkey für Leseringe. Du meldest dich mit Face ID an, ohne Passwort.",
+  "passkeyTitle": "Face ID einrichten",
+  "passkeyFailed": "Dein Konto ist bereit, aber der Passkey wurde nicht gespeichert.",
+  "passkeyLater": "Ohne Passkey meldest du dich über „Passwort vergessen?“ mit einem Code aus deiner E-Mail an.",
+  "tryAgain": "Erneut versuchen",
+  "continueWithout": "Ohne Passkey weiter",
+  "error.passkey": "Dieser Passkey hat nicht funktioniert. Melde dich anders an oder nutze „Passwort vergessen?“.",
+  "error.googleNoAccount": "Zu dieser Google-Adresse gibt es noch kein Konto. Um eines zu erstellen, brauchst du einen Einladungslink einer Gruppe.",
+  "error.google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es erneut."
 }
