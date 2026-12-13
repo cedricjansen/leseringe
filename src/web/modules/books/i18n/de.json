@@ -1,6 +1,5 @@
 {
   "search": "Titel oder Autor suchen",
-  "searching": "Suche …",
   "noResults": "Nichts gefunden. Trag das Buch selbst ein.",
   "searchFailed": "Die Buchsuche ist gerade nicht erreichbar. Trag das Buch selbst ein.",
   "own": "Nicht gefunden? Eigenes Buch anlegen",
@@ -40,7 +39,6 @@
   "confirmUnfinish": "„{title}“ als nicht gelesen markieren? Bewertung und Rezension werden entfernt.",
   "delete": "Buch löschen",
   "confirmDelete": "„{title}“ löschen? Das lässt sich nicht rückgängig machen.",
-  "loading": "Lädt …",
   "profileError": "Das Profil konnte nicht geladen werden. Bitte versuche es erneut.",
   "idle": "Wähle dein nächstes Buch",
   "boardEmpty": "Noch nichts. Beginne ein Buch im Tab „Neu“.",

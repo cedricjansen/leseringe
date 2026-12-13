@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
-import { Spinner } from '../../core/Spinner.tsx';
+import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
@@ -236,10 +236,10 @@ export function AddScreen() {
         onChange={(e) => type(e.target.value)}
         autoComplete="off"
       />
-      {searching && (
-        <div className="searching">
-          <Spinner label={t('books.searching')} />
-        </div>
+      {searching && !answer?.results.length && (
+        <Skeleton className="results">
+          <BoneList count={3} lead="cover" />
+        </Skeleton>
       )}
       {answer && answer.results.length > 0 && (
         <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>

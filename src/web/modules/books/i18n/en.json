@@ -1,6 +1,5 @@
 {
   "search": "Search title or author",
-  "searching": "Searching …",
   "noResults": "Nothing found. Add the book yourself.",
   "searchFailed": "The book search is not available right now. Add the book yourself.",
   "own": "Book not found? Add your own",
@@ -40,7 +39,6 @@
   "confirmUnfinish": "Mark “{title}” as not finished? Its rating and review will be removed.",
   "delete": "Delete book",
   "confirmDelete": "Delete “{title}”? This cannot be undone.",
-  "loading": "Loading …",
   "profileError": "The profile could not be loaded. Please try again.",
   "idle": "Pick your next book",
   "boardEmpty": "Nothing yet. Start a book on the Add tab.",

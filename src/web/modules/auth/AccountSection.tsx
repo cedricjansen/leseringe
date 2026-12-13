@@ -1,3 +1,4 @@
+import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useConfirm } from '../../core/confirm.tsx';
@@ -100,6 +101,18 @@ export function AccountSection() {
             }}
           />
         </label>
+        {!account && (
+          <Skeleton>
+            <div className="row">
+              <Bone shape="short" />
+              <span className="grow" />
+              <Bone shape="title" />
+            </div>
+            <div className="row">
+              <Bone shape="short" />
+            </div>
+          </Skeleton>
+        )}
         {account?.email && (
           <div className="row">
             <span className="row-label">{t('auth.email')}</span>

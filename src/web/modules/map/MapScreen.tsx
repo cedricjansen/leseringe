@@ -1,3 +1,4 @@
+import { MapSkeleton } from './MapSkeleton.tsx';
 import { AttributionControl, Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -64,6 +65,8 @@ export default function MapScreen() {
   const groups = useGroupSwitcher();
   const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
   const [pins, setPins] = useState<readonly MapPin[] | null>(null);
+  // NFR-UX-003: a skeleton until the map has drawn itself the first time.
+  const [drawn, setDrawn] = useState(false);
   const [tint, setTint] = useState<Record<string, Ring> | null>(null);
   const [shown, setShown] = useState<readonly MapPin[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -203,6 +206,7 @@ export default function MapScreen() {
     // The credit starts folded into its ⓘ button; a tap opens it.
     instance.once('load', () => {
       ready.current = true;
+      setDrawn(true);
       box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     });
     instance.on('click', () => setShown(null));
@@ -410,6 +414,7 @@ export default function MapScreen() {
   return (
     <div className="map-screen">
       <div ref={box} className="map-canvas" role="region" aria-label={t('map.label')} />
+      {!drawn && <MapSkeleton />}
       <div className="map-over">
         <h1>{t('tab.map')}</h1>
         {groups && <groups.Switcher value={group} onChange={changeGroup} allowAll />}
