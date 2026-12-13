@@ -45,7 +45,7 @@ export function createAuth(options: AuthOptions) {
   const recipient = new AsyncLocalStorage<CodeRecipient>();
 
   const auth = betterAuth({
-    appName: 'Olympic Reading',
+    appName: 'Leseringe',
     baseURL: options.baseUrl,
     secret: options.secrets.authSecret,
     database: authDatabase(options.db),

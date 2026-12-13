@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { checkLayout, checkTexts, loadTemplates, MailTemplateError, render } from './templates.ts';
 
 const real = loadTemplates(join(import.meta.dirname, '..', '..', '..', '..', 'config', 'mail'));
-const values = { code: '123456', minutes: 10, appName: 'Olympic Reading', appUrl: 'https://leseringe.de' };
+const values = { code: '123456', minutes: 10, appName: 'Leseringe', appUrl: 'https://leseringe.de' };
 
 const texts = (overrides: Record<string, unknown> = {}) => ({
   'sign-up-code': { subject: 'Code {{code}}', heading: 'Hi', body: 'Your code:\n\n{{code}}' },
@@ -22,7 +22,7 @@ describe('mail templates can be configured in config/mail', () => {
   it('renders the code in subject, text and a code box, in the reader\'s language', () => {
     const mail = render(real, 'sign-up-code', 'de', values);
     expect(mail.language).toBe('de');
-    expect(mail.subject).toBe('123456 ist dein Code für Olympic Reading');
+    expect(mail.subject).toBe('123456 ist dein Code für Leseringe');
     expect(mail.text).toContain('\n123456\n');
     expect(mail.text).toContain('10 Minuten');
     expect(mail.html).toMatch(/<p class="code"[^>]*>123456<\/p>/);

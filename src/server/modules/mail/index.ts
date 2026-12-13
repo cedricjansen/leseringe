@@ -21,7 +21,7 @@ const settings = z.strictObject({
   /** Sender as shown to readers. Its domain must be a mail domain of the server (uberspace mail domain add). */
   from: z.string().min(3).max(200).default('Leseringe <noreply@leseringe.de>'),
   /** Name and address of the app, usable in the texts as {{appName}} and {{appUrl}}. */
-  appName: z.string().min(1).max(60).default('Olympic Reading'),
+  appName: z.string().min(1).max(60).default('Leseringe'),
   appUrl: z.url({ protocol: /^https?$/ }).default('https://leseringe.de'),
   /** Folder with the texts (<lang>.yaml) and the HTML frame (layout.html). */
   templates: z.string().min(1).default('config/mail'),

@@ -10,7 +10,7 @@ modules:
   mail:
     enabled: true
     from: Leseringe <noreply@leseringe.de>
-    appName: Olympic Reading
+    appName: Leseringe
     appUrl: https://leseringe.de
     # Texts and layout of every email: config/mail/
     templates: config/mail

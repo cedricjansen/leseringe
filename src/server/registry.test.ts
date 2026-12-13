@@ -40,7 +40,7 @@ describe('NFR-CFG-003: the registry in code lists every module', () => {
       baseUrl: 'https://leseringe.de',
       limits: { codeRequests: 5, attempts: 10 },
     });
-    expect(production.modules['mail']?.settings).toMatchObject({ transport: 'sendmail', from: 'Leseringe <noreply@leseringe.de>' });
+    expect(production.modules['mail']?.settings).toMatchObject({ transport: 'sendmail', from: 'Leseringe <noreply@leseringe.de>', appName: 'Leseringe' });
     const staging = loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', 'app.staging.yaml'));
     expect(staging.modules['auth']?.settings).toMatchObject({ secureCookies: true, baseUrl: 'https://staging.leseringe.de', limits: { codeRequests: 5, attempts: 10 } });
     expect(staging.modules['mail']?.settings).toMatchObject({ transport: 'sendmail' });
