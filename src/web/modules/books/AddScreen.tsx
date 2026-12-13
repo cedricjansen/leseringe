@@ -3,6 +3,8 @@ import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
 import { BookCover } from './BookCover.tsx';
+import { countryOptions } from './countries.ts';
+import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 
 /** A search result (FR-BOOK-002). */
 interface Found {
@@ -31,19 +33,6 @@ const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
 const SEARCH_DELAY_MS = 400;
 
-/** Countries of a ring, by name in the reader's language (FR-MAP-005). */
-export function countryOptions(codes: readonly string[], language: string): { code: string; name: string }[] {
-  let names: Intl.DisplayNames | null = null;
-  try {
-    names = new Intl.DisplayNames([language], { type: 'region' });
-  } catch {
-    names = null;
-  }
-  return codes
-    .map((code) => ({ code, name: names?.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, language));
-}
-
 type Search = { state: 'idle' } | { state: 'busy' } | { state: 'done'; results: readonly Found[]; failed: boolean };
 
 /**
@@ -57,7 +46,7 @@ export function AddScreen() {
   const [search, setSearch] = useState<Search>({ state: 'idle' });
   const [draft, setDraft] = useState<{ title: string; author: string; coverUrl: string | null; own: boolean }>({ title: '', author: '', coverUrl: null, own: true });
   const [ring, setRing] = useState<string | null>(null);
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState<CountryChoice | null>(null);
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   const [listed, setListed] = useState(0);
@@ -114,14 +103,14 @@ export function AddScreen() {
     transition('forward', () => {
       setDraft(next);
       setRing(null);
-      setCountry('');
+      setCountry(null);
       setError(null);
       setNotice(null);
       setStep('details');
     });
   const back = () => transition('back', () => setStep('search'));
 
-  const countries = useMemo(() => (ring && regions ? countryOptions(regions.countries[ring] ?? [], language) : []), [ring, regions, language]);
+  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
 
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -135,7 +124,7 @@ export function AddScreen() {
       ring,
       ...(author ? { author } : {}),
       ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
-      ...(country ? { country } : {}),
+      ...(country ? { country: country.code } : {}),
     }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
@@ -199,7 +188,8 @@ export function AddScreen() {
               className={`pick-${r}${ring === r ? ' on' : ''}`}
               onClick={() => {
                 setRing(r);
-                setCountry('');
+                // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
+                setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
               }}
             >
               <i aria-hidden="true" />
@@ -208,20 +198,19 @@ export function AddScreen() {
           ))}
         </div>
 
-        {ring && (
-          <>
-            <p className="section-title">{t('books.where')}</p>
-            <select className="field" aria-label={t('books.where')} value={country} onChange={(e) => setCountry(e.target.value)}>
-              <option value="">{t('books.noCountry')}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <p className="section-footer">{t('books.whereHelp')}</p>
-          </>
-        )}
+        <p className="section-title">{t('books.where')}</p>
+        <CountryPicker
+          options={countries}
+          rings={regions?.rings ?? []}
+          ring={ring}
+          value={country}
+          onChange={(choice) => {
+            setCountry(choice);
+            // Chosen from a ring's list, the country also chooses that ring.
+            if (choice) setRing(choice.ring);
+          }}
+        />
+        <p className="section-footer">{t('books.whereHelp')}</p>
 
         <button type="submit" className="primary" disabled={busy || !ring || !draft.title.trim()}>
           {t('books.start')}

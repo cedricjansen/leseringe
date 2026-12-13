@@ -20,5 +20,7 @@
   "start": "Lesen beginnen",
   "started": "„{title}“ steht jetzt auf deiner Liste. Viel Spaß beim Lesen!",
   "readingNow": "Lese ich gerade",
-  "error": "Das hat nicht geklappt. Bitte versuche es erneut."
+  "error": "Das hat nicht geklappt. Bitte versuche es erneut.",
+  "countryFilter": "Land eingeben oder wählen",
+  "noCountryFound": "Kein passendes Land."
 }

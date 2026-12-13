@@ -8,7 +8,12 @@ test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and 
   await page.getByLabel('Title', { exact: true }).fill('Kafka am Strand');
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
   await page.getByRole('radio', { name: 'Asia' }).click();
-  await page.getByLabel('Pin on the map (optional)').selectOption({ label: 'Japan' });
+  // Only Asia's countries are offered, and typing filters them.
+  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  await where.fill('ja');
+  await expect(page.getByRole('option', { name: /Germany/ })).toHaveCount(0);
+  await page.getByRole('option', { name: /Japan/ }).click();
+  await expect(where).toHaveValue('Japan');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Kafka am Strand” is on your list now.', { exact: false })).toBeVisible();
   await expect(page.getByText('Reading now')).toBeVisible();
@@ -46,4 +51,25 @@ test('FR-BOOK-002: when the search is down, the own entry still works', async ({
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   // What was typed becomes the title.
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Anything');
+});
+
+test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Die Blechtrommel');
+  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  await where.click();
+  for (const ring of ['Europe', 'Asia', 'Africa', 'Oceania', 'Americas']) await expect(page.getByRole('group', { name: ring })).toBeVisible();
+  await where.fill('germ');
+  await expect(page.getByRole('option')).toHaveText(['No country', /Germany/]);
+  await where.press('ArrowDown');
+  await where.press('Enter');
+  await expect(where).toHaveValue('Germany');
+  await expect(page.getByRole('radio', { name: 'Europe' })).toBeChecked();
+  // Another ring: the country does not belong to it, so it is cleared.
+  await page.getByRole('radio', { name: 'Asia' }).click();
+  await expect(where).toHaveValue('');
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
 });

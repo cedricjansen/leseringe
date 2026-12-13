@@ -20,5 +20,7 @@
   "start": "Start reading",
   "started": "“{title}” is on your list now. Enjoy reading!",
   "readingNow": "Reading now",
-  "error": "That did not work. Please try again."
+  "error": "That did not work. Please try again.",
+  "countryFilter": "Type or choose a country",
+  "noCountryFound": "No country matches."
 }

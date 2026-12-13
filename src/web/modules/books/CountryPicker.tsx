@@ -1,0 +1,164 @@
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useI18n } from '../../core/i18n.ts';
+import { filterCountries, type CountryOption } from './countries.ts';
+
+export interface CountryChoice {
+  readonly ring: string;
+  readonly code: string;
+}
+
+/**
+ * FR-MAP-005: the country of a book. A list grouped by the five rings that also filters as one
+ * types; with a ring chosen, only that ring's countries are offered. Follows the ARIA combobox pattern.
+ */
+export function CountryPicker({
+  options,
+  rings,
+  ring,
+  value,
+  onChange,
+}: {
+  readonly options: readonly CountryOption[];
+  readonly rings: readonly string[];
+  readonly ring: string | null;
+  readonly value: CountryChoice | null;
+  readonly onChange: (choice: CountryChoice | null) => void;
+}) {
+  const { t } = useI18n();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  const offered = useMemo(() => filterCountries(ring ? options.filter((o) => o.ring === ring) : options, query), [options, ring, query]);
+  // The first entry is always "No country".
+  const entries: (CountryOption | null)[] = useMemo(() => [null, ...offered], [offered]);
+  const selected = value ? options.find((o) => o.ring === value.ring && o.code === value.code) : undefined;
+  const optionId = (index: number) => `${id}-o${String(index)}`;
+
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
+  const choose = (entry: CountryOption | null) => {
+    onChange(entry ? { ring: entry.ring, code: entry.code } : null);
+    close();
+    input.current?.blur();
+  };
+  const show = () => {
+    setOpen(true);
+    setActive(0);
+  };
+
+  // The open list, and the entry chosen with the keys, are moved into view (above the tab bar).
+  useEffect(() => {
+    if (open) list.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [open]);
+  useEffect(() => {
+    if (open) document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+  });
+
+  const keys = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) return show();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive((current) => Math.min(entries.length - 1, Math.max(0, current + step)));
+    } else if (event.key === 'Enter' && open) {
+      event.preventDefault();
+      const entry = entries[active];
+      if (entry !== undefined) choose(entry);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      close();
+    }
+  };
+
+  const row = (entry: CountryOption | null, index: number) => (
+    <li
+      key={entry ? `${entry.ring}-${entry.code}` : 'none'}
+      id={optionId(index)}
+      role="option"
+      aria-selected={entry ? selected === entry : !selected}
+      className={`country${index === active ? ' active' : ''}`}
+      // Chosen before the field loses focus, so the list does not close first.
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={() => choose(entry)}
+    >
+      {entry ? (
+        <>
+          <span className="flag" aria-hidden="true">
+            {entry.flag}
+          </span>
+          {entry.name}
+        </>
+      ) : (
+        t('books.noCountry')
+      )}
+    </li>
+  );
+
+  // Without a ring, the countries are grouped under the five rings.
+  const groups = ring ? [ring] : rings;
+  let index = 1;
+
+  return (
+    <div className="country-picker">
+      <span className="flag shown" aria-hidden="true">
+        {!open && selected ? selected.flag : ''}
+      </span>
+      <input
+        ref={input}
+        className="field"
+        role="combobox"
+        aria-label={t('books.where')}
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={open ? optionId(active) : undefined}
+        placeholder={selected ? selected.name : t('books.countryFilter')}
+        value={open ? query : (selected?.name ?? '')}
+        onFocus={show}
+        onClick={() => !open && show()}
+        onBlur={close}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+          setActive(event.target.value.trim() ? 1 : 0);
+        }}
+        onKeyDown={keys}
+        autoComplete="off"
+        enterKeyHint="done"
+      />
+      {open && (
+        <ul ref={list} className="countries" id={`${id}-list`} role="listbox" aria-label={t('books.where')}>
+          {row(null, 0)}
+          {groups.map((group) => {
+            const inGroup = offered.filter((o) => o.ring === group);
+            if (inGroup.length === 0) return null;
+            return (
+              <li key={group} role="presentation">
+                <ul role="group" aria-label={t(`books.ring.${group}`)}>
+                  {!ring && (
+                    <li role="presentation" className={`country-ring pick-${group}`}>
+                      <i aria-hidden="true" />
+                      {t(`books.ring.${group}`)}
+                    </li>
+                  )}
+                  {inGroup.map((entry) => row(entry, index++))}
+                </ul>
+              </li>
+            );
+          })}
+          {offered.length === 0 && (
+            <li role="presentation" className="country-none">
+              {t('books.noCountryFound')}
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1024,3 +1024,89 @@ html[data-nav='fade']::view-transition-new(root) {
 .add-details .primary {
   margin-top: 18px;
 }
+
+/* FR-MAP-005: the country field, a list that filters as one types, grouped by ring. */
+.country-picker {
+  position: relative;
+}
+
+.country-picker .flag.shown {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  pointer-events: none;
+}
+
+.country-picker .flag.shown:not(:empty) + .field {
+  padding-left: 44px;
+}
+
+.countries {
+  max-height: 280px;
+  scroll-margin-bottom: 100px;
+  overflow-y: auto;
+  margin: -4px 0 10px;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px #0002;
+}
+
+.countries ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.country,
+.country-ring,
+.country-none {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.country {
+  cursor: pointer;
+}
+
+.country.active {
+  background: var(--fill, #7676801f);
+}
+
+.country[aria-selected='true'] {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.country-ring {
+  padding-top: 14px;
+  color: var(--sub);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.country-ring i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+
+.country-ring.pick-europe i { color: var(--ring-europe); }
+.country-ring.pick-asia i { color: var(--ring-asia); }
+.country-ring.pick-africa i { color: var(--ring-africa); }
+.country-ring.pick-oceania i { color: var(--ring-oceania); }
+.country-ring.pick-americas i { color: var(--ring-americas); }
+
+.country-none {
+  color: var(--sub);
+}
+
+.flag {
+  width: 1.4em;
+  text-align: center;
+}
