@@ -90,8 +90,7 @@ main {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Words stay whole; a long one is cut at the edge, as on a real spine. */
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
 }
 
