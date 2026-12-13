@@ -22,6 +22,8 @@ export const PACKAGE_CONTENTS = [
   // FR-RBAC-003: the first admin's invitation, created on the server.
   'scripts/invite-admin.ts',
   'scripts/deploy/activate.ts',
+  // NFR-SEC-014: the nightly backup with its restore test.
+  'scripts/backup.ts',
 ];
 
 function run(command: string, cwd: string): void {

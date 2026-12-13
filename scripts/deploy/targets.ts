@@ -11,6 +11,10 @@ const target = z.strictObject({
   database: z.string().regex(/^[a-z][a-z0-9_]*$/),
   keepReleases: z.number().int().min(2).max(20),
   keepDumps: z.number().int().min(1).max(100),
+  /** NFR-SEC-014: nightly encrypted backups kept. */
+  keepBackups: z.number().int().min(2).max(60),
+  /** Local time (Europe/Berlin) of the nightly backup, HH:MM. */
+  backupAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
 });
 
 const schema = z.strictObject({
@@ -34,6 +38,8 @@ export interface Target extends z.infer<typeof target> {
   readonly base: string;
   /** Folder of the encrypted secrets, relative to the home directory. */
   readonly credentials: string;
+  /** NFR-SEC-014: the database each backup is restored into as a test; emptied afterwards. */
+  readonly restoreDatabase: string;
 }
 
 export function parseDeployConfig(text: string): DeployConfig {
@@ -57,6 +63,8 @@ export function targetFrom(config: DeployConfig, name: TargetName): Target {
     service: `olympic-reading-${name}`,
     base: `olympic-reading/${name}`,
     credentials: `.config/olympic-reading/${name}/credentials`,
+    // Uberspace database names start with the account name.
+    restoreDatabase: `${t.database}_restore`,
   };
 }
 

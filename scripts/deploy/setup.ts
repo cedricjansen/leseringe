@@ -23,6 +23,8 @@ try {
       `actual=$(node --version); if [ "$actual" != ${sh(`v${node}`)} ]; then echo "Warning: the server runs Node.js $actual, the project pins v${node}."; fi`,
       // Exact matches: "leseringe.de" must not match "staging.leseringe.de", nor "jansence" "jansence_staging".
       `if ! uberspace tool postgresql database list | awk '{print $1}' | grep -qxF ${sh(target.database)}; then uberspace tool postgresql database add ${sh(target.database)}; fi`,
+      // NFR-SEC-014: each nightly backup is restored here as a test, then emptied again.
+      `if ! uberspace tool postgresql database list | awk '{print $1}' | grep -qxF ${sh(target.restoreDatabase)}; then uberspace tool postgresql database add ${sh(target.restoreDatabase)}; fi`,
       `if ! uberspace web domain list | awk '{print $1}' | grep -qxF ${sh(target.domain)}; then uberspace web domain add ${sh(target.domain)} --wait; fi`,
       `uberspace web backend add ${sh(`${target.domain}/`)} port ${String(target.port)} --force --wait`,
     ].join('\n'),
