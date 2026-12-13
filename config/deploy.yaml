@@ -7,13 +7,13 @@ user: jansence
 knownHosts: deploy/known_hosts
 targets:
   production:
-    domain: jansence.uber.space
+    domain: leseringe.de
     port: 3100
     database: jansence
     keepReleases: 5
     keepDumps: 14
   staging:
-    domain: staging.example.invalid
+    domain: staging.leseringe.de
     port: 3101
     database: jansence_staging
     keepReleases: 3
