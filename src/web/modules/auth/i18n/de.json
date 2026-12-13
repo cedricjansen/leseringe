@@ -13,6 +13,7 @@
   "checkEmail": "Prüfe deine E-Mails",
   "codeText": "Gib den 6-stelligen Code ein, den wir an {email} geschickt haben.",
   "code": "Code",
+  "digit": "Ziffer {n} von {total}",
   "resend": "Neuen Code senden",
   "resent": "Ein neuer Code ist unterwegs.",
   "reset": "Passwort zurücksetzen",

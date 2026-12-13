@@ -15,12 +15,16 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 
-  await page.getByLabel('Code').fill('000000');
-  await page.getByRole('button', { name: 'Create account' }).click();
+  // Six boxes; typing moves on by itself, and a complete code is sent without a tap.
+  await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
   const code = await codeFor(email);
-  if (code !== '000000') await expect(page.getByRole('alert')).toContainText('not right');
-  await page.getByLabel('Code').fill(code);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  const wrong = code === '000000' ? '111111' : '000000';
+  await page.keyboard.type(wrong);
+  await expect(page.getByRole('alert')).toContainText('not right');
+  // The boxes are cleared after a wrong code. A whole code inserted at once, as the iPhone's
+  // keyboard suggestion from Mail does, fills all boxes and is sent.
+  await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
+  await page.keyboard.insertText(code);
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
 
   // FR-AUTH-010: still signed in when the app opens again.
@@ -49,8 +53,10 @@ test('FR-AUTH-007: reset a forgotten password with an emailed code', async ({ pa
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
-  await page.getByLabel('Code').fill(await codeFor(email));
-  await page.getByLabel('Password (at least 12 characters)').fill('my brand new passphrase');
+  await page.keyboard.type(await codeFor(email));
+  // A complete code moves on to the new password.
+  await expect(page.getByLabel('Password (at least 12 characters)')).toBeFocused();
+  await page.keyboard.type('my brand new passphrase');
   await page.getByRole('button', { name: 'Save and sign in' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
 });

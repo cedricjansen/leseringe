@@ -3,6 +3,7 @@ import { api, type ApiResult, type User } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
 import { Logo } from '../../core/Logo.tsx';
+import { CodeInput } from './CodeInput.tsx';
 import type { SignInProps } from '../../core/module.ts';
 
 type Step = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
@@ -57,7 +58,11 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
     try {
       const result = await api<T>(method, path, body);
       if (result.ok) then(result.data);
-      else setError(errorKey(result));
+      else {
+        setError(errorKey(result));
+        // A wrong code is cleared, so the next one can be typed or pasted straight away.
+        if (result.data.error === 'invalid_code') setCode('');
+      }
     } catch {
       setError('auth.error.generic');
     } finally {
@@ -84,7 +89,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
         void send('POST', 'auth/sign-up/code', { email, language }, () => go('code'));
         break;
       case 'code':
-        void send('POST', 'auth/sign-up', { email, code, displayName, password, language }, signedIn);
+        createAccount(code);
         break;
       case 'forgot':
         void send('POST', 'auth/reset/code', { email, language }, () => go('reset'));
@@ -95,6 +100,9 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
         break;
     }
   }
+
+  const createAccount = (value: string) =>
+    void send('POST', 'auth/sign-up', { email, code: value, displayName, password, language }, signedIn);
 
   const resend = () =>
     void send('POST', step === 'code' ? 'auth/sign-up/code' : 'auth/reset/code', { email, language }, () => setNotice('auth.resent'));
@@ -129,7 +137,9 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
     />
   );
   const emailField = field({ id: 'email', label: t('auth.email'), value: email, set: setEmail, type: 'email', autoComplete: 'username', inputMode: 'email', maxLength: 254 });
-  const codeField = field({ id: 'code', label: t('auth.code'), value: code, set: (v) => setCode(v.replace(/\D/g, '').slice(0, 6)), autoComplete: 'one-time-code', inputMode: 'numeric' });
+  const codeField = (onComplete: (value: string) => void) => (
+    <CodeInput value={code} onChange={setCode} onComplete={(value) => !busy && onComplete(value)} disabled={busy} />
+  );
   const newPasswordField = field({ id: 'password', label: t('auth.newPassword'), value: password, set: setPassword, type: 'password', autoComplete: 'new-password', maxLength: 128 });
   const button = (label: string) => (
     <button type="submit" className="primary" disabled={busy}>
@@ -175,7 +185,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
       intro = t('auth.codeText', { email });
       body = (
         <>
-          {codeField}
+          {codeField(createAccount)}
           {button(t('auth.createAccount'))}
           {link(t('auth.resend'), resend)}
           {link(`‹ ${t('auth.back')}`, () => go('signUp'))}
@@ -198,7 +208,7 @@ export function AuthScreen({ signUp, onSignedIn }: SignInProps) {
       intro = t('auth.codeText', { email });
       body = (
         <>
-          {codeField}
+          {codeField(() => document.getElementById('password')?.focus())}
           {newPasswordField}
           {button(t('auth.saveAndSignIn'))}
           {link(t('auth.resend'), resend)}
