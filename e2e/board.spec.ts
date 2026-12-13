@@ -1,0 +1,104 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { finishBook, signUp, startBook } from './helpers.ts';
+
+async function groupLink(page: Page, name: string): Promise<string> {
+  await page.goto('/group');
+  // With a group already, a new one is made in the "New group" sheet.
+  const newGroup = page.getByRole('button', { name: 'New group' });
+  await expect(newGroup.or(page.getByLabel('Group name'))).toBeVisible();
+  if (await newGroup.isVisible()) await newGroup.click();
+  await page.getByLabel('Group name').fill(name);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+  return (await page.getByLabel('New invitation link').textContent()) ?? '';
+}
+
+test('FR-BOARD-001, FR-BOARD-003: the group\'s activity as a timeline, newest first, by month', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Book Club');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', link);
+  const pachinko = await startBook(ben, { title: 'Pachinko', author: 'Min Jin Lee', ring: 'asia' });
+  await finishBook(ben, pachinko, { rating: 5, review: 'Wonderful' });
+  await startBook(ben, { title: 'Americanah', ring: 'africa' });
+
+  await page.goto('/activity');
+  const entries = page.getByRole('article');
+  await expect(entries).toHaveCount(3);
+  // Newest first; starting and finishing are separate entries, under the month.
+  await expect(entries.nth(0)).toContainText('Ben started');
+  await expect(entries.nth(0)).toContainText('Americanah');
+  await expect(entries.nth(0)).toContainText('Africa');
+  await expect(entries.nth(1)).toContainText('Ben finished');
+  await expect(entries.nth(1)).toContainText('“Wonderful”');
+  await expect(entries.nth(1).getByRole('img', { name: '5 stars' })).toBeVisible();
+  await expect(entries.nth(2)).toContainText('Ben started');
+  const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date());
+  await expect(page.getByRole('heading', { name: month })).toBeVisible();
+  // The marker: hollow for started, filled for finished.
+  await expect(entries.nth(1)).toHaveClass(/\bf\b/);
+  await expect(entries.nth(0)).not.toHaveClass(/\bf\b/);
+  await ben.context().close();
+});
+
+test('FR-GROUP-004: one group or all my groups; each entry once; the choice is remembered', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const first = await groupLink(page, 'First');
+  const second = await groupLink(page, 'Second');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', first);
+  // Ben joins the second group too, with his account.
+  await ben.goto(second);
+  await ben.getByRole('button', { name: /Join/ }).click();
+  await startBook(ben, { title: 'In both groups', ring: 'europe' });
+
+  await page.goto('/activity');
+  await page.getByRole('button', { name: /^Switch group/ }).click();
+  await page.getByRole('button', { name: /All my groups/ }).click();
+  await expect(page.getByRole('button', { name: 'Switch group, now All my groups' })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Switch group, now All my groups' })).toBeVisible();
+  await page.getByRole('button', { name: /^Switch group/ }).click();
+  await page.getByRole('button', { name: /^First/ }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.goto('/group');
+  await expect(page.getByRole('button', { name: 'Switch group, now First' })).toBeVisible();
+  await ben.context().close();
+});
+
+test('FR-STATUS-001: the status bar offers a book, shows the newest one being read, and opens "finish"', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/activity');
+  await page.getByRole('button', { name: 'Pick your next book' }).click();
+  await expect(page).toHaveURL(/\/add$/);
+
+  await startBook(page, { title: 'Older', ring: 'europe' });
+  await startBook(page, { title: 'Newest', ring: 'oceania' });
+  await page.reload();
+  const bar = page.getByRole('button', { name: /Reading now Newest/ });
+  await expect(bar).toBeVisible();
+  await bar.click();
+  const sheet = page.getByRole('dialog', { name: 'Mark as finished' });
+  await sheet.getByRole('button', { name: '3 stars' }).click();
+  await sheet.getByRole('button', { name: 'Mark as finished' }).click();
+  // On to the profile, with the ring filled; the bar moves on to the other book.
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole('img', { name: '1 of 5 rings filled' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Reading now Older/ })).toBeVisible();
+});
+
+test('FR-BOARD-003: older entries load on scroll', async ({ page }) => {
+  await signUp(page);
+  for (let i = 0; i < 25; i++) await startBook(page, { title: `Book ${String(i)}`, ring: 'asia' });
+  await page.goto('/activity');
+  const entries = page.getByRole('article');
+  await expect(entries).toHaveCount(20);
+  await entries.last().scrollIntoViewIfNeeded();
+  await page.locator('.tl-end').scrollIntoViewIfNeeded();
+  await expect(entries).toHaveCount(25);
+  await expect(page.getByRole('main').locator('b', { hasText: /^Book 0$/ })).toBeVisible();
+});

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
-import { listMemberships, sharesGroup } from '../groups/index.ts';
-import { booksOf, deleteBook, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
+import { boardEvents, booksOf, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, profileBooks, startBook, unfinishBook } from './db/books.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
 import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch, type Found } from './sources.ts';
@@ -267,6 +267,33 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const members = (await listMemberships(ctx.db, groupId)).filter((m) => m.state === 'active').map((m) => m.userId);
       const rings = await filledRings(ctx.db, members, currentSeason());
       return { season: currentSeason(), rings: Object.fromEntries(rings) };
+    },
+  );
+
+  // FR-BOARD-001, FR-BOARD-003, FR-GROUP-004: the board of one group, or of all the user's
+  // groups (each entry once). Only people sharing a group are shown (FR-GROUP-003).
+  const BOARD_PAGE = 20;
+  scope.get(
+    '/board',
+    {
+      config: { permission: 'signedIn', audit: false },
+      schema: {
+        querystring: z.strictObject({
+          group: z.union([id, z.literal('all')]).default('all'),
+          after: z.string().max(80).optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { group, after } = request.query as { group: string; after?: string };
+      const cursor = after === undefined ? undefined : parseCursor(after);
+      if (after !== undefined && !cursor) return reply.code(400).send({ error: 'invalid_input' });
+      if (group !== 'all') {
+        const membership = await findMembership(ctx.db, group, me(request));
+        if (membership?.state !== 'active') return reply.code(404).send(notFound);
+      }
+      const people = await peopleOf(ctx.db, me(request), group === 'all' ? null : group);
+      return boardEvents(ctx.db, people, cursor, BOARD_PAGE);
     },
   );
 }

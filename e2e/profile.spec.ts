@@ -7,7 +7,7 @@ test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001: finish a book with sta
   await page.goto('/me');
   await expect(page.getByRole('img', { name: '0 of 5 rings filled' })).toBeVisible();
   await expect(page.getByText(/· 0\/5 rings filled/)).toBeVisible();
-  await page.getByRole('button', { name: /Things Fall Apart/ }).click();
+  await page.getByRole('main').getByRole('button', { name: /Things Fall Apart/ }).click();
 
   await page.getByRole('button', { name: '4 stars' }).click();
   await expect(page.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
@@ -16,7 +16,7 @@ test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001: finish a book with sta
 
   await expect(page.getByRole('img', { name: '1 of 5 rings filled' })).toBeVisible();
   await expect(page.getByText(/· 1\/5 rings filled/)).toBeVisible();
-  const finished = page.getByRole('button', { name: /Things Fall Apart/ });
+  const finished = page.getByRole('main').getByRole('button', { name: /Things Fall Apart/ });
   await expect(finished).toContainText('“A classic.”');
   await expect(finished.getByRole('img', { name: '4 stars' })).toBeVisible();
   await expect(page.getByText('None yet')).toBeVisible();
@@ -26,7 +26,7 @@ test('FR-BOOK-006: finishing works with neither stars nor review', async ({ page
   await signUp(page);
   await startBook(page, { title: 'Quiet Book', ring: 'oceania' });
   await page.goto('/me');
-  await page.getByRole('button', { name: /Quiet Book/ }).click();
+  await page.getByRole('main').getByRole('button', { name: /Quiet Book/ }).click();
   await page.getByRole('button', { name: 'Mark as finished' }).click();
   await expect(page.getByRole('img', { name: '1 of 5 rings filled' })).toBeVisible();
 });
@@ -41,22 +41,22 @@ test('FR-BOOK-008, FR-RING-004: edit, un-finish and delete one\'s own book', asy
   // Two books for one ring: both kept, the ring counts once.
   await expect(page.getByText(/· 1\/5 rings filled/)).toBeVisible();
 
-  await page.getByRole('button', { name: /Typo Titel/ }).click();
+  await page.getByRole('main').getByRole('button', { name: /Typo Titel/ }).click();
   await page.getByLabel('Title').fill('Correct Title');
   await page.getByRole('button', { name: '5 stars' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('button', { name: /Correct Title/ }).getByRole('img', { name: '5 stars' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: /Correct Title/ }).getByRole('img', { name: '5 stars' })).toBeVisible();
 
   page.on('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: /Correct Title/ }).click();
+  await page.getByRole('main').getByRole('button', { name: /Correct Title/ }).click();
   await page.getByRole('button', { name: 'Mark as not finished' }).click();
   // Back to "Reading now"; the other book keeps the ring filled.
   await expect(page.getByText(/· 1\/5 rings filled/)).toBeVisible();
-  await page.getByRole('button', { name: /Second Europe/ }).click();
+  await page.getByRole('main').getByRole('button', { name: /Second Europe/ }).click();
   await page.getByRole('button', { name: 'Delete book' }).click();
-  await expect(page.getByRole('button', { name: /Second Europe/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('button', { name: /Second Europe/ })).toHaveCount(0);
   await expect(page.getByText(/· 0\/5 rings filled/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Correct Title/ })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: /Correct Title/ })).toBeVisible();
 });
 
 test('FR-PROF-001, NFR-UI-003: group members show their dots and open their profile', async ({ page, browser }) => {
@@ -76,7 +76,7 @@ test('FR-PROF-001, NFR-UI-003: group members show their dots and open their prof
   await startBook(ben, { title: 'Next One', ring: 'americas' });
 
   await page.goto('/group');
-  const row = page.getByRole('button', { name: /^Ben/ });
+  const row = page.getByRole('main').getByRole('button', { name: /^Ben/ });
   await expect(row.getByRole('img', { name: '1 of 5 rings filled' })).toBeVisible();
   await row.click();
   await expect(page.getByRole('heading', { name: 'Ben' })).toBeVisible();
@@ -85,8 +85,8 @@ test('FR-PROF-001, NFR-UI-003: group members show their dots and open their prof
   await expect(page.getByText('“Wonderful”')).toBeVisible();
   await expect(page.locator('b', { hasText: 'Next One' })).toBeVisible();
   // Someone else's books cannot be opened or changed.
-  await expect(page.getByRole('button', { name: /Pachinko/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('button', { name: /Pachinko/ })).toHaveCount(0);
   await page.getByRole('button', { name: '‹ Book Club' }).click();
-  await expect(page.getByRole('button', { name: /^Ben/ })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: /^Ben/ })).toBeVisible();
   await ben.context().close();
 });

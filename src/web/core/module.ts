@@ -36,11 +36,24 @@ export interface PersonViews {
   readonly Badge: ComponentType<{ readonly groupId: string; readonly userId: string }>;
 }
 
+/** FR-GROUP-004: a switcher for the group a screen shows; `value` is a group's id or ALL_GROUPS. */
+export interface GroupSwitcherProps {
+  readonly value: string | null;
+  /** Called with the group shown: on the user's choice, and once the remembered one is resolved. */
+  readonly onChange: (value: string) => void;
+  /** Offer "all my groups" (board and map). */
+  readonly allowAll: boolean;
+}
+
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
   /** Shown on the Me screen above the language choice, e.g. the profile. */
   readonly meSection?: ComponentType;
+  /** The group switcher at the top of screens that show one group or all (NFR-UI-002). */
+  readonly groupSwitcher?: ComponentType<GroupSwitcherProps>;
+  /** A bar above the tab bar, e.g. the book being read (FR-STATUS-001). */
+  readonly statusBar?: ComponentType<{ readonly openTab: (tab: TabId) => void }>;
   /** Views of a person for other modules' screens. */
   readonly person?: PersonViews;
   /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */

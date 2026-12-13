@@ -49,3 +49,14 @@ export function takeFilled(): string | null {
   justFilled = null;
   return ring;
 }
+
+/** The user's books changed (started, finished, edited): the status bar and lists ask again. */
+const CHANGED = 'leseringe:books-changed';
+export function booksChanged(): void {
+  forgetRings();
+  window.dispatchEvent(new Event(CHANGED));
+}
+export function onBooksChanged(listener: () => void): () => void {
+  window.addEventListener(CHANGED, listener);
+  return () => window.removeEventListener(CHANGED, listener);
+}

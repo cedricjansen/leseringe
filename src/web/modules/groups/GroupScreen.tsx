@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
+import { ALL_GROUPS, loadGroupChoice, saveGroupChoice } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
+import type { GroupSwitcherProps } from '../../core/module.ts';
+import { Sheet } from '../../core/Sheet.tsx';
 import { usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
 import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
@@ -11,7 +13,6 @@ const VISIBILITIES: readonly Visibility[] = ['private', 'public', 'on_request'];
 const NAME_MAX = 40;
 /** FR-GROUP-006: a search field from this many groups on. */
 const SEARCH_FROM = 7;
-const SELECTED_KEY = 'or.group';
 
 interface MyGroup {
   readonly id: string;
@@ -41,22 +42,16 @@ export function pickGroup(groups: readonly MyGroup[], saved: string | null): str
   return groups.find((g) => g.id === saved)?.id ?? groups[0]?.id ?? null;
 }
 
-function savedGroup(): string | null {
-  try {
-    return localStorage.getItem(SELECTED_KEY);
-  } catch {
-    return null;
-  }
+/**
+ * FR-GROUP-004: what the board or map shows: "all" when chosen and there is more than one
+ * group, or with no group at all (then only one's own books); otherwise a group.
+ */
+export function resolveChoice(groups: readonly { readonly id: string }[], saved: string | null, allowAll: boolean): string | null {
+  if (groups.length === 0) return allowAll ? ALL_GROUPS : null;
+  if (allowAll && saved === ALL_GROUPS && groups.length > 1) return ALL_GROUPS;
+  return groups.find((g) => g.id === saved)?.id ?? groups[0]?.id ?? null;
 }
 
-function saveGroup(id: string | null): void {
-  try {
-    if (id) localStorage.setItem(SELECTED_KEY, id);
-    else localStorage.removeItem(SELECTED_KEY);
-  } catch {
-    // Private mode: the choice is not remembered.
-  }
-}
 
 /** The Group tab: switch between groups, see the members, create, manage and leave groups. */
 export function GroupScreen() {
@@ -88,11 +83,13 @@ export function GroupScreen() {
         setError('groups.error');
         return;
       }
-      const id = pickGroup(result.data.groups, reload.prefer === undefined ? savedGroup() : reload.prefer);
+      const saved = loadGroupChoice();
+      const id = pickGroup(result.data.groups, reload.prefer === undefined ? saved : reload.prefer);
       setGroups(result.data.groups);
       setSelected(id);
       setListed((n) => n + 1);
-      saveGroup(id);
+      // "All my groups", chosen on the board, stays the choice there.
+      if (reload.prefer !== undefined || saved !== ALL_GROUPS) saveGroupChoice(id);
     });
     return () => {
       current = false;
@@ -116,7 +113,7 @@ export function GroupScreen() {
     setSettings(false);
     setPerson(null);
     setSelected(id);
-    saveGroup(id);
+    saveGroupChoice(id);
     setSheet(null);
   };
 
@@ -185,36 +182,6 @@ function PlusIcon() {
   );
 }
 
-/** A sheet from the bottom over everything, closed with Done, a tap outside or Escape. */
-function Sheet({ title, onClose, children }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode }) {
-  const { t } = useI18n();
-  const titleId = useId();
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  // In <body>, above the tab bar: inside the screen, its animation would confine the overlay.
-  return createPortal(
-    <>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="sheet-head">
-          <b id={titleId}>{title}</b>
-          <button type="button" className="link" onClick={onClose}>
-            {t('groups.close')}
-          </button>
-        </div>
-        {children}
-      </div>
-    </>,
-    document.body,
-  );
-}
 
 /** FR-GROUP-006: the list scrolls, has a search from 7 groups on, and shortens long names. */
 function GroupSheet({
@@ -222,11 +189,14 @@ function GroupSheet({
   selected,
   onChoose,
   onClose,
+  allOption = false,
 }: {
   readonly groups: readonly MyGroup[];
   readonly selected: string;
   readonly onChoose: (id: string) => void;
   readonly onClose: () => void;
+  /** FR-GROUP-004: offer "all my groups" too. */
+  readonly allOption?: boolean;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
@@ -251,8 +221,61 @@ function GroupSheet({
           </button>
         ))}
         {shown.length === 0 && <div className="row sub">{t('groups.noMatch')}</div>}
+        {allOption && (
+          <button type="button" className="row" onClick={() => onChoose(ALL_GROUPS)} aria-current={selected === ALL_GROUPS ? 'true' : undefined}>
+            <span className="grow">
+              <b className="one">{t('groups.all')}</b>
+              <span className="sub">{t('groups.allHelp')}</span>
+            </span>
+            <span className="link" aria-hidden="true">
+              {selected === ALL_GROUPS ? '✓' : ''}
+            </span>
+          </button>
+        )}
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * NFR-UI-002, FR-GROUP-004: the group switcher at the top of the board and map: one group, or
+ * all of the user's groups. The choice is remembered on the device. Hidden without groups.
+ */
+export function GroupSwitcher({ value, onChange, allowAll }: GroupSwitcherProps) {
+  const { t } = useI18n();
+  const [groups, setGroups] = useState<readonly MyGroup[] | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void api<{ groups: MyGroup[] }>('GET', 'groups')
+      .then((result) => current && setGroups(result.ok ? result.data.groups : []))
+      .catch(() => current && setGroups([]));
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const shown = useMemo(() => (groups === null ? null : resolveChoice(groups, value ?? loadGroupChoice(), allowAll)), [groups, value, allowAll]);
+  useEffect(() => {
+    if (shown !== null && shown !== value) onChange(shown);
+  }, [shown, value, onChange]);
+
+  if (!groups || groups.length === 0 || shown === null) return null;
+  const name = shown === ALL_GROUPS ? t('groups.all') : groups.find((g) => g.id === shown)?.name;
+  const choose = (id: string) => {
+    saveGroupChoice(id);
+    onChange(id);
+    setOpen(false);
+  };
+  return (
+    <div className="group-bar">
+      <button type="button" className="group-pill" onClick={() => setOpen(true)} aria-label={t('groups.switch', { name: name ?? '' })}>
+        <span>{name}</span>
+        <Chevron />
+      </button>
+      {open && <GroupSheet groups={groups} selected={shown} onChoose={choose} onClose={() => setOpen(false)} allOption={allowAll && groups.length > 1} />}
+    </div>
   );
 }
 

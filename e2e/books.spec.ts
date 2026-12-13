@@ -16,7 +16,7 @@ test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and 
   await expect(where).toHaveValue('Japan');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Kafka am Strand” is on your list now.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Reading now')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Reading now')).toBeVisible();
   await expect(page.getByText('Asia', { exact: true })).toBeVisible();
 });
 

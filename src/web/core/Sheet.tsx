@@ -1,0 +1,36 @@
+import { useEffect, useId, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useI18n } from './i18n.ts';
+
+/** A sheet from the bottom over everything, closed with Done, a tap outside or Escape. */
+export function Sheet({ title, onClose, children }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode }) {
+  const { t } = useI18n();
+  const titleId = useId();
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // In <body>, above the tab bar: inside the screen, its animation would confine the overlay.
+  return createPortal(
+    <>
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="sheet-head">
+          <b id={titleId} className="one">
+            {title}
+          </b>
+          <button type="button" className="link" onClick={onClose}>
+            {t('sheet.close')}
+          </button>
+        </div>
+        {children}
+      </div>
+    </>,
+    document.body,
+  );
+}

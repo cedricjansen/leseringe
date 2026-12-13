@@ -161,6 +161,14 @@ calendar year in Berlin time, starting with 2027; books finished before 2027 cou
 A new year starts a new season by itself, and earlier seasons stay viewable on the profile.
 Profiles are shown only to people sharing a group.
 
+### Activity and status bar
+
+The Activity tab shows what people sharing a group started and finished, newest first, by
+month; older entries load on scroll. The switcher at the top shows one group or all of the
+user's groups (each entry once); the choice is remembered on the device and shared with the
+Group tab. The status bar above the tab bar shows the newest book being read and opens
+"finish"; without one it leads to the Add tab.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,

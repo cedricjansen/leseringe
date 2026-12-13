@@ -55,5 +55,7 @@
   "joinedNone": "Nobody joined yet",
   "replaceLink": "New link",
   "confirmNewLink": "Create a new link? The current one stops working at once.",
-  "linkHidden": "For safety, a link is shown only right after it is made. To share it again, create a new link; the current one then stops working."
+  "linkHidden": "For safety, a link is shown only right after it is made. To share it again, create a new link; the current one then stops working.",
+  "all": "All my groups",
+  "allHelp": "Everyone from all your groups"
 }

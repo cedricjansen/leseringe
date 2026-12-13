@@ -229,3 +229,22 @@ export async function sharesGroup(db: Queryable, userId: string, otherId: string
   );
   return result.rows.length > 0;
 }
+
+/**
+ * FR-GROUP-003, FR-GROUP-004: the people a user sees: active members of one of the user's
+ * groups, or of all of them (groupId null). Each person once; the user is always included.
+ * A group the user is not an active member of yields only the user.
+ */
+export async function peopleOf(db: Queryable, userId: string, groupId: string | null): Promise<string[]> {
+  if (!isUuid(userId) || (groupId !== null && !isUuid(groupId))) return [];
+  const result = await db.query<{ user_id: string }>(
+    `SELECT $1::uuid AS user_id
+     UNION
+     SELECT other.user_id
+       FROM memberships mine JOIN memberships other ON other.group_id = mine.group_id
+      WHERE mine.user_id = $1 AND mine.state = 'active' AND other.state = 'active'
+        AND ($2::uuid IS NULL OR mine.group_id = $2::uuid)`,
+    [userId, groupId],
+  );
+  return result.rows.map((r) => r.user_id);
+}

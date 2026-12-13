@@ -6,7 +6,7 @@ import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } 
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
-import { PersonContext, SessionContext } from './core/session.ts';
+import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
@@ -120,6 +120,9 @@ export function App({
   const meSections = registry.flatMap((m) => (m.meSection && enabled.includes(m.name) ? [m.meSection] : []));
   const SignIn = registry.find((m) => m.signIn && enabled.includes(m.name))?.signIn;
   const person = registry.find((m) => m.person && enabled.includes(m.name))?.person ?? null;
+  const Switcher = registry.find((m) => m.groupSwitcher && enabled.includes(m.name))?.groupSwitcher;
+  const groupSwitcher = useMemo(() => (Switcher ? { Switcher } : null), [Switcher]);
+  const StatusBar = registry.find((m) => m.statusBar && enabled.includes(m.name))?.statusBar;
 
   const open = (next: TabId) => {
     if (next !== tab) window.history.pushState(null, '', `/${next}`);
@@ -174,10 +177,12 @@ export function App({
     content = (
       <SessionContext.Provider value={sessionValue}>
         <PersonContext.Provider value={person}>
-          <div className="enter" key={tab}>
-            <h1>{t(`tab.${tab}`)}</h1>
-            {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
-          </div>
+          <GroupSwitcherContext.Provider value={groupSwitcher}>
+            <div className="enter" key={tab}>
+              <h1>{t(`tab.${tab}`)}</h1>
+              {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
+            </div>
+          </GroupSwitcherContext.Provider>
         </PersonContext.Provider>
       </SessionContext.Provider>
     );
@@ -185,8 +190,13 @@ export function App({
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className="app">
+      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}`}>
         <main id="main">{content}</main>
+        {ready && signedIn && StatusBar && (
+          <SessionContext.Provider value={sessionValue}>
+            <StatusBar openTab={open} />
+          </SessionContext.Provider>
+        )}
         {ready && (signedIn || !SignIn) && (
           <nav className="tabbar" aria-label={t('nav.label')}>
             {tabs.map((id) => (

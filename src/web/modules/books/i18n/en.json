@@ -41,5 +41,11 @@
   "delete": "Delete book",
   "confirmDelete": "Delete “{title}”? This cannot be undone.",
   "loading": "Loading …",
-  "profileError": "The profile could not be loaded. Please try again."
+  "profileError": "The profile could not be loaded. Please try again.",
+  "idle": "Pick your next book",
+  "boardEmpty": "Nothing yet. Start a book on the Add tab.",
+  "boardError": "The activity could not be loaded. Please try again.",
+  "board.started": "started",
+  "board.finished": "finished",
+  "board.added": "added {date}"
 }

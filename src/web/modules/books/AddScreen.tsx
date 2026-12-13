@@ -6,7 +6,7 @@ import { Spinner } from '../../core/Spinner.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
-import { loadRegions } from './data.ts';
+import { booksChanged, loadRegions } from './data.ts';
 import { RingPicker } from './Rings.tsx';
 import type { Book, Regions } from './types.ts';
 
@@ -140,6 +140,7 @@ export function AddScreen() {
       setError('books.error');
       return;
     }
+    booksChanged();
     transition('back', () => {
       setStep('search');
       setQuery('');

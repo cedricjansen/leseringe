@@ -1,5 +1,5 @@
 import type { WebModule } from '../../core/module.ts';
-import { GroupScreen } from './GroupScreen.tsx';
+import { GroupScreen, GroupSwitcher } from './GroupScreen.tsx';
 
-/** Groups (T07): the Group tab. Invitations follow in T08. */
-export const groupsWebModule: WebModule = { name: 'groups', screens: [{ tab: 'group', component: GroupScreen }] };
+/** Groups (T07, T08): the Group tab, and the group switcher for the board and map (T12). */
+export const groupsWebModule: WebModule = { name: 'groups', screens: [{ tab: 'group', component: GroupScreen }], groupSwitcher: GroupSwitcher };
