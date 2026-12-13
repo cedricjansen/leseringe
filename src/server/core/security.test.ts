@@ -159,7 +159,7 @@ describe('NFR-SEC-002: every input is validated against a schema; anything else 
     expect((await post({ name: 42 })).json()).toEqual({ error: 'invalid_input', fields: ['name'] });
     expect((await post({ name: 'x'.repeat(41) })).statusCode).toBe(400);
     expect((await post({})).statusCode).toBe(400);
-    expect((await app.inject({ method: 'GET', url: '/api/demo/public?debug=1' })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/demo/public?debug=1' })).json()).toEqual({ error: 'invalid_input', fields: [] });
     expect((await app.inject({ method: 'GET', url: '/api/demo/search?q=ok&admin=1' })).statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/demo/search?q=far-too-long-query' })).statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/demo/search?q=ok' })).json()).toEqual({ q: 'ok' });

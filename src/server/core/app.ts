@@ -157,7 +157,7 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
       // Which fields are wrong, never their values.
-      const fields = [...new Set(error.validation.map((issue) => issue.instancePath.replace(/^\//, '').replaceAll('/', '.')))];
+      const fields = [...new Set(error.validation.map((issue) => issue.instancePath.replace(/^\//, '').replaceAll('/', '.')))].filter(Boolean);
       return reply.code(400).send({ error: 'invalid_input', fields });
     }
     const status = error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;
