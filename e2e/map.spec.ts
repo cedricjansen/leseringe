@@ -92,11 +92,22 @@ test('FR-MAP-006: one\'s own pin moves only within the book\'s country', async (
   // Right after a finger leaves the screen the browser holds back the next tap for a moment.
   await page.waitForTimeout(300);
   await panel.getByRole('button', { name: 'Save' }).tap();
+  const dropped = await pin.boundingBox();
   await expect(panel).toHaveCount(0);
   const moved = await where();
   expect(moved).not.toBeNull();
+  // The pin shows at its new place at once, without a reload.
+  const shown = page.getByRole('button', { name: 'Ada is reading Der Schwarm' });
+  await expect
+    .poll(async () => {
+      const box = await shown.boundingBox();
+      return box && dropped ? Math.hypot(box.x + box.width / 2 - (dropped.x + dropped.width / 2), box.y + box.height / 2 - (dropped.y + dropped.height / 2)) : 999;
+    })
+    .toBeLessThan(3);
 
   // Others see it there too after a reload; it can go back to its automatic place.
+  // The map's credit stays visible beside the panel.
+  await expect(page.locator('.maplibregl-ctrl-attrib-button')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Ada is reading Der Schwarm' }).dispatchEvent('click');
   await page.getByRole('region', { name: 'Books here' }).getByRole('button', { name: 'Move pin' }).tap();

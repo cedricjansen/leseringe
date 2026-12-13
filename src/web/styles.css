@@ -1604,6 +1604,8 @@ main:has(.map-screen) {
 
 .map-books {
   position: absolute;
+  /* Solid, so its text reads well over any part of the map. */
+  background: var(--card);
   /* Above the map's own controls. */
   z-index: 3;
   left: 10px;
@@ -1633,8 +1635,16 @@ main:has(.map-screen) {
 
 .map-move-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 10px 18px;
+}
+
+/* Button labels stay on one line; when there is no room, a whole button moves down. */
+.map-move-actions button,
+.map-books .row .link {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .map-move-actions .primary {
@@ -1734,6 +1744,6 @@ main:has(.map-screen) {
 }
 
 /* The map service's credit, above the bars. */
-.map-screen .maplibregl-ctrl-bottom-right {
-  bottom: calc(132px + env(safe-area-inset-bottom));
+.map-screen .maplibregl-ctrl-top-right {
+  top: calc(16px + env(safe-area-inset-top));
 }
