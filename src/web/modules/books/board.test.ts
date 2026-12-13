@@ -17,7 +17,7 @@ const book = (id: string, status: Book['status'], startedAt: string): Book => ({
   review: null,
   season: null,
 });
-const event = (id: string, at: string): BoardEvent => ({ id, kind: 'started', at, user: { id: 'u', displayName: 'U' }, book: book(id, 'started', at) });
+const event = (id: string, at: string): BoardEvent => ({ id, kind: 'started', at, user: { id: 'u', displayName: 'U' }, book: book(id, 'started', at), reactions: [] });
 
 describe('FR-BOARD-003: the timeline is grouped by month, in the reader\'s language', () => {
   it('starts a new month heading where the month changes', () => {

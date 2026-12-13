@@ -6,6 +6,7 @@ import { useGroupSwitcher } from '../../core/session.ts';
 import { Spinner } from '../../core/Spinner.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
+import { Reactions, type Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
 import type { Book } from './types.ts';
 
@@ -16,6 +17,8 @@ export interface BoardEvent {
   readonly at: string;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
+  /** FR-BOARD-002: the used reactions, counting only people sharing a group with the viewer. */
+  readonly reactions: readonly Reaction[];
 }
 
 /** FR-BOARD-003: entries grouped by month, in the reader's language. */
@@ -152,6 +155,7 @@ export function BoardScreen() {
                           </div>
                         )}
                         {event.kind === 'finished' && book.review && <div className="sub review">“{book.review}”</div>}
+                        <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
                       </div>
                       <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
                     </div>

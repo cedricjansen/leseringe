@@ -47,5 +47,12 @@
   "boardError": "Die Aktivität konnte nicht geladen werden. Bitte versuche es erneut.",
   "board.started": "hat begonnen:",
   "board.finished": "hat beendet:",
-  "board.added": "hinzugefügt am {date}"
+  "board.added": "hinzugefügt am {date}",
+  "react.add": "Reagieren",
+  "react.any": "Oder beliebiges Emoji eingeben",
+  "react.wrong": "Bitte genau ein Emoji eingeben.",
+  "react.send": "Reagieren",
+  "react.you": "Du",
+  "react.chip": "{emoji} {count}: {names}",
+  "react.error": "Die Reaktion konnte nicht gespeichert werden. Bitte versuche es noch einmal."
 }
