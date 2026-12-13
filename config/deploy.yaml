@@ -12,9 +12,13 @@ targets:
     database: jansence
     keepReleases: 5
     keepDumps: 14
+    keepBackups: 14
+    backupAt: "03:30"
   staging:
     domain: staging.leseringe.de
     port: 3101
     database: jansence_staging
     keepReleases: 3
     keepDumps: 5
+    keepBackups: 5
+    backupAt: "04:15"

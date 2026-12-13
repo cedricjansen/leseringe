@@ -3,15 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sshOptions } from './ssh.ts';
 import { loadTarget, parseDeployConfig, root, targetFrom } from './targets.ts';
-import { renderUnit } from './unit.ts';
+import { renderBackupUnits, renderUnit } from './unit.ts';
 
 const config = parseDeployConfig(`
 host: example.host
 user: alice
 knownHosts: deploy/known_hosts
 targets:
-  production: { domain: app.example.com, port: 3100, database: alice, keepReleases: 5, keepDumps: 14 }
-  staging: { domain: staging.example.com, port: 3101, database: alice_staging, keepReleases: 3, keepDumps: 5 }
+  production: { domain: app.example.com, port: 3100, database: alice, keepReleases: 5, keepDumps: 14, keepBackups: 14, backupAt: '03:30' }
+  staging: { domain: staging.example.com, port: 3101, database: alice_staging, keepReleases: 3, keepDumps: 5, keepBackups: 5, backupAt: '04:15' }
 `);
 
 describe('NFR-DEP-005: dedicated key, verified host key, no secrets in the repository', () => {
@@ -53,7 +53,7 @@ describe('NFR-DEP-006: staging has its own service, database, address and keys',
   it('separates staging from production', () => {
     const production = targetFrom(config, 'production');
     const staging = targetFrom(config, 'staging');
-    for (const key of ['service', 'database', 'domain', 'port', 'base', 'credentials'] as const) {
+    for (const key of ['service', 'database', 'domain', 'port', 'base', 'credentials', 'restoreDatabase'] as const) {
       expect(staging[key]).not.toBe(production[key]);
     }
     const unit = renderUnit(staging, ['AUTH_SECRET']);
@@ -69,8 +69,8 @@ host: h
 user: u
 knownHosts: k
 targets:
-  production: { domain: a.example.com, port: 3100, database: u, keepReleases: 5, keepDumps: 1 }
-  staging: { domain: b.example.com, port: 3101, database: u, keepReleases: 5, keepDumps: 1 }
+  production: { domain: a.example.com, port: 3100, database: u, keepReleases: 5, keepDumps: 1, keepBackups: 3, backupAt: '03:00' }
+  staging: { domain: b.example.com, port: 3101, database: u, keepReleases: 5, keepDumps: 1, keepBackups: 3, backupAt: '03:00' }
 `),
     ).toThrow(/must not share its database/);
   });
@@ -95,5 +95,43 @@ describe('NFR-CFG-001: a release carries the configuration of every target', () 
     // FR-RBAC-003: npm run invite:admin runs it on the server.
     expect(PACKAGE_CONTENTS).toContain('scripts/invite-admin.ts');
     expect(PACKAGE_CONTENTS.filter((p) => /development|test/.test(p))).toEqual([]);
+  });
+});
+
+describe('NFR-SEC-014, NFR-SEC-017: a nightly encrypted backup with a restore test, and a mail when it fails', () => {
+  const production = targetFrom(config, 'production');
+
+  it('runs the backup each night into its own folder, restoring into a separate database', () => {
+    const { files, timer } = renderBackupUnits(production, ['AUTH_SECRET', 'BACKUP_KEY']);
+    const service = files['olympic-reading-production-backup.service'] ?? '';
+    expect(service).toContain(
+      'ExecStart=/usr/bin/node scripts/backup.ts run --database alice --restore-database alice_restore --dir %h/olympic-reading/production/backups --keep 14',
+    );
+    expect(service).toContain('LoadCredentialEncrypted=BACKUP_KEY:%h/.config/olympic-reading/production/credentials/BACKUP_KEY.cred');
+    // The backup job gets only its own key, not the app's secrets.
+    expect(service).not.toContain('AUTH_SECRET');
+    expect(files['olympic-reading-production-backup.timer']).toContain('OnCalendar=*-*-* 03:30:00 Europe/Berlin');
+    expect(files['olympic-reading-production-backup.timer']).toContain('Persistent=true');
+    expect(timer).toBe('olympic-reading-production-backup.timer');
+  });
+
+  it('keeps the backup key and the alert address away from the app', () => {
+    const unit = renderUnit(production, ['AUTH_SECRET', 'BACKUP_KEY', 'ALERT_EMAIL']);
+    expect(unit).toContain('AUTH_SECRET.cred');
+    expect(unit).not.toMatch(/BACKUP_KEY|ALERT_EMAIL/);
+  });
+
+  it('mails only once an alert address exists, and starts the timer only once the key exists', () => {
+    const without = renderBackupUnits(production, []);
+    expect(without.timer).toBeNull();
+    expect(Object.keys(without.files)).not.toContain('olympic-reading-production-backup-alert.service');
+    expect(without.files['olympic-reading-production-backup.service']).not.toContain('OnFailure');
+
+    const { files } = renderBackupUnits(production, ['BACKUP_KEY', 'ALERT_EMAIL']);
+    expect(files['olympic-reading-production-backup.service']).toContain('OnFailure=olympic-reading-production-backup-alert.service');
+    const alert = files['olympic-reading-production-backup-alert.service'] ?? '';
+    expect(alert).toContain('ExecStart=/usr/bin/node scripts/backup.ts alert --target production');
+    expect(alert).toContain('LoadCredentialEncrypted=ALERT_EMAIL:');
+    expect(alert).not.toContain('BACKUP_KEY');
   });
 });

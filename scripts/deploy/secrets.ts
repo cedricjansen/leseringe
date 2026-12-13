@@ -11,6 +11,11 @@ import { SECRET_NAME } from './unit.ts';
  *   npm run secrets -- generate <target> NAME   random value made on the server; nobody sees it
  *   npm run secrets -- set <target> NAME        asks for the value without showing it
  *   npm run secrets -- remove <target> NAME
+ *   npm run secrets -- show <target> NAME       prints it, only into a terminal window (e.g. to keep
+ *                                               a copy of BACKUP_KEY in a password manager)
+ *
+ * "generate" never replaces an existing secret: a new BACKUP_KEY would make every earlier backup
+ * unreadable. To change one on purpose, remove it first.
  *
  * The service restarts afterwards, if it is running, so the change takes effect.
  */
@@ -67,6 +72,9 @@ try {
     const names = listSecrets(target);
     console.log(names.length > 0 ? names.join('\n') : `No secrets for ${target.name}.`);
   } else if (command === 'generate') {
+    if (listSecrets(target).includes(name ?? '')) {
+      throw new Error(`${name ?? ''} exists for ${target.name}; nothing changed. To replace it on purpose, remove it first.`);
+    }
     ssh(target, `set -eu; umask 077; head -c 32 /dev/urandom | base64 -w0 | systemd-creds --user encrypt --name=${sh(name ?? '')} - ${file}.tmp; mv ${file}.tmp ${file}`);
     applyChange(target);
     console.log(`${name ?? ''} generated and stored encrypted for ${target.name}.`);
@@ -80,8 +88,17 @@ try {
     ssh(target, `rm -f ${file}`);
     applyChange(target);
     console.log(`${name ?? ''} removed from ${target.name}.`);
+  } else if (command === 'show') {
+    // Never into a file, pipe or log: only someone at the terminal sees it.
+    if (!process.stdout.isTTY) throw new Error('"show" prints only into a terminal window; nothing shown.');
+    const value = ssh(
+      target,
+      `systemd-run --user --pipe --wait --quiet -p LoadCredentialEncrypted=${name ?? ''}:$HOME/${target.credentials}/${name ?? ''}.cred sh -c 'cat "$CREDENTIALS_DIRECTORY/${name ?? ''}"'`,
+      { capture: true },
+    );
+    console.log(`${name ?? ''} (${target.name}):\n${value.trim()}`);
   } else {
-    throw new Error('Usage: npm run secrets -- list|generate|set|remove <staging|production> [NAME]');
+    throw new Error('Usage: npm run secrets -- list|generate|set|remove|show <staging|production> [NAME]');
   }
 } catch (error) {
   console.error((error as Error).message);

@@ -204,7 +204,7 @@ Windows ssh-agent (`ssh-add -l` in PowerShell shows it).
 | `npm run deploy [-- vx.y.z-hash]` | Deploys the latest release, or a named earlier one, to production. Refuses anything that is not a release on `main` |
 | `npm run deploy:staging [-- branch]` | Deploys the checked-out commit (or a named branch) to staging |
 | `npm run deploy:setup -- staging\|production` | One-time, repeatable server set-up: folders, database, domain, web backend, service |
-| `npm run secrets -- list\|generate\|set\|remove <target> [NAME]` | Manages a target's secrets |
+| `npm run secrets -- list\|generate\|set\|remove\|show <target> [NAME]` | Manages a target's secrets |
 
 A deployment builds the commit in a clean checkout (with all checks), uploads it, installs the
 production dependencies, then on the server: dumps the database, runs the migrations, switches to
@@ -228,8 +228,51 @@ No secret is stored on this PC, in the repository or in `config/`.
   cookies), `EMAIL_KEY` (encrypts email addresses) and `EMAIL_HASH_KEY` (the keyed hash users are
   found by). Changing `EMAIL_KEY` or `EMAIL_HASH_KEY` makes existing accounts unreadable, so
   generate them once and keep them; changing `AUTH_SECRET` signs everyone out.
+- `generate` never replaces an existing secret; to change one on purpose, `remove` it first.
+- `show` prints a secret, but only into a terminal window (never into a file, pipe or log). Run it
+  yourself in PowerShell, not through an assistant, so the value is seen by you alone.
 - Development and tests use stand-in values from `scripts/dev-secrets.ts`, which start with
   `dev-` and are refused in production.
+
+### Backups
+
+Every night (production 03:30, staging 04:15, Berlin time) a systemd timer on the server runs
+`scripts/backup.ts` from the current release (NFR-SEC-014, NFR-SEC-017):
+
+1. dumps the database and encrypts the dump with gpg (AES-256) under `BACKUP_KEY`, a random
+   secret only the backup job gets, into `~/olympic-reading/<target>/backups/`;
+2. restores that file into the target's separate restore database (`jansence_restore`,
+   `jansence_staging_restore`), checks that tables and migrations match and that no table with
+   rows came back empty, then empties the restore database again;
+3. keeps the newest 14 (staging 5) backups; older ones go only after a backup succeeded.
+
+Uberspace also dumps every database each night, unencrypted, and keeps those seven weeks.
+
+Set up once per target, then the timer starts with the next deploy:
+
+    npm run deploy:setup -- production
+    npm run secrets -- generate production BACKUP_KEY
+    npm run secrets -- set production ALERT_EMAIL      # where failures are mailed; asked hidden
+
+**Keep a copy of `BACKUP_KEY`** in your password manager (`npm run secrets -- show production
+BACKUP_KEY`, in your own terminal). Without it, the backups cannot be read if the server is lost.
+Never `remove` it: every backup made with it would become unreadable.
+
+To see the state: `ssh jansence@kore.uberspace.de journalctl --user -u olympic-reading-production-backup --since -2d`.
+To run a backup now: `systemctl --user start olympic-reading-production-backup` on the server.
+
+To restore a backup into a database (on the server; the key file must not stay on disk):
+
+    systemd-run --user --pipe --wait --quiet \
+      -p LoadCredentialEncrypted=BACKUP_KEY:$HOME/.config/olympic-reading/production/credentials/BACKUP_KEY.cred \
+      sh -c 'gpg --batch --pinentry-mode loopback --passphrase-file "$CREDENTIALS_DIRECTORY/BACKUP_KEY" \
+        --decrypt ~/olympic-reading/production/backups/<file>.dump.gpg' \
+      | pg_restore --no-owner --no-privileges --clean --if-exists --exit-on-error -d jansence
+
+Elsewhere, put the saved key into a file readable only by you and use `--passphrase-file` with it.
+
+**Not confirmed**: whether Uberspace encrypts the server's disk (NFR-SEC-017). From inside the
+server it is a plain ext4 partition. The owner accepted this as an open risk on 13 December 2026.
 
 ### Node.js on the server
 
