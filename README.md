@@ -4,7 +4,7 @@ A private reading challenge web app. See `CLAUDE.md` for working rules and `docs
 
 ## Setup
 
-Needs Node.js 26.15.0 (see `.node-version`).
+Needs Node.js 26.12.1 (see `.node-version`), the version Uberspace runs. With fnm: `fnm use`.
 
 ```sh
 npm ci                                # installs exactly the locked versions and sets up the git hooks
