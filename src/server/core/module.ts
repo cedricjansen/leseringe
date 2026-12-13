@@ -1,6 +1,17 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import type { Pool } from './db/pool.ts';
+import type { Logger } from './log.ts';
+
+/**
+ * Services that modules offer each other, such as the mailer. A module adds its service to this
+ * interface with a declaration in its index.ts, so users get it typed without importing internals.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by declaration merging.
+export interface AppServices {}
+
+/** Finds the signed-in user of a request: their random ID, or null. */
+export type Identify = (request: FastifyRequest, reply: FastifyReply) => Promise<string | null>;
 
 /** What every module receives when the app starts. */
 export interface ModuleContext<Settings = Record<string, never>> {
@@ -13,6 +24,10 @@ export interface ModuleContext<Settings = Record<string, never>> {
     readonly version: string;
     readonly enabledModules: readonly string[];
   };
+  /** The app's logger: allow-listed fields only, never personal data (NFR-LOG-002). */
+  readonly log: Logger;
+  /** Services of enabled modules earlier in the registry. Declare those you use in dependsOn. */
+  readonly services: Partial<AppServices>;
 }
 
 /** A recurring background task owned by a module. Runs only while its module is enabled. */
@@ -41,6 +56,13 @@ export interface ServerModule<S extends SettingsSchema = SettingsSchema> {
   readonly settings?: S;
   /** Registers the module's routes, mounted under /api/<name>. */
   routes?(scope: FastifyInstance, ctx: ModuleContext<z.infer<S>>): Promise<void> | void;
+  /** Services this module offers to modules after it in the registry. */
+  services?(ctx: ModuleContext<z.infer<S>>): Promise<Partial<AppServices>> | Partial<AppServices>;
+  /**
+   * A sign-in module tells the app who is signed in (NFR-EXT-002). At most one enabled module
+   * may do this.
+   */
+  identify?(ctx: ModuleContext<z.infer<S>>): Identify;
   /** Background jobs, started only when the module is enabled. */
   jobs?(ctx: ModuleContext<z.infer<S>>): readonly Job[];
 }

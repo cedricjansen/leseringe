@@ -35,7 +35,13 @@ function port(): number {
 }
 
 try {
-  const config = loadConfig(process.env['APP_CONFIG'] ?? join(root, 'config', 'app.yaml'), registry);
+  const environment = process.env['APP_ENV'];
+  if (environment !== undefined && !/^[a-z]{2,20}$/.test(environment)) throw new ConfigError('APP_ENV must be a lower-case name such as staging.');
+  const config = loadConfig(
+    process.env['APP_CONFIG'] ?? join(root, 'config', 'app.yaml'),
+    registry,
+    environment ? join(root, 'config', `app.${environment}.yaml`) : undefined,
+  );
   const version = readVersion(root);
   const databaseUrl = process.env['DATABASE_URL'];
   if (!databaseUrl) throw new ConfigError('Set DATABASE_URL to the PostgreSQL connection string.');

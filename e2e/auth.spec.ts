@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+import { codeFor, newEmail, PASSWORD, signUp } from './helpers.ts';
+
+test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed by an emailed code', async ({ page }) => {
+  const email = newEmail();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Display name').fill('Clara');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password (at least 12 characters)').fill('short');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The password needs at least 12 characters.');
+  await page.getByLabel('Password (at least 12 characters)').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByLabel('Code').fill('000000');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  const code = await codeFor(email);
+  if (code !== '000000') await expect(page.getByRole('alert')).toContainText('not right');
+  await page.getByLabel('Code').fill(code);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
+
+  // FR-AUTH-010: still signed in when the app opens again.
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
+});
+
+test('sign in with email and password, with a clear message for a wrong password', async ({ page }) => {
+  const email = await signUp(page);
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('not the password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Email or password is not right.');
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
+});
+
+test('FR-AUTH-007: reset a forgotten password with an emailed code', async ({ page }) => {
+  const email = await signUp(page);
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
+  await page.getByLabel('Code').fill(await codeFor(email));
+  await page.getByLabel('Password (at least 12 characters)').fill('my brand new passphrase');
+  await page.getByRole('button', { name: 'Save and sign in' }).click();
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
+});

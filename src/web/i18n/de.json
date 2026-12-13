@@ -1,5 +1,6 @@
 {
   "language.name": "Deutsch",
+  "language.flag": "de",
   "app.name": "Olympic Reading",
   "app.loading": "Wird geladen …",
   "app.offline": "Keine Verbindung. Bitte versuche es noch einmal.",
@@ -11,5 +12,6 @@
   "tab.me": "Ich",
   "nav.label": "Bildschirme",
   "me.language": "Sprache",
-  "me.version": "Version {version}"
+  "me.version": "Version {version}",
+  "me.versionLink": "Version {version}: Quellcode dieser Version ansehen"
 }

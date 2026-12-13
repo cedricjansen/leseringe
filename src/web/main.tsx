@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
-import { fetchInfo } from './core/api.ts';
+import { fetchInfo, fetchSession } from './core/api.ts';
 import { catalog } from './core/catalog.ts';
 import { watchForUpdates } from './core/update.ts';
 import { webRegistry } from './registry.ts';
@@ -19,6 +19,6 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 createRoot(root).render(
   <StrictMode>
-    <App registry={webRegistry} catalog={catalog} loadInfo={fetchInfo} version={__APP_VERSION__} />
+    <App registry={webRegistry} catalog={catalog} loadInfo={fetchInfo} loadSession={fetchSession} version={__APP_VERSION__} />
   </StrictMode>,
 );

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { DEV_SECRETS } from './scripts/dev-secrets.ts';
 
 const port = 4317;
 
@@ -10,9 +11,12 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${String(port)}` },
   projects: [{ name: 'iphone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } }],
   webServer: {
-    command: 'node src/server/main.ts',
+    // The database is brought up to date first, as a deployment does.
+    command: 'node scripts/db-migrate.ts && node src/server/main.ts',
     url: `http://127.0.0.1:${String(port)}/api/system/health`,
     env: {
+      ...DEV_SECRETS,
+      APP_ENV: 'test',
       PORT: String(port),
       HOST: '127.0.0.1',
       DATABASE_URL: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:55432/olympic_reading',

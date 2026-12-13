@@ -85,25 +85,66 @@ export function validateConfig(raw: unknown, registry: Registry, source = 'confi
   return { modules };
 }
 
-/** Parses YAML text and validates it. Duplicate keys, unknown tags and other warnings are errors. */
-export function parseConfig(text: string, registry: Registry, source = 'configuration'): AppConfig {
+/** Reads YAML text. Duplicate keys, unknown tags and other warnings are errors. */
+function readYaml(text: string, source: string): unknown {
   const doc = parseDocument(text, { uniqueKeys: true, prettyErrors: true, logLevel: 'silent' });
   const problems = [...doc.errors, ...doc.warnings];
   if (problems.length > 0) {
     throw new ConfigError(`Cannot read ${source} as YAML: ${problems.map((p) => p.message).join('; ')}`);
   }
-  return validateConfig(doc.toJS(), registry, source);
+  return doc.toJS() as unknown;
 }
 
-/** Loads the global configuration file once at start (NFR-CFG-001). */
-export function loadConfig(path: string, registry: Registry): AppConfig {
-  let text: string;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Applies an environment's overrides (config/app.<environment>.yaml) to the base configuration:
+ * per module, the keys given in the override replace those of the base. Only "modules" may be
+ * overridden; the result is validated as a whole.
+ */
+export function mergeConfig(base: unknown, override: unknown, source = 'override'): unknown {
+  if (override === null || override === undefined) return base;
+  if (!isRecord(override) || Object.keys(override).some((key) => key !== 'modules')) {
+    throw new ConfigError(`Invalid configuration in ${source}: only "modules" can be overridden.`);
+  }
+  const baseModules = isRecord(base) && isRecord(base['modules']) ? base['modules'] : {};
+  const overrides = override['modules'] ?? {};
+  if (!isRecord(overrides)) throw new ConfigError(`Invalid configuration in ${source}: "modules" must be a map.`);
+  const modules: Record<string, unknown> = { ...baseModules };
+  for (const [name, entry] of Object.entries(overrides)) {
+    if (!isRecord(entry)) throw new ConfigError(`Invalid configuration in ${source}: module "${name}" must be a map.`);
+    const current = modules[name];
+    modules[name] = { ...(isRecord(current) ? current : {}), ...entry };
+  }
+  return { ...(isRecord(base) ? base : {}), modules };
+}
+
+/** Parses YAML text and validates it, with an optional environment override. */
+export function parseConfig(
+  text: string,
+  registry: Registry,
+  source = 'configuration',
+  override?: { readonly text: string; readonly source: string },
+): AppConfig {
+  let raw = readYaml(text, source);
+  if (override) raw = mergeConfig(raw, readYaml(override.text, override.source), override.source);
+  return validateConfig(raw, registry, override ? `${source} with ${override.source}` : source);
+}
+
+function readFile(path: string): string {
   try {
-    text = readFileSync(path, 'utf8');
+    return readFileSync(path, 'utf8');
   } catch {
     throw new ConfigError(`Cannot read configuration file ${path}.`);
   }
-  return parseConfig(text, registry, path);
+}
+
+/**
+ * Loads the global configuration file once at start (NFR-CFG-001), plus the overrides of the
+ * environment if one is given (e.g. staging switches on sign-up without invitations).
+ */
+export function loadConfig(path: string, registry: Registry, overridePath?: string): AppConfig {
+  return parseConfig(readFile(path), registry, path, overridePath ? { text: readFile(overridePath), source: overridePath } : undefined);
 }
 
 export function enabledModuleNames(config: AppConfig): string[] {

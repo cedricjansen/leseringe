@@ -1,6 +1,10 @@
 {
   "name": "olympic-reading",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cedricjansen/leseringe"
+  },
   "private": true,
   "type": "module",
   "engines": {
@@ -31,12 +35,17 @@
     "secrets": "node scripts/deploy/secrets.ts"
   },
   "dependencies": {
+    "@better-auth/kysely-adapter": "1.7.30",
     "@fastify/helmet": "13.2.1",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "11.0.0",
+    "@node-rs/argon2": "2.2.2",
+    "better-auth": "1.7.30",
     "fastify": "5.12.9",
     "fastify-type-provider-zod": "7.0.0",
+    "kysely": "0.29.9",
     "node-pg-migrate": "9.0.1",
+    "nodemailer": "10.6.6",
     "pg": "8.23.1",
     "pgpass": "1.0.5",
     "react": "19.3.1",
@@ -50,6 +59,7 @@
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.12",
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

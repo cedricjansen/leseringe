@@ -1,0 +1,10 @@
+# Local development (npm run dev): mails go to the .outbox folder instead of being sent.
+modules:
+  mail:
+    appUrl: http://localhost:5173
+    transport: outbox
+    outboxDir: .outbox/development
+  auth:
+    baseUrl: http://localhost:5173
+    secureCookies: false
+    signUp: true

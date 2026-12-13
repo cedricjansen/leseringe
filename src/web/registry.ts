@@ -1,7 +1,8 @@
 import type { WebRegistry } from './core/module.ts';
+import { authWebModule } from './modules/auth/index.ts';
 
 /**
  * Screens of every module built into the app. To add one: create its folder under
  * modules/ and add one line here.
  */
-export const webRegistry: WebRegistry = [];
+export const webRegistry: WebRegistry = [authWebModule];

@@ -1,0 +1,27 @@
+# Email texts in English. Edit freely; the app checks them at start.
+# Placeholders: {{appName}}, {{appUrl}}, and per template those listed in the comment.
+# In "body", a blank line starts a new paragraph, and a line that is only {{code}} becomes a large code box.
+
+# Values: {{code}}, {{minutes}}
+sign-up-code:
+  subject: "{{code}} is your code for {{appName}}"
+  heading: Confirm your email
+  body: |
+    Welcome to {{appName}}! Enter this code to create your account:
+
+    {{code}}
+
+    The code is valid for {{minutes}} minutes and works once.
+  footer: If you did not try to sign up, you can ignore this email. Nobody can use your address without this code.
+
+# Values: {{code}}, {{minutes}}
+reset-code:
+  subject: "{{code}} is your code to reset your password"
+  heading: Reset your password
+  body: |
+    Enter this code to choose a new password:
+
+    {{code}}
+
+    The code is valid for {{minutes}} minutes and works once.
+  footer: If you did not ask for this, you can ignore this email. Your password stays as it is.
