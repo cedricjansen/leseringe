@@ -66,3 +66,42 @@ a module is switched on or not, so switching a module off keeps its data.
 - Commits on `main` are refused by the pre-commit hook; only the release command may commit there
   (it sets `OLYMPIC_RELEASE=1`). Merges into `main` run `npm run check` first.
 - Dependency updates arrive on their own branch (`fix/deps-...`), installed with exact versions (`.npmrc` sets `save-exact`).
+
+## Releasing and deploying
+
+Everything is started by hand from this PC; nothing deploys by itself. The server is set in
+`config/deploy.yaml`; its host key is pinned in `deploy/known_hosts`. The SSH key must be in the
+Windows ssh-agent (`ssh-add -l` in PowerShell shows it).
+
+| Command | What it does |
+|---|---|
+| `npm run release [-- major\|minor\|patch]` | On a clean `main`: runs `npm run check`, picks the version from the commit messages (`fix:` patch, `feat:` minor, `!`/`BREAKING CHANGE` major; the first release is 1.0.0), writes `CHANGELOG.md`, commits and tags `vx.y.z-hash` |
+| `npm run deploy [-- vx.y.z-hash]` | Deploys the latest release, or a named earlier one, to production. Refuses anything that is not a release on `main` |
+| `npm run deploy:staging [-- branch]` | Deploys the checked-out commit (or a named branch) to staging |
+| `npm run deploy:setup -- staging\|production` | One-time, repeatable server set-up: folders, database, domain, web backend, service |
+| `npm run secrets -- list\|generate\|set\|remove <target> [NAME]` | Manages a target's secrets |
+
+A deployment builds the commit in a clean checkout (with all checks), uploads it, installs the
+production dependencies, then on the server: dumps the database, runs the migrations, switches to
+the new release, restarts the service and checks health and version. If the check fails, the
+previous release is started again automatically.
+
+**Migrations must keep the previous release working**: add tables and columns first; remove or
+rename them only in a later release, once no running release uses them.
+
+### Secrets
+
+No secret is stored on this PC, in the repository or in `config/`.
+
+- The database password stays in `~/.pgpass` on the server, where Uberspace manages it. To change
+  it, follow the Uberspace manual (ALTER ROLE, then update `~/.pgpass`) and restart the services.
+- App secrets are encrypted on the server with `systemd-creds` and decrypted by systemd only for
+  the app's service. `npm run secrets -- generate staging AUTH_SECRET` makes a random value on the
+  server that nobody sees; `set` asks for a value without showing it. The service restarts so the
+  change takes effect. Staging and production have separate secrets.
+
+### Node.js on the server
+
+Uberspace provides Node.js 26 and updates its patch version by itself. When a deploy warns that
+the server runs another patch version, move `.node-version` and `engines.node` to it (branch,
+`npm ci`, `npm run check`, merge).
