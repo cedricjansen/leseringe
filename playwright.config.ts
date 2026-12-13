@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
   reporter: 'list',
+  // Generous for a busy machine: tests run in parallel against one server.
+  expect: { timeout: 10_000 },
   use: { baseURL: `http://127.0.0.1:${String(port)}` },
   projects: [{ name: 'iphone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } }],
   webServer: {

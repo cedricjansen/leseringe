@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
@@ -62,12 +62,14 @@ export function GroupScreen() {
   const [groups, setGroups] = useState<readonly MyGroup[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<GroupDetail | null>(null);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<'switch' | 'new' | null>(null);
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Each reload asks for the list again, and then shows the preferred group if still there.
   const [reload, setReload] = useState<{ prefer: string | null | undefined }>({ prefer: undefined });
+  // Counts loaded lists, so the chosen group's details are fetched again after each one.
+  const [listed, setListed] = useState(0);
   const load = useCallback((prefer?: string | null) => {
     // Leaving or deleting the group closes its settings.
     if (prefer === null) transition('back', () => setSettings(false));
@@ -85,6 +87,7 @@ export function GroupScreen() {
       const id = pickGroup(result.data.groups, reload.prefer === undefined ? savedGroup() : reload.prefer);
       setGroups(result.data.groups);
       setSelected(id);
+      setListed((n) => n + 1);
       saveGroup(id);
     });
     return () => {
@@ -103,17 +106,17 @@ export function GroupScreen() {
     return () => {
       current = false;
     };
-  }, [selected, load, reload]);
+  }, [selected, load, listed]);
 
   const choose = (id: string) => {
     setSettings(false);
     setSelected(id);
     saveGroup(id);
-    setSheet(false);
+    setSheet(null);
   };
 
   const created = (group: MyGroup) => {
-    setSheet(false);
+    setSheet(null);
     load(group.id);
   };
 
@@ -134,12 +137,22 @@ export function GroupScreen() {
   }
   return (
     <>
-      <button type="button" className="group-pill" onClick={() => setSheet(true)} aria-label={t('groups.switch', { name: current?.name ?? '' })}>
-        <span>{current?.name}</span>
-        <Chevron />
-      </button>
+      <div className="group-bar">
+        <button type="button" className="group-pill" onClick={() => setSheet('switch')} aria-label={t('groups.switch', { name: current?.name ?? '' })}>
+          <span>{current?.name}</span>
+          <Chevron />
+        </button>
+        <button type="button" className="round-button" onClick={() => setSheet('new')} aria-label={t('groups.newGroup')}>
+          <PlusIcon />
+        </button>
+      </div>
       {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} />}
-      {sheet && <GroupSheet groups={groups} selected={selected} onChoose={choose} onCreated={created} onClose={() => setSheet(false)} />}
+      {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
+      {sheet === 'new' && (
+        <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)}>
+          <NewGroupForm onCreated={created} autoFocus />
+        </Sheet>
+      )}
     </>
   );
 }
@@ -152,25 +165,18 @@ function Chevron() {
   );
 }
 
-/** FR-GROUP-006: the list scrolls, has a search from 7 groups on, and shortens long names. */
-function GroupSheet({
-  groups,
-  selected,
-  onChoose,
-  onCreated,
-  onClose,
-}: {
-  readonly groups: readonly MyGroup[];
-  readonly selected: string;
-  readonly onChoose: (id: string) => void;
-  readonly onCreated: (group: MyGroup) => void;
-  readonly onClose: () => void;
-}) {
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <path d="M8 2.5v11M2.5 8h11" />
+    </svg>
+  );
+}
+
+/** A sheet from the bottom over everything, closed with Done, a tap outside or Escape. */
+function Sheet({ title, onClose, children }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode }) {
   const { t } = useI18n();
-  const [query, setQuery] = useState('');
   const titleId = useId();
-  const needle = query.trim().toLocaleLowerCase();
-  const shown = needle ? groups.filter((g) => g.name.toLocaleLowerCase().includes(needle)) : groups;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -186,38 +192,60 @@ function GroupSheet({
       <div className="scrim" onClick={onClose} aria-hidden="true" />
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="sheet-head">
-          <b id={titleId}>{t('groups.groups')}</b>
+          <b id={titleId}>{title}</b>
           <button type="button" className="link" onClick={onClose}>
             {t('groups.close')}
           </button>
         </div>
-        {groups.length >= SEARCH_FROM && (
-          <input className="field" type="search" placeholder={t('groups.search')} aria-label={t('groups.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
-        )}
-        <div className="list group-list">
-          {shown.map((g) => (
-            <button key={g.id} type="button" className="row" onClick={() => onChoose(g.id)} aria-current={g.id === selected ? 'true' : undefined}>
-              <span className="grow">
-                <b className="one">{g.name}</b>
-                <span className="sub">{g.memberCount === 1 ? t('groups.member') : t('groups.members', { count: g.memberCount })}</span>
-              </span>
-              <span className="link" aria-hidden="true">
-                {g.id === selected ? '✓' : ''}
-              </span>
-            </button>
-          ))}
-          {shown.length === 0 && <div className="row sub">{t('groups.noMatch')}</div>}
-        </div>
-        <h2>{t('groups.newGroup')}</h2>
-        <NewGroupForm onCreated={onCreated} />
+        {children}
       </div>
     </>,
     document.body,
   );
 }
 
+/** FR-GROUP-006: the list scrolls, has a search from 7 groups on, and shortens long names. */
+function GroupSheet({
+  groups,
+  selected,
+  onChoose,
+  onClose,
+}: {
+  readonly groups: readonly MyGroup[];
+  readonly selected: string;
+  readonly onChoose: (id: string) => void;
+  readonly onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = needle ? groups.filter((g) => g.name.toLocaleLowerCase().includes(needle)) : groups;
+
+  return (
+    <Sheet title={t('groups.groups')} onClose={onClose}>
+      {groups.length >= SEARCH_FROM && (
+        <input className="field" type="search" placeholder={t('groups.search')} aria-label={t('groups.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      )}
+      <div className="list group-list">
+        {shown.map((g) => (
+          <button key={g.id} type="button" className="row" onClick={() => onChoose(g.id)} aria-current={g.id === selected ? 'true' : undefined}>
+            <span className="grow">
+              <b className="one">{g.name}</b>
+              <span className="sub">{g.memberCount === 1 ? t('groups.member') : t('groups.members', { count: g.memberCount })}</span>
+            </span>
+            <span className="link" aria-hidden="true">
+              {g.id === selected ? '✓' : ''}
+            </span>
+          </button>
+        ))}
+        {shown.length === 0 && <div className="row sub">{t('groups.noMatch')}</div>}
+      </div>
+    </Sheet>
+  );
+}
+
 /** FR-GROUP-005, FR-GROUP-007: the creator names the group and sets its visibility. */
-function NewGroupForm({ onCreated }: { readonly onCreated: (group: MyGroup) => void }) {
+function NewGroupForm({ onCreated, autoFocus = false }: { readonly onCreated: (group: MyGroup) => void; readonly autoFocus?: boolean }) {
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('private');
@@ -239,7 +267,7 @@ function NewGroupForm({ onCreated }: { readonly onCreated: (group: MyGroup) => v
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate>
-      <NameAndVisibility name={name} setName={setName} visibility={visibility} setVisibility={setVisibility} />
+      <NameAndVisibility name={name} setName={setName} visibility={visibility} setVisibility={setVisibility} autoFocus={autoFocus} />
       {error && (
         <p className="error" role="alert">
           {t('groups.error')}
@@ -257,16 +285,18 @@ function NameAndVisibility({
   setName,
   visibility,
   setVisibility,
+  autoFocus = false,
 }: {
   readonly name: string;
   readonly setName: (name: string) => void;
   readonly visibility: Visibility;
   readonly setVisibility: (visibility: Visibility) => void;
+  readonly autoFocus?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <>
-      <input className="field" aria-label={t('groups.name')} placeholder={t('groups.name')} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="field" aria-label={t('groups.name')} placeholder={t('groups.name')} maxLength={NAME_MAX} value={name} autoFocus={autoFocus} onChange={(e) => setName(e.target.value)} />
       <select className="field" aria-label={t('groups.visibility')} value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>
         {VISIBILITIES.map((v) => (
           <option key={v} value={v}>

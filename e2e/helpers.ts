@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -6,10 +7,12 @@ import type { Page } from '@playwright/test';
 const OUTBOX = resolve(import.meta.dirname, '..', '.outbox', 'test');
 export const PASSWORD = 'a long test passphrase';
 
-let counter = 0;
-/** An address no other test uses. */
+/**
+ * An address no other test uses, also across parallel workers: a reused address would have to
+ * wait 120 seconds for its next code (NFR-SEC-007).
+ */
 export function newEmail(): string {
-  return `e2e-${String(Date.now())}-${String(++counter)}@example.org`;
+  return `e2e-${randomUUID()}@example.org`;
 }
 
 /** Waits for the code mailed to an address and removes the mail. */
@@ -23,9 +26,15 @@ export async function codeFor(email: string): Promise<string> {
       // Not created yet.
     }
     for (const file of files) {
-      const mail = JSON.parse(readFileSync(join(OUTBOX, file), 'utf8')) as { to: string; text: string };
+      let mail: { to: string; text: string };
+      try {
+        mail = JSON.parse(readFileSync(join(OUTBOX, file), 'utf8')) as { to: string; text: string };
+      } catch {
+        // Taken by another worker meanwhile, or not completely written yet.
+        continue;
+      }
       if (mail.to === email) {
-        rmSync(join(OUTBOX, file));
+        rmSync(join(OUTBOX, file), { force: true });
         return /\b(\d{6})\b/.exec(mail.text)?.[1] ?? '';
       }
     }
@@ -39,7 +48,8 @@ export async function signUp(page: Page, name = 'Anna'): Promise<string> {
   const email = newEmail();
   const origin = new URL(page.url() === 'about:blank' ? 'http://127.0.0.1:4317' : page.url()).origin;
   const headers = { origin };
-  await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en' } });
+  const requested = await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en' } });
+  if (requested.status() !== 202) throw new Error(`Code request failed: ${String(requested.status())} ${await requested.text()}`);
   const code = await codeFor(email);
   const response = await page.request.post('/api/auth/sign-up', { headers, data: { email, code, displayName: name, password: PASSWORD, language: 'en' } });
   if (response.status() !== 201) throw new Error(`Sign-up failed: ${String(response.status())}`);
