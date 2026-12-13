@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AuditEvent } from './audit.ts';
 import { buildApp } from './app.ts';
 import { parseConfig } from './config.ts';
-import { createPool } from './db/pool.ts';
+import { z } from 'zod';
+import { sameOrigin, testOptions } from '../../../tests/app-options.ts';
 import { createLogger, LOG_FIELDS } from './log.ts';
 import { defineModule, type Registry } from './module.ts';
 
@@ -12,16 +13,16 @@ const registry: Registry = [
   defineModule({
     name: 'notes',
     routes(scope) {
-      scope.get('/:id', { config: { audit: { action: 'notes.read', target: 'id' } } }, async (request, reply) => {
+      scope.get('/:id', { config: { permission: 'public', audit: { action: 'notes.read', target: 'id' } }, schema: { params: z.strictObject({ id: z.string() }) } }, async (request, reply) => {
         const { id } = request.params as { id: string };
         if (id === 'forbidden') return reply.code(403).send({ error: 'forbidden' });
         return { id };
       });
-      scope.post('/', { config: { audit: { action: 'notes.create' } } }, async () => ({ ok: true }));
-      scope.get('/boom/now', { config: { audit: { action: 'notes.boom' } } }, async () => {
+      scope.post('/', { config: { permission: 'public', audit: { action: 'notes.create' } }, schema: { body: z.strictObject({}) } }, async () => ({ ok: true }));
+      scope.get('/boom/now', { config: { permission: 'public', audit: { action: 'notes.boom' } } }, async () => {
         throw new Error('secret detail: anna@example.com');
       });
-      scope.get('/plain/ok', { config: { audit: false } }, async () => ({ ok: true }));
+      scope.get('/plain/ok', { config: { permission: 'public', audit: false } }, async () => ({ ok: true }));
     },
   }),
 ];
@@ -34,7 +35,7 @@ async function app(audit = { record: async (e: AuditEvent) => void events.push(e
     config: parseConfig('modules:\n  notes: { enabled: true }\n', registry),
     registry,
     version: '0.0.0-0000000',
-    db: createPool('postgres://unused@127.0.0.1:1/none'),
+    ...testOptions(),
     audit,
     logger: createLogger((line) => lines.push(line)),
   });
@@ -54,7 +55,9 @@ describe('NFR-LOG-001: every request is logged to stdout as one structured line'
     await server.close();
     const requests = entries().filter((e) => e['event'] === 'request');
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({ method: 'GET', route: '/api/notes/:id', status: 200, reqId: response.headers['x-request-id'] });
+    // The unknown query parameter is refused (NFR-SEC-002), and it is not logged either.
+    expect(requests[0]).toMatchObject({ method: 'GET', route: '/api/notes/:id', status: 400, reqId: response.headers['x-request-id'] });
+    expect(lines.join('\n')).not.toContain('private');
     expect(requests[0]?.['time']).toEqual(expect.any(String));
     expect(requests[0]?.['ms']).toEqual(expect.any(Number));
     expect(lines.join('\n')).not.toContain(ID);
@@ -127,29 +130,25 @@ describe('NFR-SEC-012: requests cannot forge log lines', () => {
 
 describe('NFR-CORE-AUDIT: every route declares its audit event, and it is written', () => {
   it('refuses to start with an API route that declares nothing', async () => {
-    const broken: Registry = [defineModule({ name: 'bad', routes: (scope) => void scope.get('/x', async () => ({})) })];
+    const broken: Registry = [defineModule({ name: 'bad', routes: (scope) => void scope.get('/x', { config: { permission: 'public' } }, async () => ({})) })];
     await expect(
       buildApp({
         config: parseConfig('modules:\n  bad: { enabled: true }\n', broken),
         registry: broken,
         version: '0.0.0-0000000',
-        db: createPool('postgres://unused@127.0.0.1:1/none'),
-        audit: { record: async () => undefined },
-        logger: createLogger(() => undefined),
+        ...testOptions(),
       }),
     ).rejects.toThrow(/GET \/api\/bad\/x must declare config\.audit/);
   });
 
   it('refuses an invalid action name', async () => {
-    const broken: Registry = [defineModule({ name: 'bad', routes: (scope) => void scope.get('/x', { config: { audit: { action: 'Read Stuff' } } }, async () => ({})) })];
+    const broken: Registry = [defineModule({ name: 'bad', routes: (scope) => void scope.get('/x', { config: { permission: 'public', audit: { action: 'Read Stuff' } } }, async () => ({})) })];
     await expect(
       buildApp({
         config: parseConfig('modules:\n  bad: { enabled: true }\n', broken),
         registry: broken,
         version: '0.0.0-0000000',
-        db: createPool('postgres://unused@127.0.0.1:1/none'),
-        audit: { record: async () => undefined },
-        logger: createLogger(() => undefined),
+        ...testOptions(),
       }),
     ).rejects.toThrow(/invalid audit action/);
   });
@@ -174,7 +173,7 @@ describe('NFR-CORE-AUDIT: every route declares its audit event, and it is writte
         throw Object.assign(new Error('db down'), { code: 'ECONNREFUSED' });
       },
     });
-    const response = await server.inject({ method: 'POST', url: '/api/notes/' });
+    const response = await server.inject({ method: 'POST', url: '/api/notes/', headers: sameOrigin, payload: {} });
     await server.close();
     expect(response.statusCode).toBe(200);
     expect(entries()).toContainEqual(expect.objectContaining({ event: 'audit_error', errorCode: 'ECONNREFUSED' }));

@@ -6,12 +6,13 @@ import { buildApp } from './core/app.ts';
 import { loadConfig } from './core/config.ts';
 import { createPool } from './core/db/pool.ts';
 import { createLogger } from './core/log.ts';
+import { noAccess } from '../../tests/app-options.ts';
 import { databaseAuditSink, eventsForRequest } from './modules/audit/index.ts';
 import { MODULE_NAME } from './core/module.ts';
 import { registry } from './registry.ts';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const quiet = { logger: createLogger(() => undefined) };
+const quiet = { logger: createLogger(() => undefined), access: noAccess };
 
 describe('NFR-CFG-003: the registry in code lists every module', () => {
   it('has unique, valid names, each with its own folder', () => {
