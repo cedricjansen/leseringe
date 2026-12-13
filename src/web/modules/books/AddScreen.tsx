@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
+import { Spinner } from '../../core/Spinner.tsx';
 import { BookCover } from './BookCover.tsx';
+import { countryOptions } from './countries.ts';
+import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 
 /** A search result (FR-BOOK-002). */
 interface Found {
@@ -29,22 +32,16 @@ interface Regions {
 
 const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
-const SEARCH_DELAY_MS = 400;
+const SEARCH_DELAY_MS = 250;
 
-/** Countries of a ring, by name in the reader's language (FR-MAP-005). */
-export function countryOptions(codes: readonly string[], language: string): { code: string; name: string }[] {
-  let names: Intl.DisplayNames | null = null;
-  try {
-    names = new Intl.DisplayNames([language], { type: 'region' });
-  } catch {
-    names = null;
-  }
-  return codes
-    .map((code) => ({ code, name: names?.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, language));
+/** The answer shown; while a newer search runs, it stays until that one arrives. */
+interface Answer {
+  readonly results: readonly Found[];
+  readonly failed: boolean;
 }
 
-type Search = { state: 'idle' } | { state: 'busy' } | { state: 'done'; results: readonly Found[]; failed: boolean };
+/** The same words, written another way, are the same search. */
+const searchKey = (query: string) => query.toLocaleLowerCase().replace(/\s+/gu, ' ').trim();
 
 /**
  * The Add tab (T10): search a book library or enter a book oneself, choose its ring and, if
@@ -54,10 +51,12 @@ export function AddScreen() {
   const { t, language } = useI18n();
   const [step, setStep] = useState<'search' | 'details'>('search');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState<Search>({ state: 'idle' });
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [searching, setSearching] = useState(false);
+  const answers = useRef(new Map<string, Answer>());
   const [draft, setDraft] = useState<{ title: string; author: string; coverUrl: string | null; own: boolean }>({ title: '', author: '', coverUrl: null, own: true });
   const [ring, setRing] = useState<string | null>(null);
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState<CountryChoice | null>(null);
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   const [listed, setListed] = useState(0);
@@ -93,20 +92,31 @@ export function AddScreen() {
     setNotice(null);
     clearTimeout(timer.current);
     const q = value.trim();
+    asked.current++;
     if (q.length < 2) {
-      asked.current++;
-      setSearch({ state: 'idle' });
+      setSearching(false);
+      setAnswer(null);
       return;
     }
-    setSearch({ state: 'busy' });
+    // Asked before in this visit: shown at once.
+    const known = answers.current.get(searchKey(q));
+    if (known) {
+      setSearching(false);
+      setAnswer(known);
+      return;
+    }
+    setSearching(true);
     timer.current = setTimeout(() => {
       const ask = ++asked.current;
+      const show = (next: Answer) => {
+        if (!next.failed) answers.current.set(searchKey(q), next);
+        if (ask !== asked.current) return;
+        setAnswer(next);
+        setSearching(false);
+      };
       void api<{ results: Found[]; failed: boolean }>('GET', `books/search?q=${encodeURIComponent(q)}`)
-        .then((result) => {
-          if (ask !== asked.current) return;
-          setSearch(result.ok ? { state: 'done', results: result.data.results, failed: result.data.failed } : { state: 'done', results: [], failed: true });
-        })
-        .catch(() => ask === asked.current && setSearch({ state: 'done', results: [], failed: true }));
+        .then((result) => show(result.ok ? result.data : { results: [], failed: true }))
+        .catch(() => show({ results: [], failed: true }));
     }, SEARCH_DELAY_MS);
   };
 
@@ -114,14 +124,14 @@ export function AddScreen() {
     transition('forward', () => {
       setDraft(next);
       setRing(null);
-      setCountry('');
+      setCountry(null);
       setError(null);
       setNotice(null);
       setStep('details');
     });
   const back = () => transition('back', () => setStep('search'));
 
-  const countries = useMemo(() => (ring && regions ? countryOptions(regions.countries[ring] ?? [], language) : []), [ring, regions, language]);
+  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
 
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -135,7 +145,7 @@ export function AddScreen() {
       ring,
       ...(author ? { author } : {}),
       ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
-      ...(country ? { country } : {}),
+      ...(country ? { country: country.code } : {}),
     }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
@@ -145,7 +155,8 @@ export function AddScreen() {
     transition('back', () => {
       setStep('search');
       setQuery('');
-      setSearch({ state: 'idle' });
+      setAnswer(null);
+      setSearching(false);
       setNotice(t('books.started', { title }));
       setListed((n) => n + 1);
     });
@@ -199,7 +210,8 @@ export function AddScreen() {
               className={`pick-${r}${ring === r ? ' on' : ''}`}
               onClick={() => {
                 setRing(r);
-                setCountry('');
+                // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
+                setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
               }}
             >
               <i aria-hidden="true" />
@@ -208,20 +220,19 @@ export function AddScreen() {
           ))}
         </div>
 
-        {ring && (
-          <>
-            <p className="section-title">{t('books.where')}</p>
-            <select className="field" aria-label={t('books.where')} value={country} onChange={(e) => setCountry(e.target.value)}>
-              <option value="">{t('books.noCountry')}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <p className="section-footer">{t('books.whereHelp')}</p>
-          </>
-        )}
+        <p className="section-title">{t('books.where')}</p>
+        <CountryPicker
+          options={countries}
+          rings={regions?.rings ?? []}
+          ring={ring}
+          value={country}
+          onChange={(choice) => {
+            setCountry(choice);
+            // Chosen from a ring's list, the country also chooses that ring.
+            if (choice) setRing(choice.ring);
+          }}
+        />
+        <p className="section-footer">{t('books.whereHelp')}</p>
 
         <button type="submit" className="primary" disabled={busy || !ring || !draft.title.trim()}>
           {t('books.start')}
@@ -246,10 +257,14 @@ export function AddScreen() {
         onChange={(e) => type(e.target.value)}
         autoComplete="off"
       />
-      {search.state === 'busy' && <p className="sub hint">{t('books.searching')}</p>}
-      {search.state === 'done' && search.results.length > 0 && (
-        <div className="list results">
-          {search.results.map((found, index) => (
+      {searching && (
+        <div className="searching">
+          <Spinner label={t('books.searching')} />
+        </div>
+      )}
+      {answer && answer.results.length > 0 && (
+        <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>
+          {answer.results.map((found, index) => (
             <button
               key={index}
               type="button"
@@ -265,7 +280,7 @@ export function AddScreen() {
           ))}
         </div>
       )}
-      {search.state === 'done' && search.results.length === 0 && <p className="sub hint">{t(search.failed ? 'books.searchFailed' : 'books.noResults')}</p>}
+      {!searching && answer && answer.results.length === 0 && <p className="sub hint">{t(answer.failed ? 'books.searchFailed' : 'books.noResults')}</p>}
       <button type="button" className="link own" onClick={() => choose({ title: query.trim(), author: '', coverUrl: null, own: true })}>
         {t('books.own')}
       </button>

@@ -4,7 +4,7 @@ import type { ModuleContext } from '../../core/module.ts';
 import { LIMITS, text } from '../../core/security/text.ts';
 import { booksOf, startBook } from './db/books.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
-import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch } from './sources.ts';
+import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch, type Found } from './sources.ts';
 
 export interface BookRouteOptions {
   readonly fetch: Fetch;
@@ -40,9 +40,40 @@ class CoverCache {
 
 const ring = z.enum(RINGS);
 
+/** Searches kept for a while, so typing back and forth or a second reader asks the services once. */
+class SearchCache {
+  readonly #entries = new Map<string, { at: number; results: Found[] }>();
+  readonly #max: number;
+  readonly #ttlMs: number;
+  constructor(max: number, ttlMs: number) {
+    this.#max = max;
+    this.#ttlMs = ttlMs;
+  }
+  static key(query: string): string {
+    return query.toLocaleLowerCase().replace(/\s+/gu, ' ').trim();
+  }
+  get(query: string, now: number): Found[] | undefined {
+    const key = SearchCache.key(query);
+    const entry = this.#entries.get(key);
+    if (!entry || now - entry.at > this.#ttlMs) return undefined;
+    this.#entries.delete(key);
+    this.#entries.set(key, entry);
+    return entry.results;
+  }
+  set(query: string, results: Found[], now: number): void {
+    this.#entries.set(SearchCache.key(query), { at: now, results });
+    while (this.#entries.size > this.#max) {
+      const oldest = this.#entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.#entries.delete(oldest);
+    }
+  }
+}
+
 /** Books: search, covers, and starting a book (T10). */
 export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: BookRouteOptions): void {
   const covers = new CoverCache(200);
+  const searches = new SearchCache(500, 30 * 60_000);
   const me = (request: { actorId?: string | null }) => request.actorId ?? '';
 
   // FR-MAP-005: the countries each ring offers; names come from the browser.
@@ -57,7 +88,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     },
     async (request) => {
       if (!options.search) return { results: [], failed: true };
-      return searchBooks((request.query as { q: string }).q, options.fetch);
+      const { q } = request.query as { q: string };
+      const known = searches.get(q, Date.now());
+      if (known) return { results: known, failed: false };
+      const answer = await searchBooks(q, options.fetch);
+      // Only real answers are kept; after a failure the next search asks again.
+      if (!answer.failed) searches.set(q, answer.results, Date.now());
+      return answer;
     },
   );
 

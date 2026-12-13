@@ -8,7 +8,12 @@ test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and 
   await page.getByLabel('Title', { exact: true }).fill('Kafka am Strand');
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
   await page.getByRole('radio', { name: 'Asia' }).click();
-  await page.getByLabel('Pin on the map (optional)').selectOption({ label: 'Japan' });
+  // Only Asia's countries are offered, and typing filters them.
+  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  await where.fill('ja');
+  await expect(page.getByRole('option', { name: /Germany/ })).toHaveCount(0);
+  await page.getByRole('option', { name: /Japan/ }).click();
+  await expect(where).toHaveValue('Japan');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Kafka am Strand” is on your list now.', { exact: false })).toBeVisible();
   await expect(page.getByText('Reading now')).toBeVisible();
@@ -46,4 +51,58 @@ test('FR-BOOK-002: when the search is down, the own entry still works', async ({
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   // What was typed becomes the title.
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Anything');
+});
+
+test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Die Blechtrommel');
+  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  await where.click();
+  for (const ring of ['Europe', 'Asia', 'Africa', 'Oceania', 'Americas']) await expect(page.getByRole('group', { name: ring })).toBeVisible();
+  await where.fill('germ');
+  await expect(page.getByRole('option')).toHaveText(['No country', /Germany/]);
+  await where.press('ArrowDown');
+  await where.press('Enter');
+  await expect(where).toHaveValue('Germany');
+  await expect(page.getByRole('radio', { name: 'Europe' })).toBeChecked();
+  // Another ring: the country does not belong to it, so it is cleared.
+  await page.getByRole('radio', { name: 'Asia' }).click();
+  await expect(where).toHaveValue('');
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
+});
+
+test('FR-BOOK-002: a loading ring while searching; earlier results stay until new ones arrive', async ({ page }) => {
+  await signUp(page);
+  let release: () => void = () => undefined;
+  let held: () => void = () => undefined;
+  const slowAsked = new Promise<void>((resolve) => (held = resolve));
+  await page.route('**/api/books/search?**', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    if (q === 'Schwarm 2') {
+      const wait = new Promise<void>((resolve) => (release = resolve));
+      held();
+      await wait;
+    }
+    await route.fulfill({ json: { failed: false, results: [{ title: `Result for ${q}`, author: null, coverUrl: null, year: null }] } });
+  });
+  await page.goto('/add');
+  const field = page.getByLabel('Search title or author');
+  await field.fill('Schwarm');
+  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await field.fill('Schwarm 2');
+  await expect(page.getByRole('status', { name: 'Searching …' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await slowAsked;
+  release();
+  await expect(page.getByRole('button', { name: /Result for Schwarm 2/ })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Searching …' })).toHaveCount(0);
+  // Back to the first words: answered from memory, without asking again.
+  let askedAgain = false;
+  page.on('request', (request) => (askedAgain ||= request.url().includes('/api/books/search')));
+  await field.fill('schwarm ');
+  await expect(page.getByRole('button', { name: 'Result for Schwarm', exact: true })).toBeVisible();
+  expect(askedAgain).toBe(false);
 });
