@@ -130,7 +130,7 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
     const mail = await nextMail(email.toLowerCase());
     const code = codeOf(mail);
     expect(mail).toMatchObject({ template: 'sign-up-code', language: 'de' });
-    expect(mail.subject).toBe(`${code} ist dein Code für Olympic Reading`);
+    expect(mail.subject).toBe(`${code} ist dein Code für Leseringe`);
     expect(mail.html).toContain(`>${code}</p>`);
 
     // Nothing is stored about the person before the code is confirmed.
@@ -183,7 +183,7 @@ describe('FR-AUTH-001, FR-AUTH-002: sign-up with email, display name and passwor
     expect([response.statusCode, response.body]).toEqual([fresh.statusCode, fresh.body]);
     const mail = await nextMail(email.toLowerCase());
     // No code, and in the account's own language.
-    expect(mail).toMatchObject({ template: 'account-exists', language: 'de', subject: 'Du hast schon ein Konto bei Olympic Reading' });
+    expect(mail).toMatchObject({ template: 'account-exists', language: 'de', subject: 'Du hast schon ein Konto bei Leseringe' });
     expect(mail.text).not.toMatch(/\b\d{6}\b/);
     expect(mail.text).toContain('Passwort vergessen?');
   });
