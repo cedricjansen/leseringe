@@ -20,8 +20,21 @@ describe('migrations', () => {
 
   it('collect every module\'s migrations and apply them in timestamp order', async () => {
     const ran = await migrate(database.url);
-    expect(ran).toEqual(['20261213120000_users_and_app_roles', '20261213120100_groups_and_memberships']);
-    expect(await tables()).toEqual(['app_roles', 'group_roles', 'groups', 'memberships', 'schema_migrations', 'user_app_roles', 'users']);
+    expect(ran).toEqual([
+      '20261213120000_users_and_app_roles',
+      '20261213120100_groups_and_memberships',
+      '20261213150000_audit_events',
+    ]);
+    expect(await tables()).toEqual([
+      'app_roles',
+      'audit_events',
+      'group_roles',
+      'groups',
+      'memberships',
+      'schema_migrations',
+      'user_app_roles',
+      'users',
+    ]);
   });
 
   it('do nothing when there is nothing new', async () => {
@@ -30,8 +43,8 @@ describe('migrations', () => {
 
   it('can be rolled back completely and applied again', async () => {
     const down = await migrate(database.url, 'down', 100);
-    expect(down).toHaveLength(2);
+    expect(down).toHaveLength(3);
     expect(await tables()).toEqual(['schema_migrations']);
-    expect(await migrate(database.url)).toHaveLength(2);
+    expect(await migrate(database.url)).toHaveLength(3);
   });
 });

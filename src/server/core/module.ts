@@ -19,6 +19,8 @@ export interface ModuleContext<Settings = Record<string, never>> {
 export interface Job {
   readonly name: string;
   readonly intervalMs: number;
+  /** Also run once shortly after start, so restarts (e.g. deployments) cannot postpone it forever. */
+  readonly runOnStart?: boolean;
   run(): Promise<void>;
 }
 

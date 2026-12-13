@@ -4,5 +4,6 @@
 # No secrets here (NFR-CFG-004): they come from environment variables or secret files.
 modules:
   system: { enabled: true }
+  audit: { enabled: true }
   auth: { enabled: true }
   groups: { enabled: true }
