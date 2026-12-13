@@ -54,6 +54,9 @@ try {
         `--keep-releases ${String(target.keepReleases)}`,
         `--keep-dumps ${String(target.keepDumps)}`,
       ].join(' '),
+      // NFR-SEC-014: the nightly backup runs from the current release; start its timer once the
+      // backup key exists (npm run secrets -- generate <target> BACKUP_KEY).
+      `if [ -f ~/${target.credentials}/BACKUP_KEY.cred ] && [ -f ~/.config/systemd/user/${target.service}-backup.timer ]; then systemctl --user enable --now ${sh(`${target.service}-backup.timer`)} >/dev/null 2>&1; fi`,
     ].join('\n'),
   );
   console.log(`Done: https://${target.domain}/`);

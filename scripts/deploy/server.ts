@@ -36,7 +36,8 @@ export function writeUnit(target: Target): void {
       ...(alert in backup.files ? [] : [`rm -f ~/.config/systemd/user/${alert}`]),
       'systemctl --user daemon-reload',
       `systemctl --user enable ${sh(target.service)} >/dev/null 2>&1`,
-      backup.timer ? `systemctl --user enable --now ${sh(backup.timer)} >/dev/null 2>&1` : 'true',
+      // Only once the running release has the backup script; otherwise each deploy starts it.
+      backup.timer ? `if [ -f ~/${target.base}/current/scripts/backup.ts ]; then systemctl --user enable --now ${sh(backup.timer)} >/dev/null 2>&1; fi` : 'true',
     ].join('\n'),
   );
 }
