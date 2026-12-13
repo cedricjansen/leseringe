@@ -1,0 +1,10 @@
+{
+  "add": "Add photo",
+  "change": "Change photo",
+  "remove": "Remove photo",
+  "removeQuestion": "Remove your profile photo? Your initial is shown instead.",
+  "saving": "Saving…",
+  "unreadable": "This picture could not be read. Please choose a photo (JPEG, PNG, HEIC or WebP).",
+  "tooMany": "Too many new photos for now. Please try again later.",
+  "failed": "The photo could not be saved. Please try again."
+}

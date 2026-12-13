@@ -1,0 +1,10 @@
+{
+  "add": "Foto hinzufügen",
+  "change": "Foto ändern",
+  "remove": "Foto entfernen",
+  "removeQuestion": "Dein Profilfoto entfernen? Dann wird dein Anfangsbuchstabe gezeigt.",
+  "saving": "Wird gespeichert …",
+  "unreadable": "Dieses Bild ließ sich nicht lesen. Bitte wähle ein Foto (JPEG, PNG, HEIC oder WebP).",
+  "tooMany": "Gerade zu viele neue Fotos. Bitte versuch es später noch einmal.",
+  "failed": "Das Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal."
+}

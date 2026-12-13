@@ -9,6 +9,7 @@ import type { AuditEvent } from './audit.ts';
 import { parseConfig } from './config.ts';
 import { defineModule, type Registry, type ServerModule } from './module.ts';
 import { text } from './security/text.ts';
+import { BINARY_BODY } from './security/schemas.ts';
 import type { AccessResolver } from './security/permissions.ts';
 
 const GROUP = '6a1f2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -197,6 +198,12 @@ describe('NFR-SEC-002: every input is validated against a schema; anything else 
     await expect(
       appWith({}, one((s) => void s.post('/x', { config: p, schema: { body: z.object({ a: z.string() }) } }, async () => ({})))),
     ).rejects.toThrow(/must be z\.strictObject/);
+    // A file's bytes only with the one named binary schema, not any other loose schema.
+    await expect(appWith({}, one((s) => void s.post('/x', { config: p, schema: { body: z.instanceof(Buffer) } }, async () => ({}))))).rejects.toThrow(
+      /must be z\.strictObject/,
+    );
+    const binary = await appWith({}, one((s) => void s.post('/x', { config: p, schema: { body: BINARY_BODY } }, async () => ({}))));
+    await binary.close();
   });
 });
 

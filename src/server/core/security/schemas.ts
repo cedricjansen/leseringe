@@ -3,6 +3,13 @@ import { z } from 'zod';
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
+/**
+ * The body schema of a route that takes a file's bytes (a photo upload) rather than JSON. Its
+ * content type has a parser of its own, with its own size limit, and the route checks the bytes
+ * itself (e.g. by decoding them). The only body schema allowed besides a strict object.
+ */
+export const BINARY_BODY = z.instanceof(Buffer);
+
 function isStrictObject(schema: unknown): boolean {
   const def = (schema as { _zod?: { def?: { type?: string; catchall?: { _zod?: { def?: { type?: string } } } } } } | undefined)?._zod?.def;
   return def?.type === 'object' && def.catchall?._zod?.def?.type === 'never';
@@ -20,6 +27,7 @@ export function checkRouteSchemas(route: RouteOptions): void {
   if (route.url.includes(':') && schema.params === undefined) throw new Error(`Route ${name} has parameters but no params schema.`);
   if (methods.some((m) => BODY_METHODS.has(m)) && schema.body === undefined) throw new Error(`Route ${name} must declare a body schema.`);
   for (const part of ['params', 'querystring', 'body'] as const) {
+    if (part === 'body' && schema.body === BINARY_BODY) continue;
     if (schema[part] !== undefined && !isStrictObject(schema[part])) {
       throw new Error(`Route ${name}: the ${part} schema must be z.strictObject(...), which refuses unknown fields.`);
     }

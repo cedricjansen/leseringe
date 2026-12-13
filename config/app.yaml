@@ -22,3 +22,5 @@ modules:
   books: { enabled: true }
   # T16: the world map; its data comes through the app from OpenFreeMap.
   map: { enabled: true }
+  # T17: profile photos, re-encoded by the server.
+  photos: { enabled: true }

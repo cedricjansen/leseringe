@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { User } from './api.ts';
+import type { PhotoStore } from './avatar.tsx';
 
 /** What the shell gives a sign-in screen. */
 export interface SignInProps {
@@ -56,6 +57,8 @@ export interface WebModule {
   readonly statusBar?: ComponentType<{ readonly openTab: (tab: TabId) => void }>;
   /** Views of a person for other modules' screens. */
   readonly person?: PersonViews;
+  /** FR-PROF-002: whose profile photos exist, for every Avatar in the app. */
+  readonly photos?: PhotoStore;
   /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */
   readonly signIn?: ComponentType<SignInProps>;
 }
