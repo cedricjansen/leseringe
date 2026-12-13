@@ -25,7 +25,7 @@ from this PC, image pinned by digest. Tests create and drop their own databases 
 | `npm run dev` | API server on port 3000 (restarts on change) and Vite on port 5173, which forwards `/api` |
 | `npm test` | Builds the app, then runs unit, integration and browser tests |
 | `npm run build` | Pin check, secret scan, dependency audit, lint, type check, then builds into `dist/` |
-| `npm run check` | `build` plus all tests: the local check before merging (runs automatically on a merge into `main`) |
+| `npm run check` | `build` plus all tests: the local check before merging (runs automatically on a merge into `main`, and on GitHub for every push) |
 | `npm start` | Runs the built app (`DATABASE_URL`, `PORT`, `HOST`, `APP_CONFIG` from the environment) |
 | `npm run db:up` / `db:down` | Starts / stops the local PostgreSQL container |
 | `npm run db:migrate` | Applies pending migrations to `DATABASE_URL` (`-- down 1` rolls back one) |

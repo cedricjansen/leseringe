@@ -73,3 +73,22 @@ describe('NFR-DEP-001: build, release and deploy are each one command, started b
     expect(scripts['build']).not.toMatch(/main|checkout|tag/);
   });
 });
+
+describe('CI on GitHub runs the same checks and never deploys', () => {
+  const workflow = readFileSync(join(root, '.github', 'workflows', 'check.yml'), 'utf8');
+
+  it('NFR-CORE-TEST: runs npm run check', () => {
+    expect(workflow).toMatch(/- run: npm run check$/m);
+  });
+
+  it('NFR-CFG-006: pins every action to an exact commit', () => {
+    const uses = [...workflow.matchAll(/uses: (\S+)/g)].map((m) => m[1] ?? '');
+    expect(uses.length).toBeGreaterThan(0);
+    for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/);
+  });
+
+  it('NFR-DEP-001: has no deploy or release step, and no write access', () => {
+    expect(workflow).not.toMatch(/npm run (deploy|release)|ssh |secrets\./);
+    expect(workflow).toMatch(/permissions:\n {2}contents: read/);
+  });
+});
