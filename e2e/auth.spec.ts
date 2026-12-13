@@ -56,7 +56,8 @@ test('FR-AUTH-007: reset a forgotten password with an emailed code', async ({ pa
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
-  await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
+  // The step before has the same heading: wait for the code boxes, not the heading.
+  await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
   await page.keyboard.type(await codeFor(email));
   // A complete code moves on to the new password.
   await expect(page.getByLabel('Password (at least 12 characters)')).toBeFocused();

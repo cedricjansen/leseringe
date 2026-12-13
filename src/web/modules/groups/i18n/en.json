@@ -52,5 +52,8 @@
   "becomeAdmin": "Become app admin",
   "notNow": "Not now",
   "invitationExpired": "This invitation link has expired or was revoked. Ask the group admin for a new invitation link.",
-  "joinedNone": "Nobody joined yet"
+  "joinedNone": "Nobody joined yet",
+  "replaceLink": "New link",
+  "confirmNewLink": "Create a new link? The current one stops working at once.",
+  "linkHidden": "For safety, a link is shown only right after it is made. To share it again, create a new link; the current one then stops working."
 }
