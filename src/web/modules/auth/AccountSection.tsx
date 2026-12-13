@@ -41,6 +41,12 @@ export function AccountSection() {
   // Loaded again whenever the section shows, e.g. after a passkey was added on its page.
   const { account } = useAccount();
   const [name, setName] = useState(user.displayName);
+  // The name may also change elsewhere (the photo card at the top): the field follows.
+  const [shownName, setShownName] = useState(user.displayName);
+  if (shownName !== user.displayName) {
+    setShownName(user.displayName);
+    setName(user.displayName);
+  }
   const [message, setMessage] = useState<{ key: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 

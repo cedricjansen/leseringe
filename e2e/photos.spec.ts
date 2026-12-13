@@ -37,3 +37,18 @@ test('FR-PROF-002: a file that is no picture is refused with a clear message', a
   await page.locator('.photo-card').getByLabel('Add photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await expect(page.getByRole('alert')).toContainText('This picture could not be read.');
 });
+
+test('FR-ACC-003: the name is changed right next to the photo, and everywhere at once', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await page.goto('/me');
+  const name = page.locator('.photo-card').getByLabel('Your name');
+  await expect(name).toHaveValue('Ada');
+  await name.fill('Ada Lovelace');
+  await name.press('Enter');
+  await expect(page.locator('.photo-card').getByRole('status')).toHaveText('Name saved.');
+  // The account settings below show it too.
+  await expect(page.getByLabel('Display name')).toHaveValue('Ada Lovelace');
+  await name.fill('   ');
+  await name.press('Enter');
+  await expect(name).toHaveValue('Ada Lovelace');
+});
