@@ -24,6 +24,11 @@ export default defineConfig([
     },
   },
   {
+    // FR-NOTIF-001: the service worker runs in its own scope, not in a page.
+    files: ['src/web/public/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
     files: ['src/web/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-hooks': reactHooks },

@@ -42,4 +42,4 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 
 | Task | What | Requirements | Depends on | Status |
 |---|---|---|---|---|
-| T19 | Push notifications | FR-NOTIF-001 | T12 | todo |
+| T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |

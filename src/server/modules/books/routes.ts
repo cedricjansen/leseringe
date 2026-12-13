@@ -6,7 +6,7 @@ import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
 import { boardEvents, booksOf, mapBooks, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, placePin, profileBooks, startBook, unfinishBook } from './db/books.ts';
-import { addReaction, entryOwner, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
+import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
@@ -158,6 +158,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         ring: body.ring,
         country: body.country ?? null,
       });
+      // FR-NOTIF-001, when notifications are on: the reader's groups hear of it.
+      ctx.services.notifier?.started(me(request), book);
       return reply.code(201).send({ book });
     },
   );
@@ -181,7 +183,10 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const { bookId } = request.params as { bookId: string };
       const body = request.body as { rating?: number; review?: string };
       const book = await finishBook(ctx.db, me(request), bookId, { rating: body.rating ?? null, review: body.review ?? null });
-      if (book) return { book };
+      if (book) {
+        ctx.services.notifier?.finished(me(request), book);
+        return { book };
+      }
       // Another reader's book is "not found"; one's own finished book is a conflict.
       return (await ownBook(ctx.db, me(request), bookId)) ? reply.code(409).send({ error: 'already_finished' }) : reply.code(404).send(notFound);
     },
@@ -368,9 +373,10 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   const MAX_REACTIONS = 20;
   const reactionParams = z.strictObject({ bookId: id, kind: z.enum(['started', 'finished']) });
   const emoji = z.string().max(MAX_EMOJI_LENGTH).refine(isEmoji, 'Not a single emoji.');
+  /** The entry, if the viewer may react to it. */
   const reactable = async (viewer: string, bookId: string, kind: EntryKind) => {
-    const owner = await entryOwner(ctx.db, bookId, kind);
-    return owner !== undefined && (await sharesGroup(ctx.db, viewer, owner));
+    const entry = await entryOf(ctx.db, bookId, kind);
+    return entry && (await sharesGroup(ctx.db, viewer, entry.owner)) ? entry : undefined;
   };
   const entryReactions = async (viewer: string, bookId: string, kind: EntryKind) =>
     (await reactionsOf(ctx.db, [{ bookId, kind }], viewer, await peopleOf(ctx.db, viewer, null))).get(`${bookId}-${kind}`) ?? [];
@@ -383,10 +389,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     async (request, reply) => {
       const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
       const { emoji: chosen } = request.body as { emoji: string };
-      if (!(await reactable(me(request), bookId, kind))) return reply.code(404).send(notFound);
+      const entry = await reactable(me(request), bookId, kind);
+      if (!entry) return reply.code(404).send(notFound);
       if ((await addReaction(ctx.db, { bookId, kind, userId: me(request), emoji: chosen }, MAX_REACTIONS)) === 'full') {
         return reply.code(409).send({ error: 'too_many_reactions' });
       }
+      // The entry's owner hears of it (FR-NOTIF-001), unless it is their own reaction.
+      ctx.services.notifier?.reacted(me(request), entry.owner, { bookId, kind, title: entry.title }, chosen);
       return { reactions: await entryReactions(me(request), bookId, kind) };
     },
   );
