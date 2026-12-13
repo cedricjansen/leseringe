@@ -12,10 +12,20 @@ test('FR-GROUP-005, FR-RBAC-003, FR-GROUP-002: create named groups and switch be
   await expect(page.getByText('Ada (you)')).toBeVisible();
   await expect(page.getByText('Admin', { exact: true })).toBeVisible();
 
-  // A second group, made from the switcher; a long name is shortened, not wrapped.
+  // A second group, made with the + button beside the switcher; a long name is shortened, not wrapped.
   const long = 'Neighbourhood Book Club North Side East';
+  await page.getByRole('button', { name: 'New group' }).click();
+  const create = page.getByRole('dialog', { name: 'New group' });
+  await expect(create.getByLabel('Group name')).toBeFocused();
+  await create.getByLabel('Group name').fill(long);
+  await create.getByLabel('Visibility').selectOption('public');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('button', { name: `Switch group, now ${long}` })).toBeVisible();
+
+  // The switcher only switches.
   await page.getByRole('button', { name: /^Switch group/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Groups' });
+  await expect(sheet.getByLabel('Group name')).toHaveCount(0);
   // The dimmed background covers the whole screen, tab bar included, and the sheet sits on top.
   const viewport = page.viewportSize();
   const scrim = await page.locator('.scrim').boundingBox();
@@ -26,10 +36,7 @@ test('FR-GROUP-005, FR-RBAC-003, FR-GROUP-002: create named groups and switch be
     return !nav.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   });
   expect(covered).toBe(true);
-  await sheet.getByLabel('Group name').fill(long);
-  await sheet.getByLabel('Visibility').selectOption('public');
-  await sheet.getByRole('button', { name: 'Create' }).click();
-  await expect(page.getByRole('button', { name: `Switch group, now ${long}` })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('button', { name: /^Switch group/ }).click();
   await sheet.getByRole('button', { name: /Sunday Readers/ }).click();
