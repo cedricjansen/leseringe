@@ -15,5 +15,12 @@
   "me.version": "Version {version}",
   "me.versionLink": "Version {version}: Quellcode dieser Version ansehen",
   "sheet.close": "Fertig",
-  "confirm.cancel": "Abbrechen"
+  "confirm.cancel": "Abbrechen",
+  "install.label": "Zum Home-Bildschirm",
+  "install.title": "Zum Home-Bildschirm hinzufügen",
+  "install.stepShare": "„Teilen“ (oder „⋯“)",
+  "install.stepAdd": "„Zum Home-Bildschirm“",
+  "install.button": "Zum Home-Bildschirm",
+  "install.later": "Nicht jetzt",
+  "install.short": "In Safari: „Teilen“ (oder „⋯“), dann „Zum Home-Bildschirm“."
 }

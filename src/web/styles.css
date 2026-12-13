@@ -1826,3 +1826,76 @@ main:has(.map-screen) {
 .map-screen .maplibregl-ctrl-top-right {
   top: calc(16px + env(safe-area-inset-top));
 }
+
+/* NFR-UX-002: adding the app to the home screen: one compact strip. */
+.install {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px 10px 12px;
+}
+
+.install-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  flex: none;
+}
+
+.install p {
+  margin: 2px 0 0;
+}
+
+.install .link {
+  padding: 0;
+  margin-top: 2px;
+}
+
+.install-steps {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 14px;
+  counter-reset: step;
+}
+
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.install-steps li::before {
+  counter-increment: step;
+  content: counter(step) ".";
+  color: var(--sub);
+}
+
+.install-glyph {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--tint);
+}
+
+.install-close {
+  flex: none;
+  align-self: flex-start;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  color: var(--sub);
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* On the sign-in page: first, with a coloured edge. */
+.install.prominent {
+  border: 2px solid var(--tint);
+  margin: 4px 0 16px;
+}
