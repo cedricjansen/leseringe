@@ -9,5 +9,10 @@
   "failed": "The photo could not be saved. Please try again.",
   "name": "Your name",
   "nameSaved": "Name saved.",
-  "nameInvalid": "The name needs 1 to 40 characters."
+  "nameInvalid": "The name needs 1 to 40 characters.",
+  "cropTitle": "Move and zoom",
+  "cropHint": "Drag the picture into place; zoom with two fingers or the slider.",
+  "cropLabel": "Your photo in its circle",
+  "zoom": "Zoom",
+  "use": "Use photo"
 }

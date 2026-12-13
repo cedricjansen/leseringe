@@ -1931,3 +1931,58 @@ main:has(.map-screen) {
   border: 2px solid var(--tint);
   margin: 4px 0 16px;
 }
+
+/* FR-PROF-002: placing a photo in its circle. */
+.crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.crop p {
+  margin: 0;
+  text-align: center;
+}
+
+.crop-view {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.crop-canvas {
+  display: block;
+  width: 260px;
+  height: 260px;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Outside the circle is dimmed: that part is cut away. */
+.crop-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 200px #000a;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 260px;
+}
+
+.crop-zoom input {
+  flex: 1;
+}
+
+.crop .primary {
+  width: 100%;
+  margin: 0;
+}
