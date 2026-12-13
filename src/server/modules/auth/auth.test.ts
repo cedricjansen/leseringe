@@ -281,7 +281,7 @@ describe('sign-in and sign-out', () => {
     expect(header).toMatch(/SameSite=Lax/i);
   });
 
-  it('ends the session on sign-out', async () => {
+  it('FR-ACC-002: ends the session on the server on sign-out', async () => {
     const app = await newApp();
     const { cookie } = await signUp(app);
     expect((await post(app, '/sign-out', {}, cookie)).statusCode).toBe(200);
@@ -651,5 +651,96 @@ describe('FR-AUTH-004: sign-in with Google', () => {
     googleUser(email, { name: `  ${'Ö'.repeat(50)}\u{202E}` });
     const back = await viaGoogle(app, { invitation });
     expect((await session(app, back.cookie)).user?.displayName).toBe('Ö'.repeat(40));
+  });
+});
+
+describe('account settings (T21)', () => {
+  const call = (app: FastifyInstance, method: 'GET' | 'PUT' | 'DELETE', url: string, cookie?: string, payload?: object) =>
+    app.inject({ method, url: `/api/auth${url}`, headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) }, ...(payload ? { payload } : {}) });
+  type Account = { email: string; displayName: string; password: boolean; google: boolean; passkeys: { id: string; name: string | null }[] };
+  const account = async (app: FastifyInstance, cookie: string) => (await call(app, 'GET', '/account', cookie)).json<Account>();
+  /** A passkey row as the plugin stores it (the browser part is tested in e2e/passkeys.spec.ts). */
+  async function passkeyFor(userId: string, name = 'iCloud Keychain'): Promise<string> {
+    const { rows } = await database.pool.query<{ id: string }>(
+      `INSERT INTO passkeys (user_id, name, public_key, credential_id, counter, device_type, backed_up)
+       VALUES ($1, $2, 'pk', gen_random_uuid()::text, 0, 'multiDevice', true) RETURNING id`,
+      [userId, name],
+    );
+    return rows[0]?.id ?? '';
+  }
+
+  it('shows the own address, name and ways to sign in, only to the signed-in user', async () => {
+    const app = await newApp();
+    expect((await call(app, 'GET', '/account')).statusCode).toBe(401);
+    const { cookie, email, user } = await signUp(app, { name: 'Ida' });
+    await passkeyFor(user.id);
+    expect(await account(app, cookie)).toMatchObject({ email: email.toLowerCase(), displayName: 'Ida', password: true, google: false, passkeys: [{ name: 'iCloud Keychain' }] });
+  });
+
+  it('FR-ACC-003: changes the display name, cleaned, 1 to 40 characters', async () => {
+    const app = await newApp();
+    const { cookie } = await signUp(app, { name: 'Ida' });
+    const changed = await call(app, 'PUT', '/display-name', cookie, { displayName: '  Ida\u{202E} Maria ' });
+    expect(changed.json()).toMatchObject({ user: { displayName: 'Ida Maria' } });
+    expect((await session(app, cookie)).user?.displayName).toBe('Ida Maria');
+    expect((await call(app, 'PUT', '/display-name', cookie, { displayName: ' \u{200B} ' })).statusCode).toBe(400);
+    expect((await call(app, 'PUT', '/display-name', cookie, { displayName: 'x'.repeat(41) })).statusCode).toBe(400);
+    expect((await call(app, 'PUT', '/display-name', undefined, { displayName: 'Eve' })).statusCode).toBe(401);
+  });
+
+  it('FR-ACC-004: changes the password only with the current one, and signs out other sessions', async () => {
+    const app = await newApp();
+    const { cookie, email } = await signUp(app);
+    const other = cookieOf(await post(app, '/sign-in', { email, password: PASSWORD }));
+    const newPassword = 'another long passphrase';
+    const wrong = await post(app, '/password', { currentPassword: 'not the password', newPassword }, cookie);
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json()).toEqual({ error: 'invalid_credentials' });
+    expect((await post(app, '/password', { currentPassword: PASSWORD, newPassword: 'short' }, cookie)).statusCode).toBe(400);
+
+    const changed = await post(app, '/password', { currentPassword: PASSWORD, newPassword }, cookie);
+    expect(changed.statusCode).toBe(200);
+    // This device goes on with a renewed session; the other one is signed out.
+    expect((await session(app, cookieOf(changed))).user).not.toBeNull();
+    expect((await session(app, other)).user).toBeNull();
+    expect((await post(app, '/sign-in', { email, password: PASSWORD })).statusCode).toBe(401);
+    expect((await post(app, '/sign-in', { email, password: newPassword })).statusCode).toBe(200);
+  });
+
+  it('FR-ACC-004: someone without a password is told to use "Forgot password?"', async () => {
+    const app = await newApp();
+    const email = newEmail();
+    await post(app, '/sign-up/code', { email, language: 'en' });
+    const code = codeOf(await nextMail(email.toLowerCase()));
+    const cookie = cookieOf(await post(app, '/sign-up', { email, code, displayName: 'Pia', language: 'en' }));
+    const response = await post(app, '/password', { currentPassword: 'anything', newPassword: 'another long passphrase' }, cookie);
+    expect(response.json()).toEqual({ error: 'no_password' });
+  });
+
+  it('FR-ACC-005: removes own passkeys, never the last way to sign in, never other people\'s', async () => {
+    const app = await newApp();
+    const email = newEmail();
+    await post(app, '/sign-up/code', { email, language: 'en' });
+    const code = codeOf(await nextMail(email.toLowerCase()));
+    const created = await post(app, '/sign-up', { email, code, displayName: 'Pia', language: 'en' });
+    const cookie = cookieOf(created);
+    const userId = created.json<{ user: { id: string } }>().user.id;
+    const first = await passkeyFor(userId, 'iPhone');
+    const second = await passkeyFor(userId, 'iPad');
+
+    const stranger = await signUp(app);
+    expect((await call(app, 'DELETE', `/passkeys/${first}`, stranger.cookie)).statusCode).toBe(404);
+
+    expect((await call(app, 'DELETE', `/passkeys/${first}`, cookie)).statusCode).toBe(200);
+    expect((await account(app, cookie)).passkeys.map((p) => p.name)).toEqual(['iPad']);
+    const last = await call(app, 'DELETE', `/passkeys/${second}`, cookie);
+    expect(last.statusCode).toBe(409);
+    expect(last.json()).toEqual({ error: 'last_method' });
+
+    // With a password, the last passkey can go.
+    const withPassword = await signUp(app);
+    const own = await passkeyFor(withPassword.user.id);
+    expect((await call(app, 'DELETE', `/passkeys/${own}`, withPassword.cookie)).statusCode).toBe(200);
+    expect((await database.pool.query('SELECT 1 FROM passkeys WHERE id = $1', [own])).rowCount).toBe(0);
   });
 });

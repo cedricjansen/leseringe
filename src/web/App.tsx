@@ -6,6 +6,7 @@ import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } 
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
+import { SessionContext } from './core/session.ts';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
@@ -135,6 +136,20 @@ export function App({
     else if (!user.language) void saveLanguage(language).catch(() => undefined);
   };
 
+  // FR-ACC-002: after sign-out the app shows the sign-in screen, at the start address.
+  const signedOut = useCallback(() => {
+    window.history.replaceState(null, '', '/');
+    transition('fade', () => {
+      setPath('/');
+      setSession((current) => ({ ...current, user: null }));
+    });
+  }, []);
+  const user = session?.user ?? null;
+  const sessionValue = useMemo(
+    () => (user ? { user, update: (next: User) => setSession((current) => ({ ...current, user: next })), signedOut } : null),
+    [user, signedOut],
+  );
+
   const Screen = screens.find((s) => s.tab === tab)?.component;
 
   let content;
@@ -156,10 +171,12 @@ export function App({
     content = <SignIn invitation={pendingInvitation()} google={session.google === true} onSignedIn={onSignedIn} />;
   } else {
     content = (
-      <div className="enter" key={tab}>
-        <h1>{t(`tab.${tab}`)}</h1>
-        {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
-      </div>
+      <SessionContext.Provider value={sessionValue}>
+        <div className="enter" key={tab}>
+          <h1>{t(`tab.${tab}`)}</h1>
+          {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
+        </div>
+      </SessionContext.Provider>
     );
   }
 
