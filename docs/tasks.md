@@ -1,6 +1,6 @@
 # Implementation tasks
 
-Work top to bottom. Take the first task with status "todo" whose dependencies are "done".
+Work top to bottom. Take the first task with status "todo" whose dependencies are "done". Where things stand and what the owner still has to do: `docs/next-steps.md`.
 If it needs something only the owner can provide (account, key, credentials), ask, mark it "blocked" and go on.
 A task is done when its requirements' criteria pass as automated tests, and its feature branch is merged into `main`.
 
