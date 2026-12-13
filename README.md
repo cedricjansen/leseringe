@@ -265,13 +265,17 @@ Every night (production 03:30, staging 04:15, Berlin time) a systemd timer on th
    rows came back empty, then empties the restore database again;
 3. keeps the newest 14 (staging 5) backups; older ones go only after a backup succeeded.
 
+Once `ALERT_EMAIL` is set, each night's result is mailed there (NFR-SEC-023): a short report
+(file size, tables, rows, backups kept) when it succeeded, an alert when it failed. If neither
+comes, the backup did not run.
+
 Uberspace also dumps every database each night, unencrypted, and keeps those seven weeks.
 
 Set up once per target, then the timer starts with the next deploy:
 
     npm run deploy:setup -- production
     npm run secrets -- generate production BACKUP_KEY
-    npm run secrets -- set production ALERT_EMAIL      # where failures are mailed; asked hidden
+    npm run secrets -- set production ALERT_EMAIL      # where reports and alerts go; asked hidden
 
 **Keep a copy of `BACKUP_KEY`** in your password manager (`npm run secrets -- show production
 BACKUP_KEY`, in your own terminal). Without it, the backups cannot be read if the server is lost.

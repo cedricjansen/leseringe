@@ -58,7 +58,8 @@ export interface BackupUnits {
 
 /**
  * NFR-SEC-014, NFR-SEC-017: the nightly backup with its restore test (scripts/backup.ts), its
- * timer, and the alert mail when it fails (only once ALERT_EMAIL exists).
+ * timer, and the owner's mails (only once ALERT_EMAIL exists): a report when it succeeds, an
+ * alert when it fails (NFR-SEC-023).
  */
 export function renderBackupUnits(target: Target, secrets: readonly string[]): BackupUnits {
   checkNames(secrets);
@@ -82,8 +83,10 @@ export function renderBackupUnits(target: Target, secrets: readonly string[]): B
         `--restore-database ${target.restoreDatabase}`,
         `--dir %h/${target.base}/backups`,
         `--keep ${String(target.keepBackups)}`,
+        ...(alert ? [`--target ${target.name}`] : []),
       ].join(' '),
       credential('BACKUP_KEY'),
+      ...(alert ? [credential('ALERT_EMAIL')] : []),
       'Nice=10',
       ...common,
       '',

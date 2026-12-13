@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import nodemailer from 'nodemailer';
 
@@ -17,9 +17,10 @@ import nodemailer from 'nodemailer';
  * 3. keep the newest `keep` backups.
  *
  * Fails (exit 1) on any error; systemd then runs the alert (`backup.ts alert`), which mails the
- * address in the ALERT_EMAIL secret. Logs hold only file names, sizes and counts.
+ * address in the ALERT_EMAIL secret. When it succeeds and `--target` is given, it mails that
+ * address a short report (NFR-SEC-023). Logs and mails hold only file names, sizes and counts.
  *
- *   node scripts/backup.ts run --database jansence --restore-database jansence_restore --dir ~/…/backups --keep 14
+ *   node scripts/backup.ts run --database jansence --restore-database jansence_restore --dir ~/…/backups --keep 14 [--target production]
  *   node scripts/backup.ts alert --target production
  */
 
@@ -48,6 +49,18 @@ export interface BackupOptions {
   readonly now?: Date;
 }
 
+/** What one successful backup did. */
+export interface BackupReport {
+  readonly file: string;
+  readonly bytes: number;
+  readonly tables: number;
+  readonly rows: number;
+  readonly migrations: number;
+  /** Backups on disk after older ones were removed. */
+  readonly kept: number;
+  readonly removed: number;
+}
+
 const BACKUP = /^\d{8}T\d{6}Z\.dump\.gpg$/;
 
 /** What makes a restored database differ from the live one; empty when it is complete. */
@@ -68,7 +81,7 @@ export function compareShapes(live: Shape, restored: Shape): string[] {
 }
 
 /** Runs one backup with its restore test. Throws on any failure. */
-export async function backup(options: BackupOptions, steps: BackupSteps): Promise<string> {
+export async function backup(options: BackupOptions, steps: BackupSteps): Promise<BackupReport> {
   if (options.restoreDatabase === options.database) throw new Error('The restore database must not be the live database.');
   const stamp = (options.now ?? new Date()).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const name = `${stamp}.dump.gpg`;
@@ -80,27 +93,47 @@ export async function backup(options: BackupOptions, steps: BackupSteps): Promis
   } finally {
     rmSync(partial, { force: true });
   }
-  steps.log(`Backup ${name} written (${String(statSync(file).size)} bytes).`);
+  const bytes = statSync(file).size;
+  steps.log(`Backup ${name} written (${String(bytes)} bytes).`);
 
+  let tested: { tables: number; rows: number; migrations: number };
   try {
     await steps.restoreEncrypted(file, options.restoreDatabase);
     const [live, restored] = [await steps.shape(options.database), await steps.shape(options.restoreDatabase)];
     const problems = compareShapes(live, restored);
     if (problems.length > 0) throw new Error(`Restore test of ${name} failed: ${problems.join('; ')}.`);
     const rows = Object.values(restored.tables).reduce((sum, n) => sum + n, 0);
-    steps.log(`Restore test passed: ${String(Object.keys(restored.tables).length)} tables, ${String(rows)} rows, ${String(restored.migrations.length)} migrations.`);
+    tested = { tables: Object.keys(restored.tables).length, rows, migrations: restored.migrations.length };
+    steps.log(`Restore test passed: ${String(tested.tables)} tables, ${String(rows)} rows, ${String(tested.migrations)} migrations.`);
   } finally {
     await steps.empty(options.restoreDatabase);
   }
 
-  const old = readdirSync(options.dir)
+  const all = readdirSync(options.dir)
     .filter((f) => BACKUP.test(f))
     .sort()
-    .reverse()
-    .slice(Math.max(1, options.keep));
+    .reverse();
+  const old = all.slice(Math.max(1, options.keep));
   for (const f of old) rmSync(join(options.dir, f));
   if (old.length > 0) steps.log(`Removed ${String(old.length)} older backup(s).`);
-  return file;
+  return { file, bytes, ...tested, kept: all.length - old.length, removed: old.length };
+}
+
+/** The report mailed after a successful backup (NFR-SEC-023): counts and sizes only. */
+export function reportMail(target: string, report: BackupReport): { subject: string; text: string } {
+  const megabytes = (report.bytes / 1024 / 1024).toFixed(report.bytes < 10 * 1024 * 1024 ? 2 : 0);
+  return {
+    subject: `Leseringe: backup of ${target} done`,
+    text: [
+      `The nightly backup of ${target} succeeded, and so did its restore test.`,
+      '',
+      `  File:          ${basename(report.file)} (${megabytes} MB, encrypted)`,
+      `  Restore test:  ${String(report.tables)} tables, ${String(report.rows)} rows, ${String(report.migrations)} migrations`,
+      `  Kept:          ${String(report.kept)} backup(s)${report.removed > 0 ? `, ${String(report.removed)} older one(s) removed` : ''}`,
+      '',
+      'If this mail stops coming, the backup did not run: then check the server.',
+    ].join('\n'),
+  };
 }
 
 // ---- On the server: pg_dump, gpg, pg_restore and psql ----
@@ -208,18 +241,22 @@ export const serverSteps: BackupSteps = {
   log: (message) => console.log(message),
 };
 
-/** Mails the owner that a target's backup failed (systemd OnFailure). The address is the ALERT_EMAIL secret. */
-async function alert(target: string): Promise<void> {
+/** Mails the owner at the address in the ALERT_EMAIL secret, through the server's own mail system. */
+async function mailOwner(subject: string, text: string): Promise<void> {
   const dir = process.env['CREDENTIALS_DIRECTORY'];
-  const to = dir ? readFileSync(join(dir, 'ALERT_EMAIL'), 'utf8').trim() : '';
+  const file = dir ? join(dir, 'ALERT_EMAIL') : '';
+  const to = file && existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('ALERT_EMAIL is missing or not an address.');
-  // The server's own mail system, as the app uses it (no mail password needed).
+  // As the app sends mail: no mail password needed.
   const transporter = nodemailer.createTransport({ sendmail: true, path: '/usr/sbin/sendmail', newline: 'unix' });
-  await transporter.sendMail({
-    from: process.env['MAIL_FROM'] ?? 'Leseringe <noreply@leseringe.de>',
-    to,
-    subject: `Leseringe: backup of ${target} failed`,
-    text: [
+  await transporter.sendMail({ from: process.env['MAIL_FROM'] ?? 'Leseringe <noreply@leseringe.de>', to, subject, text });
+}
+
+/** Mails the owner that a target's backup failed (systemd OnFailure). */
+async function alert(target: string): Promise<void> {
+  await mailOwner(
+    `Leseringe: backup of ${target} failed`,
+    [
       `The nightly backup of ${target} or its restore test failed at ${new Date().toISOString()}.`,
       '',
       'Details on the server:',
@@ -227,7 +264,7 @@ async function alert(target: string): Promise<void> {
       '',
       'Older backups are kept until a backup succeeds again.',
     ].join('\n'),
-  });
+  );
   console.log('Alert sent.');
 }
 
@@ -244,11 +281,21 @@ if (import.meta.main) {
   });
   try {
     if (positionals[0] === 'run' && values.database && values['restore-database'] && values.dir) {
-      await backup({ database: values.database, restoreDatabase: values['restore-database'], dir: values.dir, keep: Number(values.keep ?? '14') }, serverSteps);
+      const report = await backup({ database: values.database, restoreDatabase: values['restore-database'], dir: values.dir, keep: Number(values.keep ?? '14') }, serverSteps);
+      if (values.target && /^[a-z]+$/.test(values.target)) {
+        const { subject, text } = reportMail(values.target, report);
+        // The backup itself is done; a mail that cannot go out does not undo it.
+        try {
+          await mailOwner(subject, text);
+          console.log('Report sent.');
+        } catch (error) {
+          console.error(`Report not sent: ${(error as Error).message}`);
+        }
+      }
     } else if (positionals[0] === 'alert' && values.target && /^[a-z]+$/.test(values.target)) {
       await alert(values.target);
     } else {
-      console.error('Usage: backup.ts run --database --restore-database --dir [--keep] | alert --target');
+      console.error('Usage: backup.ts run --database --restore-database --dir [--keep] [--target] | alert --target');
       process.exit(2);
     }
   } catch (error) {
