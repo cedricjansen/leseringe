@@ -14,7 +14,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T03 | Request logging and audit log | NFR-LOG-001, NFR-LOG-002, NFR-LOG-003, NFR-LOG-004, NFR-LOG-005, NFR-CORE-AUDIT, NFR-SEC-012 | T02 | done |
 | T04 | Security base: input schemas, permission check on every route, headers, CSP, no CORS, CSRF, rate limits | NFR-CORE-SEC, FR-RBAC-001, NFR-SEC-002, NFR-SEC-003, NFR-SEC-006, NFR-SEC-008, NFR-SEC-009, NFR-SEC-018 | T03 | done |
 | T05 | App shell: tabs, light and dark, language files, PWA | NFR-UI-001, NFR-UI-002, NFR-UI-004, NFR-I18N-001, NFR-I18N-002, NFR-PLAT-002, NFR-PLAT-003, NFR-REL-002, NFR-REL-004 | T01 | done |
-| T06 | Email and password sign-up and sign-in, one-time codes, reset, long sessions, encrypted email. Check how the library stores tokens; record a decision if it cannot hash them | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003, FR-AUTH-007, FR-AUTH-010, NFR-SEC-001, NFR-SEC-007, NFR-SEC-016, NFR-SEC-017, NFR-EXT-002 | T04, T05 | todo |
+| T06 | Email and password sign-up and sign-in, one-time codes, reset, long sessions, encrypted email. Check how the library stores tokens; record a decision if it cannot hash them | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003, FR-AUTH-007, FR-AUTH-010, NFR-SEC-001, NFR-SEC-007, NFR-SEC-016, NFR-SEC-017, NFR-EXT-002 | T04, T05 | done |
 | T07 | Groups: create, switch, visibility, leave | FR-GROUP-001, FR-GROUP-002, FR-GROUP-003, FR-GROUP-005, FR-GROUP-006, FR-GROUP-012, FR-GROUP-013, FR-RBAC-003 | T06 | todo |
 | T08 | Invitation links: create, revoke, remove members, register only with a link | FR-AUTH-006, FR-AUTH-011, FR-RBAC-005, NFR-SEC-022 | T07 | todo |
 | T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | todo |

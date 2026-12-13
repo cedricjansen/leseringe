@@ -81,7 +81,7 @@ export const languageStore = {
 
 export interface I18n {
   readonly language: string;
-  readonly languages: readonly { readonly code: string; readonly name: string }[];
+  readonly languages: readonly { readonly code: string; readonly name: string; readonly flag: string }[];
   readonly t: Translate;
   /** Dates follow the chosen language (NFR-I18N-002). */
   readonly formatDate: (date: Date, options?: Intl.DateTimeFormatOptions) => string;
@@ -92,7 +92,8 @@ export function createI18n(catalog: Catalog, language: string, setLanguage: (lan
   const t = translator(catalog, language);
   const languages = Object.keys(catalog)
     .sort()
-    .map((code) => ({ code, name: catalog[code]?.['language.name'] ?? code }));
+    // language.flag names the flag image in public/flags/, e.g. "gb" for flags/gb.svg.
+    .map((code) => ({ code, name: catalog[code]?.['language.name'] ?? code, flag: catalog[code]?.['language.flag'] ?? code }));
   const dates = new Map<string, Intl.DateTimeFormat>();
   return {
     language,

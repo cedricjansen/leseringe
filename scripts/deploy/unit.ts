@@ -21,6 +21,8 @@ export function renderUnit(target: Target, secrets: readonly string[]): string {
     `WorkingDirectory=%h/${target.base}/current`,
     'ExecStart=/usr/bin/node src/server/main.ts',
     'Environment=NODE_ENV=production',
+    // Settings that differ per environment: config/app.<name>.yaml.
+    `Environment=APP_ENV=${target.name}`,
     'Environment=HOST=0.0.0.0',
     // Requests arrive through one Uberspace proxy, which adds the client address.
     'Environment=TRUSTED_PROXIES=1',

@@ -3,8 +3,51 @@ export interface AppInfo {
   readonly modules: readonly string[];
 }
 
+/** The signed-in user, as the server shows them. */
+export interface User {
+  readonly id: string;
+  readonly displayName: string;
+  readonly language: string | null;
+}
+
+export interface Session {
+  readonly user: User | null;
+  /** Whether new accounts can be made without an invitation (off in production until T08). */
+  readonly signUp: boolean;
+}
+
+export interface ApiResult<T> {
+  readonly ok: boolean;
+  readonly status: number;
+  /** The answer, or for errors { error: '<code>' }. */
+  readonly data: T & { readonly error?: string };
+}
+
+/** Calls the app's API on the same origin; the session cookie goes along automatically. */
+export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
+  const response = await fetch(`/api/${path}`, {
+    method,
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    data = { error: 'unexpected' };
+  }
+  return { ok: response.ok, status: response.status, data: data as T & { error?: string } };
+}
+
 export async function fetchInfo(): Promise<AppInfo> {
-  const response = await fetch('/api/system/info', { headers: { accept: 'application/json' } });
-  if (!response.ok) throw new Error(`Request failed with status ${String(response.status)}`);
-  return (await response.json()) as AppInfo;
+  const result = await api<AppInfo>('GET', 'system/info');
+  if (!result.ok) throw new Error(`Request failed with status ${String(result.status)}`);
+  return result.data;
+}
+
+export async function fetchSession(): Promise<Session> {
+  const result = await api<Session>('GET', 'auth/session');
+  if (!result.ok) throw new Error(`Request failed with status ${String(result.status)}`);
+  return result.data;
 }

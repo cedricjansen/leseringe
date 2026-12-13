@@ -56,3 +56,35 @@ export async function usersWithAppRole(db: Queryable, role: string): Promise<str
   );
   return result.rows.map((r) => r.user_id);
 }
+
+/** What the app shows of the signed-in user. */
+export interface Profile {
+  readonly id: string;
+  readonly displayName: string;
+  readonly language: string | null;
+}
+
+export async function findProfile(db: Queryable, id: string): Promise<Profile | undefined> {
+  if (!isUuid(id)) return undefined;
+  const result = await db.query<{ id: string; display_name: string; language: string | null }>(
+    'SELECT id, display_name, language FROM users WHERE id = $1',
+    [id],
+  );
+  const row = result.rows[0];
+  return row ? { id: row.id, displayName: row.display_name, language: row.language } : undefined;
+}
+
+/** Whether an account exists for this keyed hash of an address (NFR-SEC-017). */
+export async function hasAccount(db: Queryable, emailLookup: string): Promise<boolean> {
+  const result = await db.query('SELECT 1 FROM users WHERE email_lookup = $1', [emailLookup]);
+  return result.rowCount === 1;
+}
+
+/** NFR-I18N-002: the language is saved per user. */
+export async function setLanguage(db: Queryable, id: string, language: string): Promise<void> {
+  await db.query('UPDATE users SET language = $2, updated_at = now() WHERE id = $1', [id, language]);
+}
+
+export async function deleteUser(db: Queryable, id: string): Promise<void> {
+  await db.query('DELETE FROM users WHERE id = $1', [id]);
+}

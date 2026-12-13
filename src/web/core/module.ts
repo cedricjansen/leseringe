@@ -1,4 +1,12 @@
 import type { ComponentType } from 'react';
+import type { User } from './api.ts';
+
+/** What the shell gives a sign-in screen. */
+export interface SignInProps {
+  /** Whether new accounts can be made here. */
+  readonly signUp: boolean;
+  readonly onSignedIn: (user: User) => void;
+}
 
 /** NFR-UI-002: the tab bar, in this order. "me" belongs to the shell and is always there. */
 export const TABS = ['activity', 'map', 'add', 'group', 'me'] as const;
@@ -20,6 +28,8 @@ export interface WebModule {
   readonly screens: readonly Screen[];
   /** Shown on the Me screen above the language choice, e.g. the profile. */
   readonly meSection?: ComponentType;
+  /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */
+  readonly signIn?: ComponentType<SignInProps>;
 }
 
 export type WebRegistry = readonly WebModule[];

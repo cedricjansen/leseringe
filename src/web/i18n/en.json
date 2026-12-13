@@ -1,5 +1,6 @@
 {
   "language.name": "English",
+  "language.flag": "gb",
   "app.name": "Olympic Reading",
   "app.loading": "Loading…",
   "app.offline": "No connection. Please try again.",
@@ -11,5 +12,6 @@
   "tab.me": "Me",
   "nav.label": "Screens",
   "me.language": "Language",
-  "me.version": "Version {version}"
+  "me.version": "Version {version}",
+  "me.versionLink": "Version {version}: show the source code of this version"
 }

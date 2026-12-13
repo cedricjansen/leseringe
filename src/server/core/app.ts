@@ -3,14 +3,14 @@ import { existsSync } from 'node:fs';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyServerOptions } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { hasZodFastifySchemaValidationErrors, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { AUDIT_ACTION, resultFor, type AuditSink, type RouteAudit } from './audit.ts';
 import { enabledModuleNames, type AppConfig } from './config.ts';
 import type { Pool } from './db/pool.ts';
 import { startJobs } from './jobs.ts';
 import { createLogger, errorFields, type Logger } from './log.ts';
-import type { Job, ModuleContext, Registry } from './module.ts';
+import type { AppServices, Identify, Job, ModuleContext, Registry } from './module.ts';
 import { checkRouteSchemas } from './security/schemas.ts';
 import { isSameOrigin } from './security/origin.ts';
 import { decide, isPermission, type AccessResolver, type Permission } from './security/permissions.ts';
@@ -22,8 +22,8 @@ export interface BuildOptions {
   readonly db: Pool;
   readonly audit: AuditSink;
   readonly access: AccessResolver;
-  /** Returns the signed-in user's random ID, or null. Sign-in arrives with T06. */
-  readonly identify?: (request: FastifyRequest) => Promise<string | null>;
+  /** Overrides the sign-in module's identification (tests). */
+  readonly identify?: Identify;
   readonly logger?: Logger;
   /** Requests per minute and address, for all routes; routes may set a lower config.rateLimit. */
   readonly rateLimitPerMinute?: number;
@@ -55,7 +55,7 @@ export const CONTENT_SECURITY_POLICY = {
 /** Builds the one deployable service: enabled modules' routes and jobs plus the frontend. */
 export async function buildApp(options: BuildOptions): Promise<FastifyInstance> {
   const log = options.logger ?? createLogger();
-  const identify = options.identify ?? (async () => null);
+  let identify: Identify = options.identify ?? (async () => null);
   const serverOptions: FastifyServerOptions = {
     // Fastify's own logger stays off: it would log addresses and headers. See core/log.ts.
     logger: false,
@@ -96,7 +96,7 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
       request.accessDenied = true;
       return reply.code(403).send({ error: 'forbidden' });
     }
-    request.actorId = await identify(request);
+    request.actorId = await identify(request, reply);
     return undefined;
   });
 
@@ -171,6 +171,8 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
 
   const enabledModules = enabledModuleNames(options.config);
   const jobs: (Job & { module: string })[] = [];
+  const services: Partial<AppServices> = {};
+  const identifiers: string[] = [];
 
   for (const module of options.registry) {
     const moduleConfig = options.config.modules[module.name];
@@ -179,7 +181,15 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
       settings: moduleConfig.settings,
       db: options.db,
       app: { version: options.version, enabledModules },
+      log,
+      services,
     };
+    if (module.services) Object.assign(services, await module.services(ctx as never));
+    if (module.identify) {
+      identifiers.push(module.name);
+      if (identifiers.length > 1) throw new Error(`Only one module may identify users; found ${identifiers.join(' and ')}.`);
+      if (!options.identify) identify = module.identify(ctx as never);
+    }
     if (module.routes) {
       const routes = module.routes.bind(module);
       await app.register(async (scope) => routes(scope, ctx as never), { prefix: `/api/${module.name}` });

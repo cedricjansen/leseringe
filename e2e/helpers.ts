@@ -1,0 +1,46 @@
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Page } from '@playwright/test';
+
+/** Where the test server writes mails (config/app.test.yaml). */
+const OUTBOX = resolve(import.meta.dirname, '..', '.outbox', 'test');
+export const PASSWORD = 'a long test passphrase';
+
+let counter = 0;
+/** An address no other test uses. */
+export function newEmail(): string {
+  return `e2e-${String(Date.now())}-${String(++counter)}@example.org`;
+}
+
+/** Waits for the code mailed to an address and removes the mail. */
+export async function codeFor(email: string): Promise<string> {
+  for (let i = 0; i < 100; i++) {
+    let files: string[] = [];
+    try {
+      files = readdirSync(OUTBOX);
+    } catch {
+      // Not created yet.
+    }
+    for (const file of files) {
+      const mail = JSON.parse(readFileSync(join(OUTBOX, file), 'utf8')) as { to: string; text: string };
+      if (mail.to === email) {
+        rmSync(join(OUTBOX, file));
+        return /\b(\d{6})\b/.exec(mail.text)?.[1] ?? '';
+      }
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error(`No mail to ${email}`);
+}
+
+/** Creates an account through the API; the page's browser is then signed in. */
+export async function signUp(page: Page, name = 'Anna'): Promise<string> {
+  const email = newEmail();
+  const origin = new URL(page.url() === 'about:blank' ? 'http://127.0.0.1:4317' : page.url()).origin;
+  const headers = { origin };
+  await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en' } });
+  const code = await codeFor(email);
+  const response = await page.request.post('/api/auth/sign-up', { headers, data: { email, code, displayName: name, password: PASSWORD, language: 'en' } });
+  if (response.status() !== 201) throw new Error(`Sign-up failed: ${String(response.status())}`);
+  return email;
+}

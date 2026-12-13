@@ -27,6 +27,24 @@ describe('NFR-CFG-003: the registry in code lists every module', () => {
   it('accepts the committed config/app.yaml', () => {
     expect(() => loadConfig(join(root, 'config', 'app.yaml'), registry)).not.toThrow();
   });
+
+  it.each(['production', 'staging', 'development', 'test'])('accepts the overrides for %s', (environment) => {
+    expect(() => loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', `app.${environment}.yaml`))).not.toThrow();
+  });
+
+  it('keeps sign-up without invitation off in production, with secure cookies and real mail', () => {
+    const production = loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', 'app.production.yaml'));
+    expect(production.modules['auth']?.settings).toMatchObject({
+      signUp: false,
+      secureCookies: true,
+      baseUrl: 'https://leseringe.de',
+      limits: { codeRequests: 5, attempts: 10 },
+    });
+    expect(production.modules['mail']?.settings).toMatchObject({ transport: 'sendmail', from: 'Leseringe <noreply@leseringe.de>' });
+    const staging = loadConfig(join(root, 'config', 'app.yaml'), registry, join(root, 'config', 'app.staging.yaml'));
+    expect(staging.modules['auth']?.settings).toMatchObject({ secureCookies: true, baseUrl: 'https://staging.leseringe.de', limits: { codeRequests: 5, attempts: 10 } });
+    expect(staging.modules['mail']?.settings).toMatchObject({ transport: 'sendmail' });
+  });
 });
 
 describe('NFR-CFG-005: core modules', () => {
@@ -50,7 +68,7 @@ describe('system module', () => {
     const health = await app.inject({ method: 'GET', url: '/api/system/health' });
     expect(health.json()).toEqual({ status: 'ok' });
     const info = await app.inject({ method: 'GET', url: '/api/system/info' });
-    expect(info.json()).toEqual({ version: '1.2.3-abcdef0', modules: ['system', 'audit', 'auth', 'groups'] });
+    expect(info.json()).toEqual({ version: '1.2.3-abcdef0', modules: ['system', 'audit', 'mail', 'auth', 'groups'] });
     await app.close();
     // NFR-CORE-AUDIT: neither reads protected data nor changes anything, so no audit event.
     for (const response of [health, info]) {

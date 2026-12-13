@@ -112,3 +112,17 @@ describe('NFR-CFG-005: configuration cannot weaken security', () => {
     },
   );
 });
+
+describe('NFR-CFG-001: environment overrides', () => {
+  const base = 'modules:\n  photos: { enabled: true, maxSizeMb: 8 }\n';
+
+  it('replace only the keys they name', () => {
+    const config = parseConfig(base, registry, 'app.yaml', { text: 'modules:\n  photos: { maxSizeMb: 2 }\n', source: 'app.staging.yaml' });
+    expect(config.modules['photos']).toEqual({ enabled: true, settings: { maxSizeMb: 2 } });
+  });
+
+  it('are validated like the base', () => {
+    expect(() => parseConfig(base, registry, 'app.yaml', { text: 'modules:\n  nope: { enabled: true }\n', source: 'app.staging.yaml' })).toThrow(/unknown module "nope"/);
+    expect(() => parseConfig(base, registry, 'app.yaml', { text: 'other: 1\n', source: 'app.staging.yaml' })).toThrow(/only "modules"/);
+  });
+});

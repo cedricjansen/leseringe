@@ -73,6 +73,36 @@ anything outside a `db/` folder uses the database driver, or if SQL text is buil
 instead of parameters (`$1`, `$2`, ...). Migrations of all modules run in timestamp order, whether
 a module is switched on or not, so switching a module off keeps its data.
 
+## Environments
+
+`config/app.yaml` is production. Each environment changes only what differs, in
+`config/app.<environment>.yaml`, chosen by `APP_ENV`: `staging` (set by the deployed service),
+`development` (`npm run dev`) and `test` (browser tests). Production keeps sign-up without an
+invitation switched off; staging switches it on until invitations exist (T08).
+
+## Sign-in and email
+
+Sign-in uses Better Auth with Argon2id passwords. Its own HTTP endpoints are not exposed; the auth
+module's routes call it, so all security checks apply. A person signs up with name, email and
+password; the account is created only after the 6-digit code from the email is entered.
+
+- Email addresses are stored only encrypted (`users.email_encrypted`), and found by a keyed hash.
+- Session tokens and codes are stored only as hashes. Better Auth stores session tokens in plain
+  text, so `modules/auth/db/session-tokens.ts` hashes them between Better Auth and the database.
+- Sessions last 180 days and are extended each day the app is used.
+
+**Mail templates** are in `config/mail/`: one file per language (`en.yaml`, `de.yaml`, ...) with a
+subject, heading, body and footer per email, and `layout.html`, the HTML frame of every email.
+Edit them freely: the app checks them at start (unknown placeholders, missing `{{code}}`,
+missing English) and refuses to start on a mistake. The body is written once and sent as plain
+text and HTML; a line that is only `{{code}}` becomes a large code box. A new language needs only
+a new file; readers without one get English. To add an email, list it in
+`src/server/modules/mail/templates.ts` and write it in every language file.
+
+Mail is sent through the server's own `sendmail`, from `noreply@leseringe.de` (the domain is an
+Uberspace mail domain, so no mail password is needed). In development and tests, mails are
+written to `.outbox/` instead; codes can be read there.
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,
@@ -123,6 +153,12 @@ No secret is stored on this PC, in the repository or in `config/`.
   the app's service. `npm run secrets -- generate staging AUTH_SECRET` makes a random value on the
   server that nobody sees; `set` asks for a value without showing it. The service restarts so the
   change takes effect. Staging and production have separate secrets.
+- Sign-in needs three, each made once per server with `generate`: `AUTH_SECRET` (signs session
+  cookies), `EMAIL_KEY` (encrypts email addresses) and `EMAIL_HASH_KEY` (the keyed hash users are
+  found by). Changing `EMAIL_KEY` or `EMAIL_HASH_KEY` makes existing accounts unreadable, so
+  generate them once and keep them; changing `AUTH_SECRET` signs everyone out.
+- Development and tests use stand-in values from `scripts/dev-secrets.ts`, which start with
+  `dev-` and are refused in production.
 
 ### Node.js on the server
 

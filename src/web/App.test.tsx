@@ -14,10 +14,12 @@ const registry: WebRegistry = [
 ];
 const ALL = ['board', 'map', 'books', 'groups', 'profile'];
 const VERSION = '1.2.0-abcdef0';
+const ANNA = { id: '6a1f2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b', displayName: 'Anna', language: null };
+const signedIn = async () => ({ user: ANNA, signUp: false });
 
 function renderApp(modules: string[] = ALL, languages: string[] = ['en-GB']) {
   return render(
-    <App registry={registry} catalog={catalog} version={VERSION} splashMs={0} preferredLanguages={languages} loadInfo={async () => ({ version: VERSION, modules })} />,
+    <App registry={registry} catalog={catalog} version={VERSION} splashMs={0} preferredLanguages={languages} loadSession={signedIn} saveLanguage={async () => undefined} loadInfo={async () => ({ version: VERSION, modules })} />,
   );
 }
 
@@ -64,6 +66,7 @@ describe('NFR-UI-002: bottom tab bar', () => {
         version={VERSION}
         splashMs={0}
         preferredLanguages={['en']}
+        loadSession={signedIn}
         loadInfo={async () => {
           if (fail) throw new Error('offline');
           return { version: VERSION, modules: ALL };
@@ -79,7 +82,7 @@ describe('NFR-UI-002: bottom tab bar', () => {
 
 describe('NFR-UI-001: a calm start', () => {
   it('shows the animated logo until the app is ready and the rings have drawn in', async () => {
-    render(<App registry={registry} catalog={catalog} version={VERSION} splashMs={50} preferredLanguages={['en']} loadInfo={async () => ({ version: VERSION, modules: ALL })} />);
+    render(<App registry={registry} catalog={catalog} version={VERSION} splashMs={50} preferredLanguages={['en']} loadSession={signedIn} loadInfo={async () => ({ version: VERSION, modules: ALL })} />);
     const splash = screen.getByRole('status', { name: 'Loading…' });
     expect(splash.querySelectorAll('.logo.animate circle')).toHaveLength(5);
     expect(screen.queryByRole('navigation')).toBeNull();
@@ -97,6 +100,17 @@ describe('NFR-REL-002: the version is shown at the bottom of the Me screen', () 
   });
 });
 
+describe('NFR-REL-002: the version links to its source', () => {
+  it('opens the commit it was built from in the public repository', async () => {
+    window.history.replaceState(null, '', '/me');
+    renderApp();
+    const link = await screen.findByRole('link', { name: `Version ${VERSION}: show the source code of this version` });
+    expect(link.getAttribute('href')).toBe('https://github.com/cedricjansen/leseringe/commit/abcdef0');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});
+
 describe('NFR-I18N-002: German and English, switchable', () => {
   it('follows the device language at first', async () => {
     renderApp(ALL, ['de-DE', 'en']);
@@ -107,11 +121,62 @@ describe('NFR-I18N-002: German and English, switchable', () => {
   it('switches language on the Me screen and remembers the choice', async () => {
     window.history.replaceState(null, '', '/me');
     const first = renderApp();
-    fireEvent.click(await screen.findByRole('radio', { name: 'Deutsch' }));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Language' }), { target: { value: 'de' } });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ich');
-    expect(screen.getByRole('radio', { name: 'Deutsch' }).getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByRole('combobox', { name: 'Sprache' }) as HTMLSelectElement).value).toBe('de');
+    // A small flag shows the choice.
+    expect(document.querySelector('.language-picker img')?.getAttribute('src')).toBe('/flags/de.svg');
     first.unmount();
     renderApp(ALL, ['en-US']);
     expect(await screen.findByRole('heading', { name: 'Ich' })).toBeTruthy();
+  });
+});
+
+describe('FR-AUTH-002: nobody sees the app without signing in', () => {
+  const withSignIn: WebRegistry = [
+    ...registry,
+    { name: 'auth', screens: [], signIn: ({ signUp, onSignedIn }) => <button onClick={() => onSignedIn({ ...ANNA, language: 'de' })}>sign in here {String(signUp)}</button> },
+  ];
+
+  it('shows the sign-in screen without tabs, then the app with the account\'s language', async () => {
+    const saved: string[] = [];
+    render(
+      <App
+        registry={withSignIn}
+        catalog={catalog}
+        version={VERSION}
+        splashMs={0}
+        preferredLanguages={['en']}
+        loadInfo={async () => ({ version: VERSION, modules: [...ALL, 'auth'] })}
+        loadSession={async () => ({ user: null, signUp: true })}
+        saveLanguage={async (l) => void saved.push(l)}
+      />,
+    );
+    const button = await screen.findByText('sign in here true');
+    expect(screen.queryByText('board screen')).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    fireEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Aktivität' })).toBeTruthy();
+    expect(saved).toEqual([]);
+  });
+
+  it('saves a language switch with the account (NFR-I18N-002)', async () => {
+    const saved: string[] = [];
+    window.history.replaceState(null, '', '/me');
+    render(
+      <App
+        registry={withSignIn}
+        catalog={catalog}
+        version={VERSION}
+        splashMs={0}
+        preferredLanguages={['en']}
+        loadInfo={async () => ({ version: VERSION, modules: [...ALL, 'auth'] })}
+        loadSession={async () => ({ user: { ...ANNA, language: 'de' }, signUp: false })}
+        saveLanguage={async (l) => void saved.push(l)}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: 'Ich' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sprache' }), { target: { value: 'en' } });
+    expect(saved).toEqual(['en']);
   });
 });

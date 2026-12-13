@@ -2,8 +2,22 @@
 # changes take effect after a restart. Only module names from src/server/registry.ts
 # are accepted. Core modules are always on.
 # No secrets here (NFR-CFG-004): they come from environment variables or secret files.
+# This file is production. Each environment changes only what differs, in app.<environment>.yaml,
+# chosen by the APP_ENV variable (staging, development, test).
 modules:
   system: { enabled: true }
   audit: { enabled: true }
-  auth: { enabled: true }
+  mail:
+    enabled: true
+    from: Leseringe <noreply@leseringe.de>
+    appName: Olympic Reading
+    appUrl: https://leseringe.de
+    # Texts and layout of every email: config/mail/
+    templates: config/mail
+    transport: sendmail
+  auth:
+    enabled: true
+    baseUrl: https://leseringe.de
+    # Registering needs an invitation (T08); until then nobody can register in production.
+    signUp: false
   groups: { enabled: true }

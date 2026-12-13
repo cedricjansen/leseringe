@@ -1,0 +1,27 @@
+# E-Mail-Texte auf Deutsch. Frei änderbar; die App prüft sie beim Start.
+# Platzhalter: {{appName}}, {{appUrl}} und je Vorlage die im Kommentar genannten.
+# In "body" beginnt eine Leerzeile einen neuen Absatz; eine Zeile nur mit {{code}} wird ein großes Code-Feld.
+
+# Werte: {{code}}, {{minutes}}
+sign-up-code:
+  subject: "{{code}} ist dein Code für {{appName}}"
+  heading: Bestätige deine E-Mail-Adresse
+  body: |
+    Willkommen bei {{appName}}! Gib diesen Code ein, um dein Konto zu erstellen:
+
+    {{code}}
+
+    Der Code gilt {{minutes}} Minuten und funktioniert einmal.
+  footer: Falls du dich nicht registrieren wolltest, kannst du diese E-Mail ignorieren. Ohne diesen Code kann niemand deine Adresse nutzen.
+
+# Werte: {{code}}, {{minutes}}
+reset-code:
+  subject: "{{code}} ist dein Code zum Zurücksetzen deines Passworts"
+  heading: Passwort zurücksetzen
+  body: |
+    Gib diesen Code ein, um ein neues Passwort zu wählen:
+
+    {{code}}
+
+    Der Code gilt {{minutes}} Minuten und funktioniert einmal.
+  footer: Falls du das nicht angefordert hast, kannst du diese E-Mail ignorieren. Dein Passwort bleibt unverändert.

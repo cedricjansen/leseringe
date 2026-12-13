@@ -61,3 +61,12 @@ describe('NFR-I18N-002: German and English, switchable', () => {
     expect(createI18n(catalog, 'en', () => undefined).formatDate(date, options)).toBe('March 1, 2027');
   });
 });
+
+describe('NFR-I18N-002: each language shows its flag', () => {
+  it('has a flag image for every language file', () => {
+    const flags = import.meta.glob('../public/flags/*.svg');
+    for (const { flag } of createI18n(catalog, 'en', () => undefined).languages) {
+      expect(Object.keys(flags)).toContain(`../public/flags/${flag}.svg`);
+    }
+  });
+});
