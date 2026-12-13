@@ -995,7 +995,8 @@ html[data-nav='fade']::view-transition-new(root) {
   margin-top: 22px;
 }
 
-.list.sign-out .row {
+.list.sign-out .row,
+.list.delete-account .row {
   justify-content: center;
 }
 
