@@ -5,3 +5,8 @@ playwright-report/
 .env
 .env.*
 *.local
+
+# Kept locally, never published: requirements, design mockup and security review.
+docs/requirements/
+docs/design/
+docs/reviews/
