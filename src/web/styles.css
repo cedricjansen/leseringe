@@ -1676,6 +1676,20 @@ main:has(.map-screen) {
   box-shadow: 0 4px 18px #0004;
 }
 
+.map-book {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
 .map-books .grow {
   display: flex;
   flex-direction: column;
@@ -1718,8 +1732,8 @@ main:has(.map-screen) {
 }
 
 .map-pin.moving svg {
-  width: 40px;
-  height: 40px;
+  width: 54px;
+  height: 54px;
 }
 
 .map-pin.outside {
@@ -1747,8 +1761,8 @@ main:has(.map-screen) {
 }
 
 .map-pin svg {
-  width: 32px;
-  height: 32px;
+  width: 46px;
+  height: 46px;
   display: block;
   filter: drop-shadow(0 1px 2px #0005);
 }
@@ -1775,8 +1789,8 @@ main:has(.map-screen) {
 }
 
 .map-cluster svg {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   display: block;
   filter: drop-shadow(0 1px 3px #0005);
 }

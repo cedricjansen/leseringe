@@ -32,18 +32,10 @@ test('FR-MAP-001 to FR-MAP-004: the group\'s books as pins on a full-screen worl
   await expect(books).toContainText('Ada · finished');
   await expect(books).toContainText('Ben · started');
 
-  // Zooming in on it splits the cluster; the finished book's pin is filled. (While the map
-  // zooms, a cluster is briefly replaced by the next zoom level's.)
-  await expect(page.getByRole('button', { name: /books here$/ })).toHaveCount(1);
-  const finished = page.getByRole('button', { name: 'Ada finished Der Schwarm' });
-  for (let i = 0; i < 40 && (await finished.count()) === 0; i++) {
-    const at = (await page.getByRole('button', { name: /books here$/ }).count()) > 0 ? await page.getByRole('button', { name: /books here$/ }).first().boundingBox() : null;
-    if (at) {
-      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
-      await page.mouse.wheel(0, -300);
-    }
-    await page.waitForTimeout(300);
-  }
+  // FR-MAP-004: tapping a book in the list zooms in until its own pin shows.
+  await books.getByRole('button', { name: 'Show Der Schwarm (Ada) on the map' }).tap();
+  await expect(books.locator('.row')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /books here$/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ada finished Der Schwarm' })).toHaveClass(/\bdone\b/);
   await expect(page.getByRole('button', { name: 'Ben is reading Faust' })).toBeVisible();
   await page.getByRole('button', { name: 'Ben is reading Faust' }).dispatchEvent('click');

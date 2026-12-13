@@ -20,6 +20,8 @@ setWorkerUrl(workerUrl);
 const WORLD = { center: [15, 30] as [number, number], zoom: 0.8 };
 const MIN_ZOOM = 0;
 const MAX_ZOOM = 12;
+/** Close enough that pins of one country stand apart. */
+const PIN_ZOOM = 8;
 
 function readColours(): MapColours {
   const css = getComputedStyle(document.documentElement);
@@ -237,7 +239,8 @@ export default function MapScreen() {
           type: 'geojson',
           data: data as never,
           cluster: true,
-          clusterRadius: 36,
+          // Pins are 46 px: nearer than this, they merge.
+          clusterRadius: 48,
           clusterMaxZoom: MAX_ZOOM - 1,
           clusterProperties: CLUSTER_PROPERTIES as never,
         });
@@ -342,6 +345,14 @@ export default function MapScreen() {
     };
   }, [move, pins]);
 
+  /** A book picked from a cluster's list: the map zooms in until its own pin shows (FR-MAP-004). */
+  const showPin = (pin: MapPin) => {
+    const instance = map.current;
+    if (!instance) return;
+    setShown([pin]);
+    instance.flyTo({ center: [...placeOf(pin)] as [number, number], zoom: Math.max(instance.getZoom(), PIN_ZOOM), duration: 900 });
+  };
+
   const startMove = async (pin: MapPin) => {
     if (!pin.book.country) return;
     const result = await api<{ coordinates: Border }>('GET', `books/borders/${pin.book.country}`);
@@ -425,15 +436,17 @@ export default function MapScreen() {
             const { user, book } = pin;
             return (
             <div key={book.id} className="row">
-              <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
-              <span className="grow">
-                <span className="sub">
-                  {user.displayName} · {t(book.status === 'finished' ? 'map.finished' : 'map.started')} ·{' '}
-                  {day.format(new Date(book.finishedAt ?? book.startedAt))}
+              <button type="button" className="map-book" onClick={() => showPin(pin)} aria-label={t('map.showPin', { title: book.title, name: user.displayName })}>
+                <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                <span className="grow">
+                  <span className="sub">
+                    {user.displayName} · {t(book.status === 'finished' ? 'map.finished' : 'map.started')} ·{' '}
+                    {day.format(new Date(book.finishedAt ?? book.startedAt))}
+                  </span>
+                  <b className="one">{book.title}</b>
+                  {book.author && <span className="sub one">{book.author}</span>}
                 </span>
-                <b className="one">{book.title}</b>
-                {book.author && <span className="sub one">{book.author}</span>}
-              </span>
+              </button>
               {user.id === me.id && book.country && (
                 <button type="button" className="link small" onClick={() => void startMove(pin)}>
                   {t('map.move')}
