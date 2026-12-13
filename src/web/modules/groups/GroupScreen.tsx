@@ -68,6 +68,8 @@ export function GroupScreen() {
 
   // Each reload asks for the list again, and then shows the preferred group if still there.
   const [reload, setReload] = useState<{ prefer: string | null | undefined }>({ prefer: undefined });
+  // Counts loaded lists, so the chosen group's details are fetched again after each one.
+  const [listed, setListed] = useState(0);
   const load = useCallback((prefer?: string | null) => {
     // Leaving or deleting the group closes its settings.
     if (prefer === null) transition('back', () => setSettings(false));
@@ -85,6 +87,7 @@ export function GroupScreen() {
       const id = pickGroup(result.data.groups, reload.prefer === undefined ? savedGroup() : reload.prefer);
       setGroups(result.data.groups);
       setSelected(id);
+      setListed((n) => n + 1);
       saveGroup(id);
     });
     return () => {
@@ -103,7 +106,7 @@ export function GroupScreen() {
     return () => {
       current = false;
     };
-  }, [selected, load, reload]);
+  }, [selected, load, listed]);
 
   const choose = (id: string) => {
     setSettings(false);
