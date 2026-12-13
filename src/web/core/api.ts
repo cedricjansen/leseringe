@@ -19,8 +19,8 @@ export interface Session {
 export interface ApiResult<T> {
   readonly ok: boolean;
   readonly status: number;
-  /** The answer, or for errors { error: '<code>' }. */
-  readonly data: T & { readonly error?: string };
+  /** The answer, or for errors { error: '<code>' }; "wait" errors say for how many seconds. */
+  readonly data: T & { readonly error?: string; readonly retryAfter?: number };
 }
 
 /** Calls the app's API on the same origin; the session cookie goes along automatically. */
@@ -37,7 +37,7 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE'
   } catch {
     data = { error: 'unexpected' };
   }
-  return { ok: response.ok, status: response.status, data: data as T & { error?: string } };
+  return { ok: response.ok, status: response.status, data: data as T & { error?: string; retryAfter?: number } };
 }
 
 export async function fetchInfo(): Promise<AppInfo> {

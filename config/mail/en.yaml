@@ -25,3 +25,13 @@ reset-code:
 
     The code is valid for {{minutes}} minutes and works once.
   footer: If you did not ask for this, you can ignore this email. Your password stays as it is.
+
+# Sent instead of a sign-up code when the address already has an account. No values.
+account-exists:
+  subject: You already have an account at {{appName}}
+  heading: You already have an account
+  body: |
+    Someone, probably you, just tried to create an account at {{appName}} with this email address. There already is one.
+
+    Sign in with your password at {{appUrl}}. If you have forgotten it, choose "Forgot password?" there to set a new one.
+  footer: If this was not you, you can ignore this email. Your account stays as it is.

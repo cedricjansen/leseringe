@@ -15,6 +15,8 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 
+  // NFR-SEC-007: a new code only after 120 seconds; the link counts down until then.
+  await expect(page.getByRole('button', { name: /^Send a new code in [12]:\d\d$/ })).toBeDisabled();
   // Six boxes; typing moves on by itself, and a complete code is sent without a tap.
   await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
   const code = await codeFor(email);
