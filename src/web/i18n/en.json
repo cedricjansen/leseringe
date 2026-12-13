@@ -13,5 +13,6 @@
   "nav.label": "Screens",
   "me.language": "Language",
   "me.version": "Version {version}",
-  "me.versionLink": "Version {version}: show the source code of this version"
+  "me.versionLink": "Version {version}: show the source code of this version",
+  "sheet.close": "Done"
 }

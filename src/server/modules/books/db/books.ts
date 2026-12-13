@@ -172,3 +172,77 @@ export async function profileBooks(db: Queryable, userId: string, season: number
   const books = rows.map(toBook);
   return { reading: books.filter((b) => b.status === 'started'), finished: books.filter((b) => b.status === 'finished') };
 }
+
+/** FR-BOARD-003: an entry of the board: a book started, or finished; two separate entries. */
+export interface BoardEvent {
+  readonly id: string;
+  readonly kind: 'started' | 'finished';
+  readonly at: string;
+  readonly user: { readonly id: string; readonly displayName: string };
+  readonly book: Book;
+}
+
+/** Where the next page of the board starts: the last entry's exact time, kind and book. */
+export interface BoardCursor {
+  readonly at: string;
+  readonly kind: 'started' | 'finished';
+  readonly bookId: string;
+}
+
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_(started|finished)_([0-9a-f-]{36})$/;
+
+export const formatCursor = (cursor: BoardCursor): string => `${cursor.at}_${cursor.kind}_${cursor.bookId}`;
+
+export function parseCursor(text: string): BoardCursor | undefined {
+  const match = CURSOR.exec(text);
+  if (!match?.[1] || !match[3] || !isUuid(match[3])) return undefined;
+  return { at: match[1], kind: match[2] as BoardCursor['kind'], bookId: match[3] };
+}
+
+interface BoardRow extends BookRow {
+  kind: 'started' | 'finished';
+  at_text: string;
+  user_id: string;
+  display_name: string;
+}
+
+/**
+ * FR-BOARD-001, FR-BOARD-003: the books of these people as a timeline, newest first:
+ * starting and finishing are separate entries. Pages of `limit`, continued after `after`.
+ * Times are compared to the microsecond, so no entry is skipped or repeated between pages.
+ */
+export async function boardEvents(
+  db: Queryable,
+  userIds: readonly string[],
+  after: BoardCursor | undefined,
+  limit: number,
+): Promise<{ events: BoardEvent[]; next: string | null }> {
+  const ids = userIds.filter(isUuid);
+  if (ids.length === 0) return { events: [], next: null };
+  const { rows } = await db.query<BoardRow>(
+    `WITH events AS (
+       SELECT id AS book_id, 'started' AS kind, started_at AS at FROM books WHERE user_id = ANY($1::uuid[])
+       UNION ALL
+       SELECT id, 'finished', finished_at FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
+     )
+     SELECT e.kind, to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_text,
+            b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review,
+            u.id AS user_id, u.display_name
+       FROM events e JOIN books b ON b.id = e.book_id JOIN users u ON u.id = b.user_id
+      WHERE $2::timestamptz IS NULL
+         OR (e.at, (e.kind = 'finished')::int, e.book_id) < ($2::timestamptz, $3::int, $4::uuid)
+      ORDER BY e.at DESC, (e.kind = 'finished')::int DESC, e.book_id DESC
+      LIMIT $5`,
+    [ids, after?.at ?? null, after ? Number(after.kind === 'finished') : null, after?.bookId ?? null, limit + 1],
+  );
+  const page = rows.slice(0, limit);
+  const events = page.map((row) => ({
+    id: `${row.id}-${row.kind}`,
+    kind: row.kind,
+    at: row.at_text,
+    user: { id: row.user_id, displayName: row.display_name },
+    book: toBook(row),
+  }));
+  const last = page.at(-1);
+  return { events, next: rows.length > limit && last ? formatCursor({ at: last.at_text, kind: last.kind, bookId: last.id }) : null };
+}

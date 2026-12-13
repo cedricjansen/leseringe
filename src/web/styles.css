@@ -90,8 +90,7 @@ main {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Words stay whole; a long one is cut at the edge, as on a real spine. */
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
 }
 
@@ -1300,4 +1299,135 @@ textarea.field {
 
 .person-head h2 {
   margin: 0;
+}
+
+/* FR-BOARD-003: the timeline, with the book's ring as marker: hollow started, filled finished. */
+.tl {
+  position: relative;
+  padding-left: 24px;
+}
+
+.tl::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 0;
+  width: 2px;
+  background: var(--sep);
+}
+
+.tl h2 {
+  margin: 10px 0;
+  font-size: 17px;
+}
+
+.ev {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.ev::before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 4px solid var(--c);
+  box-sizing: border-box;
+  background: var(--bg);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.ev.f::before {
+  background: var(--c);
+}
+
+.ev-europe { --c: var(--ring-europe); }
+.ev-asia { --c: var(--ring-asia); }
+.ev-africa { --c: var(--ring-africa); }
+.ev-oceania { --c: var(--ring-oceania); }
+.ev-americas { --c: var(--ring-americas); }
+
+.ev .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  height: 18px;
+  margin-bottom: 7px;
+}
+
+.ev-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.tl-end {
+  display: flex;
+  justify-content: center;
+  min-height: 24px;
+}
+
+.empty {
+  text-align: center;
+  margin-top: 30px;
+}
+
+/* FR-STATUS-001: the book being read, floating above the tab bar as in the mockup. */
+.status-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  text-align: left;
+  background: var(--bar);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #0003;
+  view-transition-name: status-bar;
+}
+
+.status-bar .cover.small {
+  width: 30px;
+  height: 42px;
+  font-size: 0;
+  padding: 0;
+}
+
+.status-bar .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.status-bar .sub {
+  font-size: 12px;
+}
+
+.status-ring {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 4px solid var(--c);
+}
+
+.status-europe { --c: var(--ring-europe); }
+.status-asia { --c: var(--ring-asia); }
+.status-africa { --c: var(--ring-africa); }
+.status-oceania { --c: var(--ring-oceania); }
+.status-americas { --c: var(--ring-americas); }
+
+/* Room for the status bar at the end of each screen. */
+.app.with-status main {
+  padding-bottom: calc(170px + env(safe-area-inset-bottom));
 }

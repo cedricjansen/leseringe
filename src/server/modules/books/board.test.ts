@@ -1,0 +1,137 @@
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sameOrigin, testIdentify, testOptions } from '../../../../tests/app-options.ts';
+import { testDatabase } from '../../../../tests/db.ts';
+import { accessResolver } from '../../access.ts';
+import { buildApp } from '../../core/app.ts';
+import { parseConfig } from '../../core/config.ts';
+import { createLogger } from '../../core/log.ts';
+import { registry } from '../../registry.ts';
+import { createUser } from '../auth/index.ts';
+import { addMembership, createGroup } from '../groups/index.ts';
+import { formatCursor, parseCursor } from './db/books.ts';
+
+let database: Awaited<ReturnType<typeof testDatabase>>;
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  database = await testDatabase();
+  app = await buildApp({
+    ...testOptions(),
+    db: database.pool,
+    access: accessResolver(database.pool),
+    identify: testIdentify,
+    config: parseConfig('modules:\n  books: { enabled: true, search: false }', registry),
+    registry,
+    version: '1.0.0-abcdef0',
+    audit: { record: async () => undefined },
+    logger: createLogger(() => undefined),
+  });
+});
+afterAll(async () => {
+  await app.close();
+  await database.drop();
+});
+
+const person = async (name: string) => (await createUser(database.pool, { displayName: name })).id;
+const call = (method: 'GET' | 'POST', url: string, user: string | null, payload?: object) =>
+  app.inject({ method, url: `/api/books${url}`, headers: { ...sameOrigin, ...(user ? { 'x-test-user': user } : {}) }, ...(payload ? { payload } : {}) });
+async function group(admin: string, ...members: string[]) {
+  const { group: made } = await createGroup(database.pool, { name: 'Readers', visibility: 'private', creatorId: admin });
+  for (const member of members) await addMembership(database.pool, { groupId: made.id, userId: member, joinedVia: 'link' });
+  return made.id;
+}
+/** A book started and maybe finished at given times. */
+async function book(user: string, title: string, startedAt: string, finishedAt?: string) {
+  const { rows } = await database.pool.query<{ id: string }>(
+    `INSERT INTO books (user_id, title, ring, status, started_at, finished_at) VALUES ($1, $2, 'asia', $3, $4, $5) RETURNING id`,
+    [user, title, finishedAt ? 'finished' : 'started', startedAt, finishedAt ?? null],
+  );
+  return rows[0]?.id ?? '';
+}
+interface Board {
+  events: { id: string; kind: string; at: string; user: { displayName: string }; book: { title: string } }[];
+  next: string | null;
+}
+const board = async (user: string, query = '') => (await call('GET', `/board${query}`, user)).json<Board>();
+const lines = (b: Board) => b.events.map((e) => `${e.user.displayName}:${e.book.title}:${e.kind}`);
+
+describe('FR-BOARD-003: a timeline, newest first; starting and finishing are separate entries', () => {
+  it('lists the group\'s books by time, with who and when', async () => {
+    const ada = await person('Ada');
+    const ben = await person('Ben');
+    const groupId = await group(ada, ben);
+    await book(ada, 'Old', '2027-01-05T10:00:00Z', '2027-02-01T10:00:00Z');
+    await book(ben, 'New', '2027-03-01T10:00:00Z');
+    const result = await board(ada, `?group=${groupId}`);
+    expect(lines(result)).toEqual(['Ben:New:started', 'Ada:Old:finished', 'Ada:Old:started']);
+    expect(result.events[0]?.at).toBe('2027-03-01T10:00:00.000000Z');
+    expect(result.next).toBeNull();
+  });
+});
+
+describe('FR-GROUP-004, FR-GROUP-003, FR-BOARD-001: one group or all groups; only people sharing a group', () => {
+  it('shows each entry once in "all", even for someone sharing two groups; never strangers', async () => {
+    const ada = await person('Ada');
+    const ben = await person('Ben');
+    const cleo = await person('Cleo');
+    const stranger = await person('Stranger');
+    const first = await group(ada, ben);
+    const second = await group(ada, ben, cleo);
+    await book(ben, 'Shared', '2027-04-01T10:00:00Z');
+    await book(cleo, 'Second only', '2027-04-02T10:00:00Z');
+    await book(stranger, 'Secret', '2027-04-03T10:00:00Z');
+
+    expect(lines(await board(ada))).toEqual(['Cleo:Second only:started', 'Ben:Shared:started']);
+    expect(lines(await board(ada, '?group=all'))).toEqual(['Cleo:Second only:started', 'Ben:Shared:started']);
+    expect(lines(await board(ada, `?group=${first}`))).toEqual(['Ben:Shared:started']);
+    expect(lines(await board(ada, `?group=${second}`))).toEqual(['Cleo:Second only:started', 'Ben:Shared:started']);
+    // A new book shows on the next request.
+    await book(ben, 'Brand new', '2027-04-05T10:00:00Z');
+    expect(lines(await board(ada, `?group=${first}`))[0]).toBe('Ben:Brand new:started');
+  });
+
+  it('refuses a group the user is not in with "not found"; signed-out users are refused', async () => {
+    const ada = await person('Ada');
+    const other = await group(await person('Owner'));
+    expect((await call('GET', `/board?group=${other}`, ada)).statusCode).toBe(404);
+    expect((await call('GET', '/board', null)).statusCode).toBe(401);
+    expect((await call('GET', '/board?group=nope', ada)).statusCode).toBe(400);
+  });
+
+  it('shows one\'s own books without any group', async () => {
+    const loner = await person('Loner');
+    await book(loner, 'Mine', '2027-05-01T10:00:00Z');
+    expect(lines(await board(loner))).toEqual(['Loner:Mine:started']);
+  });
+});
+
+describe('FR-BOARD-003: older entries in pages, none skipped or repeated', () => {
+  it('pages through 45 entries, including several at the same moment', async () => {
+    const reader = await person('Reader');
+    for (let i = 0; i < 40; i++) await book(reader, `Book ${String(i).padStart(2, '0')}`, `2027-06-${String(1 + (i % 20)).padStart(2, '0')}T10:00:00Z`);
+    // Five more within the same microsecond.
+    for (let i = 0; i < 5; i++) await book(reader, `Same ${String(i)}`, '2027-06-30T10:00:00.123456Z');
+    const seen: string[] = [];
+    let next: string | null = '';
+    let pages = 0;
+    while (next !== null) {
+      const page: Board = await board(reader, next ? `?after=${encodeURIComponent(next)}` : '');
+      seen.push(...page.events.map((e) => e.id));
+      next = page.next;
+      pages++;
+    }
+    expect(pages).toBe(3);
+    expect(seen).toHaveLength(45);
+    expect(new Set(seen).size).toBe(45);
+  });
+
+  it('refuses a made-up cursor', async () => {
+    const reader = await person('Reader');
+    for (const bad of ['x', '2027-06-01T10:00:00Z_started_abc', "2027-06-01T10:00:00.000000Z_started_00000000-0000-0000-0000-000000000000' OR 1=1"]) {
+      expect((await call('GET', `/board?after=${encodeURIComponent(bad)}`, reader)).statusCode, bad).toBe(400);
+    }
+    const cursor = { at: '2027-06-01T10:00:00.000000Z', kind: 'finished' as const, bookId: '7d3e4a1c-2b5f-4c6d-8e9f-0a1b2c3d4e5f' };
+    expect(parseCursor(formatCursor(cursor))).toEqual(cursor);
+  });
+});

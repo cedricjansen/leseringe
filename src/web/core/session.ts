@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { User } from './api.ts';
-import type { PersonViews } from './module.ts';
+import type { ComponentType } from 'react';
+import type { GroupSwitcherProps, PersonViews } from './module.ts';
 
 /** The signed-in user, for screens that show or change the account (FR-ACC-002, FR-ACC-003). */
 export interface SessionValue {
@@ -33,3 +34,12 @@ export const useMePages = (): MePages => useContext(MePagesContext);
 export const PersonContext = createContext<PersonViews | null>(null);
 
 export const usePersonViews = (): PersonViews | null => useContext(PersonContext);
+
+/** The group switcher of the enabled module offering it, if any (see WebModule.groupSwitcher). */
+export interface GroupSwitcherView {
+  readonly Switcher: ComponentType<GroupSwitcherProps>;
+}
+
+export const GroupSwitcherContext = createContext<GroupSwitcherView | null>(null);
+
+export const useGroupSwitcher = (): GroupSwitcherView | null => useContext(GroupSwitcherContext);

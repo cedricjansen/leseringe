@@ -41,5 +41,11 @@
   "delete": "Buch löschen",
   "confirmDelete": "„{title}“ löschen? Das lässt sich nicht rückgängig machen.",
   "loading": "Lädt …",
-  "profileError": "Das Profil konnte nicht geladen werden. Bitte versuche es erneut."
+  "profileError": "Das Profil konnte nicht geladen werden. Bitte versuche es erneut.",
+  "idle": "Wähle dein nächstes Buch",
+  "boardEmpty": "Noch nichts. Beginne ein Buch im Tab „Neu“.",
+  "boardError": "Die Aktivität konnte nicht geladen werden. Bitte versuche es erneut.",
+  "board.started": "hat begonnen:",
+  "board.finished": "hat beendet:",
+  "board.added": "hinzugefügt am {date}"
 }

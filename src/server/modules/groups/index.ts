@@ -29,6 +29,7 @@ export {
   LastGroupAdminError,
   listMemberships,
   membershipsOfUser,
+  peopleOf,
   removeMembership,
   setMemberRole,
   setVisibility,

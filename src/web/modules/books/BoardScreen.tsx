@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../core/api.ts';
+import { ALL_GROUPS } from '../../core/groupChoice.ts';
+import { useI18n } from '../../core/i18n.ts';
+import { useGroupSwitcher } from '../../core/session.ts';
+import { Spinner } from '../../core/Spinner.tsx';
+import { BookCover } from './BookCover.tsx';
+import { onBooksChanged } from './data.ts';
+import { StarLine } from './Rings.tsx';
+import type { Book } from './types.ts';
+
+/** FR-BOARD-003: an entry: a book started or finished. */
+export interface BoardEvent {
+  readonly id: string;
+  readonly kind: 'started' | 'finished';
+  readonly at: string;
+  readonly user: { readonly id: string; readonly displayName: string };
+  readonly book: Book;
+}
+
+/** FR-BOARD-003: entries grouped by month, in the reader's language. */
+export function byMonth(events: readonly BoardEvent[], language: string): { month: string; events: BoardEvent[] }[] {
+  const format = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' });
+  const months: { month: string; events: BoardEvent[] }[] = [];
+  for (const event of events) {
+    const month = format.format(new Date(event.at));
+    const last = months.at(-1);
+    if (last?.month === month) last.events.push(event);
+    else months.push({ month, events: [event] });
+  }
+  return months;
+}
+
+/**
+ * The Activity tab (FR-BOARD-001, FR-BOARD-003, FR-GROUP-004): what people in the chosen
+ * group, or all groups, started and finished, newest first. Older entries load on scroll.
+ */
+export function BoardScreen() {
+  const { t, language } = useI18n();
+  const groups = useGroupSwitcher();
+  const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
+  const [events, setEvents] = useState<readonly BoardEvent[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [changes, setChanges] = useState(0);
+  const end = useRef<HTMLDivElement>(null);
+  const asked = useRef(0);
+
+  useEffect(() => onBooksChanged(() => setChanges((n) => n + 1)), []);
+
+  const page = useCallback(
+    (after: string | null) =>
+      api<{ events: BoardEvent[]; next: string | null }>('GET', `books/board?group=${encodeURIComponent(group ?? ALL_GROUPS)}${after ? `&after=${encodeURIComponent(after)}` : ''}`),
+    [group],
+  );
+
+  // FR-BOARD-001: the newest entries on opening, after a change of group and after one's own changes.
+  useEffect(() => {
+    if (group === null) return undefined;
+    const ask = ++asked.current;
+    void page(null)
+      .then((result) => {
+        if (ask !== asked.current) return;
+        setFailed(!result.ok);
+        if (!result.ok) return;
+        setEvents(result.data.events);
+        setNext(result.data.next);
+      })
+      .catch(() => ask === asked.current && setFailed(true));
+    return undefined;
+  }, [group, page, changes]);
+
+  const more = useCallback(() => {
+    if (!next || loadingMore) return;
+    const ask = asked.current;
+    setLoadingMore(true);
+    void page(next)
+      .then((result) => {
+        if (ask !== asked.current || !result.ok) return;
+        setEvents((current) => [...(current ?? []), ...result.data.events]);
+        setNext(result.data.next);
+      })
+      .finally(() => setLoadingMore(false));
+  }, [next, loadingMore, page]);
+
+  // Older entries as the end comes into view.
+  useEffect(() => {
+    const target = end.current;
+    if (!target || !next) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) more();
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [next, more]);
+
+  const changeGroup = useCallback((value: string) => {
+    setGroup((current) => {
+      if (current !== value) setEvents(null);
+      return value;
+    });
+  }, []);
+
+  const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <>
+      {groups && <groups.Switcher value={group} onChange={changeGroup} allowAll />}
+      {failed && (
+        <p className="error" role="alert">
+          {t('books.boardError')}
+        </p>
+      )}
+      {!failed && events === null && (
+        <div className="searching">
+          <Spinner label={t('books.loading')} />
+        </div>
+      )}
+      {events?.length === 0 && <p className="sub empty">{t('books.boardEmpty')}</p>}
+      {events && events.length > 0 && (
+        <div className="tl">
+          {byMonth(events, language).map(({ month, events: inMonth }) => (
+            <section key={month} aria-label={month}>
+              <h2>{month}</h2>
+              {inMonth.map((event) => {
+                const at = new Date(event.at);
+                const { book } = event;
+                return (
+                  <article key={event.id} className={`ev ev-${book.ring}${event.kind === 'finished' ? ' f' : ''}`}>
+                    <div className="top">
+                      <b className="grow">{t(`books.ring.${book.ring}`)}</b>
+                      <span className="sub">
+                        <time dateTime={event.at}>{`${day.format(at)}, ${time.format(at)}`}</time>
+                      </span>
+                    </div>
+                    <div className="card ev-card">
+                      <span className="avatar" aria-hidden="true">
+                        {Array.from(event.user.displayName)[0]?.toLocaleUpperCase()}
+                      </span>
+                      <div className="grow">
+                        <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finished' : 'books.board.started')}
+                        <div>
+                          <b>{book.title}</b>
+                        </div>
+                        {book.author && <div className="sub">{book.author}</div>}
+                        {event.kind === 'finished' && <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>}
+                        {event.kind === 'finished' && book.rating !== null && (
+                          <div>
+                            <StarLine rating={book.rating} />
+                          </div>
+                        )}
+                        {event.kind === 'finished' && book.review && <div className="sub review">“{book.review}”</div>}
+                      </div>
+                      <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          ))}
+          <div ref={end} className="tl-end">
+            {loadingMore && <Spinner label={t('books.loading')} />}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

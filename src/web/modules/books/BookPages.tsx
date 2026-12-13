@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages } from '../../core/session.ts';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
-import { forgetRings, loadRegions, rememberFilled } from './data.ts';
+import { booksChanged, loadRegions, rememberFilled } from './data.ts';
 import { RingPicker, StarInput } from './Rings.tsx';
 import type { Book, Regions } from './types.ts';
 
@@ -27,9 +27,18 @@ function BackToMe() {
  * FR-BOOK-004, FR-BOOK-006: finishing a book, as in the mockup's sheet: stars and a short
  * review, both optional. `ringFilled`: whether the book's ring is already filled this season.
  */
-export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly ringFilled: boolean }) {
+export function FinishForm({
+  book,
+  ringFilled,
+  onFinished,
+  children,
+}: {
+  readonly book: Book;
+  readonly ringFilled: boolean;
+  readonly onFinished: () => void;
+  readonly children?: ReactNode;
+}) {
   const { t } = useI18n();
-  const pages = useMePages();
   const [rating, setRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,15 +56,14 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
       setError('books.error');
       return;
     }
-    forgetRings();
     // FR-RING-002: the ring colours in on the profile, if this book fills it.
     rememberFilled(ringFilled ? null : book.ring);
-    pages.close();
+    booksChanged();
+    onFinished();
   }
 
   return (
-    <form className="settings" onSubmit={(e) => void finish(e)} noValidate>
-      <BackToMe />
+    <form onSubmit={(e) => void finish(e)} noValidate>
       <div className="chosen">
         <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
         <span className="grow">
@@ -76,13 +84,27 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
       <button type="submit" className="primary" disabled={busy}>
         {t('books.finish')}
       </button>
-      <button type="button" className="link own" onClick={() => pages.open(<EditPage book={book} />)}>
-        {t('books.edit')}
-      </button>
+      {children}
       <div role="alert" className="error">
         {error ? t(error) : null}
       </div>
     </form>
+  );
+}
+
+/** The finish form as a page of the Me screen, with the way to edit the book. */
+export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly ringFilled: boolean }) {
+  const { t } = useI18n();
+  const pages = useMePages();
+  return (
+    <div className="settings">
+      <BackToMe />
+      <FinishForm book={book} ringFilled={ringFilled} onFinished={pages.close}>
+        <button type="button" className="link own" onClick={() => pages.open(<EditPage book={book} />)}>
+          {t('books.edit')}
+        </button>
+      </FinishForm>
+    </div>
   );
 }
 
@@ -120,7 +142,7 @@ export function EditPage({ book }: { readonly book: Book }) {
       setError('books.error');
       return;
     }
-    forgetRings();
+    booksChanged();
     pages.close();
   };
 
