@@ -52,5 +52,8 @@
   "becomeAdmin": "App-Admin werden",
   "notNow": "Nicht jetzt",
   "invitationExpired": "Dieser Einladungslink ist abgelaufen oder wurde zurückgezogen. Bitte den Gruppenadmin um einen neuen Link.",
-  "joinedNone": "Noch niemand beigetreten"
+  "joinedNone": "Noch niemand beigetreten",
+  "replaceLink": "Neuer Link",
+  "confirmNewLink": "Einen neuen Link erstellen? Der jetzige funktioniert dann sofort nicht mehr.",
+  "linkHidden": "Aus Sicherheitsgründen wird ein Link nur direkt nach dem Erstellen angezeigt. Um ihn erneut zu teilen, erstelle einen neuen Link; der jetzige funktioniert dann nicht mehr."
 }

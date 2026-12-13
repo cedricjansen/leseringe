@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { withTransaction } from '../../core/db/pool.ts';
-import { activeInvitations, createInvitation, findInvitation, redeemInvitation, revokeInvitation, TOKEN_PATTERN } from './db/invitations.ts';
+import { activeInvitations, createInvitation, findInvitation, redeemInvitation, revokeGroupInvitations, revokeInvitation, TOKEN_PATTERN } from './db/invitations.ts';
 import {
   activeMembers,
   createGroup,
@@ -184,7 +184,8 @@ export function groupRoutes(scope: FastifyInstance, ctx: ModuleContext, options:
     },
   );
 
-  // FR-RBAC-005: the admin creates a link; the token is shown once and stored only as a hash.
+  // FR-RBAC-005: the admin creates the group's link; the token is shown once and stored only as a
+  // hash. A group has one link at a time: a new one replaces the old, which stops working.
   scope.post(
     '/:groupId/invitations',
     {
@@ -193,7 +194,10 @@ export function groupRoutes(scope: FastifyInstance, ctx: ModuleContext, options:
     },
     async (request, reply) => {
       const { groupId } = request.params as { groupId: string };
-      const created = await createInvitation(ctx.db, { groupId, createdBy: actor(request) });
+      const created = await withTransaction(ctx.db, async (tx) => {
+        await revokeGroupInvitations(tx, groupId);
+        return createInvitation(tx, { groupId, createdBy: actor(request) });
+      });
       return reply.code(201).send({ invitation: { id: created.id, token: created.token, expiresAt: created.expiresAt } });
     },
   );

@@ -257,6 +257,17 @@ describe('FR-RBAC-005: invitation links', () => {
     expect((await call('POST', '/invitations/preview', null, { token: theirs.token })).statusCode).toBe(200);
   });
 
+  it('keeps one link per group: a new one replaces the old, which stops working', async () => {
+    const admin = await person();
+    const group = await newGroup(admin);
+    const first = await newLink(group.id, admin);
+    const second = await newLink(group.id, admin);
+    const listed = (await call('GET', `/${group.id}/invitations`, admin)).json<{ invitations: { id: string }[] }>().invitations;
+    expect(listed.map((i) => i.id)).toEqual([second.id]);
+    expect((await call('POST', '/invitations/preview', null, { token: first.token })).statusCode).toBe(404);
+    expect((await call('POST', '/invitations/preview', null, { token: second.token })).statusCode).toBe(200);
+  });
+
   it('stops working after 7 days', async () => {
     const admin = await person();
     const group = await newGroup(admin);

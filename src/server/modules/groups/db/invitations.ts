@@ -102,3 +102,8 @@ export async function revokeInvitation(db: Queryable, groupId: string, invitatio
   const result = await db.query('UPDATE invitations SET revoked_at = now() WHERE id = $1 AND group_id = $2 AND revoked_at IS NULL', [invitationId, groupId]);
   return (result.rowCount ?? 0) > 0;
 }
+
+/** Revokes all of a group's links, before a new one replaces them. */
+export async function revokeGroupInvitations(db: Queryable, groupId: string): Promise<void> {
+  await db.query('UPDATE invitations SET revoked_at = now() WHERE group_id = $1 AND revoked_at IS NULL', [groupId]);
+}

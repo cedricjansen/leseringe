@@ -620,8 +620,11 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
 
   const date = (iso: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(iso));
 
+  // One link per group: a new one replaces the current one, which then stops working.
+  const current = links[0];
   const create = async () => {
     if (busy) return;
+    if (current && !window.confirm(t('groups.confirmNewLink'))) return;
     setBusy(true);
     setFailed(false);
     setCopied(false);
@@ -664,37 +667,41 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
     <>
       <p className="section-title">{t('groups.invitations')}</p>
       <div className="list">
-        <button type="button" className="row link-row" disabled={busy} onClick={() => void create()}>
-          {t('groups.createLink')}
-        </button>
-        {fresh && (
-          <div className="row fresh-link">
-            <span className="grow one sub" aria-label={t('groups.newLink')}>
-              {fresh}
-            </span>
-            <button type="button" className="link small" onClick={() => void share(fresh)}>
-              {copied ? t('groups.copied') : t('groups.share')}
-            </button>
-          </div>
+        {current && (
+          <>
+            {fresh && (
+              <div className="row fresh-link">
+                <span className="grow one sub" aria-label={t('groups.newLink')}>
+                  {fresh}
+                </span>
+                <button type="button" className="link small" onClick={() => void share(fresh)}>
+                  {copied ? t('groups.copied') : t('groups.share')}
+                </button>
+              </div>
+            )}
+            <div className="row">
+              <span className="grow">
+                <span className="one">{t('groups.linkUntil', { date: date(current.expiresAt) })}</span>
+                <span className="sub">
+                  {current.uses === 0 ? t('groups.joinedNone') : current.uses === 1 ? t('groups.joinedOne') : t('groups.joinedMany', { count: current.uses })}
+                </span>
+              </span>
+              <button type="button" className="link small danger" disabled={busy} onClick={() => void revoke(current.id)}>
+                {t('groups.revoke')}
+              </button>
+            </div>
+          </>
         )}
-        {links.map((l) => (
-          <div key={l.id} className="row">
-            <span className="grow">
-              <span className="one">{t('groups.linkUntil', { date: date(l.expiresAt) })}</span>
-              <span className="sub">{l.uses === 0 ? t('groups.joinedNone') : l.uses === 1 ? t('groups.joinedOne') : t('groups.joinedMany', { count: l.uses })}</span>
-            </span>
-            <button type="button" className="link small danger" disabled={busy} onClick={() => void revoke(l.id)}>
-              {t('groups.revoke')}
-            </button>
-          </div>
-        ))}
+        <button type="button" className="row link-row" disabled={busy} onClick={() => void create()}>
+          {current ? t('groups.replaceLink') : t('groups.createLink')}
+        </button>
       </div>
       {failed && (
         <p className="error" role="alert">
           {t('groups.error')}
         </p>
       )}
-      <p className="section-footer">{t('groups.inviteHelp')}</p>
+      <p className="section-footer">{current && !fresh ? t('groups.linkHidden') : t('groups.inviteHelp')}</p>
     </>
   );
 }

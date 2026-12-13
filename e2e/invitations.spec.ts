@@ -39,7 +39,7 @@ test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is
   await guest.getByLabel('Email').fill(email);
   await guest.getByLabel('Password (at least 12 characters)').fill(PASSWORD);
   await guest.getByRole('button', { name: 'Continue' }).click();
-  await guest.getByLabel('Digit 1 of 6').waitFor();
+  await expect(guest.getByLabel('Digit 1 of 6')).toBeFocused();
   await guest.keyboard.insertText(await codeFor(email));
   await expect(guest.getByRole('button', { name: 'Switch group, now Family' })).toBeVisible();
   await expect(guest.getByText('Ada', { exact: true })).toBeVisible();
@@ -67,9 +67,20 @@ test('FR-AUTH-011: someone with an account joins with it', async ({ page, browse
   await member.context().close();
 });
 
-test('FR-RBAC-005: a revoked link stops working at once', async ({ page, browser }) => {
-  const link = await groupWithLink(page, 'Closed');
+test('FR-RBAC-005: one link per group; a new one or revoking stops the old at once', async ({ page, browser }) => {
+  const old = await groupWithLink(page, 'Closed');
   page.on('dialog', (dialog) => void dialog.accept());
+  // A second tap makes a new link instead of adding one.
+  await page.getByRole('button', { name: 'New link' }).click();
+  await expect(page.getByLabel('New invitation link')).not.toHaveText(old);
+  await expect(page.getByText('Link until')).toHaveCount(1);
+  const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
+
+  const before = await newPage(browser);
+  await before.goto(old);
+  await expect(before.getByText('This invitation link has expired or was revoked.')).toBeVisible();
+  await before.context().close();
+
   await page.getByRole('button', { name: 'Revoke' }).click();
   await expect(page.getByText('Link until')).toHaveCount(0);
 
