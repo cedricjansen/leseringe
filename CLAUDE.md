@@ -8,6 +8,7 @@ Look and behaviour: `docs/design/mockup.html` (a mockup, not production code).
 - Work on one task from `docs/tasks.md` at a time, in order. Set its status to "done" when finished.
 - Write the tests with the code and name the requirement ID in each test.
 - Every change meets `docs/requirements/00-core.md`.
+- Each feature is a module registered in code and switched in `config/app.yaml` (NFR-CFG-001 to 005). Pin dependencies exactly.
 - Never log personal data or secrets. Never write your own cryptography or sign-in logic.
 - If a requirement is unclear, contradictory or missing, ask the owner. Do not invent scope.
 - Items marked "Proposed" need the owner's approval before they are built.
