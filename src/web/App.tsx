@@ -7,6 +7,7 @@ import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
+import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
@@ -123,6 +124,7 @@ export function App({
   const Switcher = registry.find((m) => m.groupSwitcher && enabled.includes(m.name))?.groupSwitcher;
   const groupSwitcher = useMemo(() => (Switcher ? { Switcher } : null), [Switcher]);
   const StatusBar = registry.find((m) => m.statusBar && enabled.includes(m.name))?.statusBar;
+  const photos = registry.find((m) => m.photos && enabled.includes(m.name))?.photos ?? null;
 
   const open = (next: TabId) => {
     if (next !== tab) window.history.pushState(null, '', `/${next}`);
@@ -177,12 +179,14 @@ export function App({
     content = (
       <SessionContext.Provider value={sessionValue}>
         <PersonContext.Provider value={person}>
+          <PhotoContext.Provider value={photos}>
           <GroupSwitcherContext.Provider value={groupSwitcher}>
             <div className="enter" key={tab}>
               <h1>{t(`tab.${tab}`)}</h1>
               {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
             </div>
           </GroupSwitcherContext.Provider>
+          </PhotoContext.Provider>
         </PersonContext.Provider>
       </SessionContext.Provider>
     );

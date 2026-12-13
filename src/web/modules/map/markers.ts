@@ -20,7 +20,7 @@ function button(label: string, className: string): HTMLButtonElement {
  * FR-MAP-002: one book: a circle in its ring's colour with the reader's initial, hollow while
  * reading, filled when finished. Colours come from CSS classes (no inline styles: NFR-SEC-009).
  */
-export function pinElement(options: { readonly ring: Ring; readonly done: boolean; readonly initial: string; readonly label: string }): HTMLButtonElement {
+export function pinElement(options: { readonly ring: Ring; readonly done: boolean; readonly initial: string; readonly label: string; readonly photo?: string | null }): HTMLButtonElement {
   const element = button(options.label, `map-pin${options.done ? ' done' : ''}`);
   const svg = svgElement('svg', { viewBox: '0 0 32 32', 'aria-hidden': 'true' });
   svg.append(svgElement('circle', { cx: '16', cy: '16', r: '13', class: `pin-circle ring-${options.ring}${options.done ? ` fill-${options.ring}` : ''}` }));
@@ -28,6 +28,15 @@ export function pinElement(options: { readonly ring: Ring; readonly done: boolea
   text.textContent = options.initial;
   svg.append(text);
   element.append(svg);
+  // FR-PROF-002: the reader's photo inside the ring; a finished book's ring shows thicker.
+  if (options.photo) {
+    const photo = document.createElement('img');
+    photo.className = 'pin-photo';
+    photo.src = options.photo;
+    photo.alt = '';
+    photo.addEventListener('error', () => photo.remove());
+    element.append(photo);
+  }
   return element;
 }
 

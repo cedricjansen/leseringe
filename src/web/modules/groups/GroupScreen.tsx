@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
+import { Avatar } from '../../core/avatar.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { ALL_GROUPS, loadGroupChoice, saveGroupChoice } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
@@ -373,7 +374,7 @@ function GroupDetails({
         {detail.members.map((m) => {
           const line = (
             <>
-              <Avatar name={m.displayName} />
+              <Avatar user={m} />
               <span className="grow">
                 <b className="one">{m.you ? t('groups.you', { name: m.displayName }) : m.displayName}</b>
                 {m.role === 'admin' && <span className="sub">{t('groups.admin')}</span>}
@@ -409,7 +410,7 @@ function PersonPage({ member, groupName, onBack }: { readonly member: Member; re
         ‹ {groupName}
       </button>
       <div className="person-head">
-        <Avatar name={member.displayName} />
+        <Avatar user={member} size="large" />
         <h2 className="one">{member.displayName}</h2>
       </div>
       <views.Profile userId={member.id} />
@@ -417,13 +418,6 @@ function PersonPage({ member, groupName, onBack }: { readonly member: Member; re
   );
 }
 
-function Avatar({ name }: { readonly name: string }) {
-  return (
-    <span className="avatar" aria-hidden="true">
-      {Array.from(name)[0]?.toLocaleUpperCase()}
-    </span>
-  );
-}
 
 function GearIcon() {
   return (
@@ -565,7 +559,7 @@ function GroupSettings({
           <div className="list">
             {detail.members.map((m) => (
               <div key={m.id} className="row">
-                <Avatar name={m.displayName} />
+                <Avatar user={m} />
                 <span className="grow one">{m.you ? t('groups.you', { name: m.displayName }) : m.displayName}</span>
                 {!m.you && (
                   <button type="button" className="link small danger" disabled={busy} onClick={() => removeMember(m)}>

@@ -31,10 +31,12 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | Task | What | Requirements | Depends on | Status |
 |---|---|---|---|---|
 | T16 | Full-screen map with clustering | FR-MAP-001, FR-MAP-002, FR-MAP-003, FR-MAP-004 | T12 | done |
-| T17 | Profile photos | FR-PROF-002, NFR-SEC-010 | T11 | todo |
+| T17 | Profile photos | FR-PROF-002, NFR-SEC-010 | T11 | done |
 | T18 | Account deletion | FR-ACC-001 | T11 | todo |
 | T22 | Mail after each successful backup | NFR-SEC-023 | T14 | done |
 | T23 | Move one's own pins within the chosen country | FR-MAP-006 | T16 | done |
+| T24 | Banner that helps add the app to the home screen | NFR-UX-002 | T12 | todo |
+| T25 | Skeleton placeholders wherever content loads later | NFR-UX-003 | T16 | todo |
 
 ## M3: later
 

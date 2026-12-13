@@ -6,6 +6,7 @@ import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useGroupSwitcher, useSession } from '../../core/session.ts';
+import { initialOf, photoUrl, usePhotoVersions } from '../../core/avatar.tsx';
 import { BookCover, loadRegions, onBooksChanged } from '../books/index.ts';
 import { clusterElement, pinElement } from './markers.ts';
 import { borderBounds, CLUSTER_PROPERTIES, insideBorder, pinFeatures, placeOf, RINGS, tintRings, type Border, type LonLat, type MapPin, type Ring } from './pins.ts';
@@ -78,10 +79,18 @@ export default function MapScreen() {
   // Whether the map has loaded once. (maplibre's isStyleLoaded() is also false while tiles
   // load, and its "load" event comes only once.)
   const ready = useRef(false);
-  const labels = useRef({ t, language });
+  const photos = usePhotoVersions();
+  const labels = useRef({ t, language, photos });
   useEffect(() => {
-    labels.current = { t, language };
-  }, [t, language]);
+    const changedPhotos = labels.current.photos !== photos;
+    labels.current = { t, language, photos };
+    // FR-PROF-002: a new photo shows on the pins at once: they are drawn afresh.
+    if (changedPhotos && map.current) {
+      for (const marker of markers.current.values()) marker.remove();
+      markers.current.clear();
+      map.current.triggerRepaint();
+    }
+  }, [t, language, photos]);
 
   useEffect(() => onBooksChanged(() => setChanges((n) => n + 1)), []);
 
@@ -114,7 +123,7 @@ export default function MapScreen() {
   const drawMarkers = useCallback(() => {
     const instance = map.current;
     if (!instance?.getSource('pins') || !instance.isSourceLoaded('pins')) return;
-    const { t: text } = labels.current;
+    const { t: text, photos: versions } = labels.current;
     const keep = new Set<string>();
     for (const feature of instance.querySourceFeatures('pins')) {
       const properties = feature.properties as Record<string, unknown>;
@@ -149,8 +158,9 @@ export default function MapScreen() {
         element = pinElement({
           ring: pin.book.ring,
           done,
-          initial: Array.from(pin.user.displayName)[0]?.toLocaleUpperCase() ?? '?',
+          initial: initialOf(pin.user.displayName),
           label: text(done ? 'map.pinFinished' : 'map.pinStarted', { name: pin.user.displayName, title: pin.book.title }),
+          photo: photoUrl(pin.user.id, versions),
         });
         element.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -276,8 +286,9 @@ export default function MapScreen() {
     const element = pinElement({
       ring: pin.book.ring,
       done,
-      initial: Array.from(pin.user.displayName)[0]?.toLocaleUpperCase() ?? '?',
+      initial: initialOf(pin.user.displayName),
       label: labels.current.t('map.moving', { title: pin.book.title }),
+      photo: photoUrl(pin.user.id, labels.current.photos),
     });
     element.classList.add('moving');
     const marker = new Marker({ element, draggable: true });

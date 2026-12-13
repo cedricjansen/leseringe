@@ -4,6 +4,7 @@ import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useGroupSwitcher } from '../../core/session.ts';
 import { Spinner } from '../../core/Spinner.tsx';
+import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { Reactions, type Reaction } from './Reactions.tsx';
@@ -139,9 +140,7 @@ export function BoardScreen() {
                       </span>
                     </div>
                     <div className="card ev-card">
-                      <span className="avatar" aria-hidden="true">
-                        {Array.from(event.user.displayName)[0]?.toLocaleUpperCase()}
-                      </span>
+                      <Avatar user={event.user} />
                       <div className="grow">
                         <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finished' : 'books.board.started')}
                         <div>

@@ -198,6 +198,19 @@ a cluster that shows its rings' colours, and tapping it lists its books.
 - `map.tiles: false` turns the map service off (the tests do this); the outlines and pins still
   show.
 
+## Profile photos
+
+The `photos` module (FR-PROF-002, NFR-SEC-010) lets everyone add a photo on the Me screen; it
+then shows wherever they appear (board, group, map pins), and their initial without one.
+
+- The phone shrinks the picture to 1024 px (an iPhone's HEIC included) before sending it. The
+  server checks what the file really is (JPEG, PNG or WebP), refuses huge images before
+  decoding them, turns the photo upright, crops it square and encodes a new 320 px JPEG. No
+  metadata of the upload (location, camera, date) is kept, and the upload itself never is.
+- Photos are stored in the database (table `photos`), so the nightly encrypted backup holds
+  them, and are shown only to their owner and people sharing a group with them.
+- Settings: `maxUploadMegabytes` (8), `uploadsPerHour` per address (20).
+
 ## Logs and audit
 
 - stdout gets one JSON line per request: time, random request ID, method, route pattern, status,

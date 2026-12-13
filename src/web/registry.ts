@@ -3,10 +3,11 @@ import { authWebModule } from './modules/auth/index.ts';
 import { booksWebModule } from './modules/books/index.ts';
 import { groupsWebModule } from './modules/groups/index.ts';
 import { mapWebModule } from './modules/map/index.ts';
+import { photosWebModule } from './modules/photos/index.ts';
 
 /**
  * Screens of every module built into the app. To add one: create its folder under
  * modules/ and add one line here. The order is the order of their sections on the Me screen:
- * the profile first, as in the mockup.
+ * one's photo and name, then the profile, as in the mockup.
  */
-export const webRegistry: WebRegistry = [booksWebModule, authWebModule, groupsWebModule, mapWebModule];
+export const webRegistry: WebRegistry = [photosWebModule, booksWebModule, authWebModule, groupsWebModule, mapWebModule];
