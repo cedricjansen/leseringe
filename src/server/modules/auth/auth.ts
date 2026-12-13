@@ -1,11 +1,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { getAuthenticatorName, passkey } from '@better-auth/passkey';
 import { betterAuth } from 'better-auth';
+import { APIError, getOAuthState } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import type { Pool } from '../../core/db/pool.ts';
 import { errorFields, type Logger } from '../../core/log.ts';
 import type { Mailer } from '../mail/index.ts';
 import { authDatabase } from './db/database.ts';
-import { emailLookup } from './email.ts';
+import { deleteUser } from './db/users.ts';
+import { emailLookup, encryptEmail } from './email.ts';
 import { hashPassword, PASSWORD, verifyPassword } from './password.ts';
 
 export interface AuthSecrets {
@@ -25,7 +28,54 @@ export interface AuthOptions {
   readonly baseUrl: string;
   readonly secureCookies: boolean;
   readonly sessionDays: number;
+  /** FR-AUTH-004: sign-in with Google, when the app has a Google client. */
+  readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  /** FR-AUTH-006: checks and uses the invitation a new Google account comes with. */
+  readonly invitations: SignUpGate;
 }
+
+/** The invitation check, from the groups module; without it nobody can sign up. */
+export interface SignUpGate {
+  valid(token: string): Promise<boolean>;
+  /** Makes the new user a member of the inviting group; false if the link no longer works. */
+  redeem(token: string, userId: string): Promise<boolean>;
+}
+
+/** What the app passes through Google's redirect, in Better Auth's signed state. */
+export interface GoogleState {
+  readonly invitation?: string;
+  readonly language?: string;
+}
+
+/** The OAuth state of the current request, if it is Google's callback. */
+async function googleState(): Promise<GoogleState | null> {
+  try {
+    const state = (await getOAuthState()) as Record<string, unknown> | null;
+    if (!state) return null;
+    const pick = (key: string, pattern: RegExp) => {
+      const value = state[key];
+      return typeof value === 'string' && pattern.test(value) ? value : undefined;
+    };
+    const invitation = pick('invitation', /^[A-Za-z0-9_-]{43}$/);
+    const language = pick('language', /^[a-z]{2,3}$/);
+    return { ...(invitation ? { invitation } : {}), ...(language ? { language } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+/** A display name from Google's profile, kept to what the app allows (40 characters, printable). */
+export function googleDisplayName(profile: { name?: unknown; given_name?: unknown }): string {
+  for (const value of [profile.name, profile.given_name]) {
+    if (typeof value !== 'string') continue;
+    const name = Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').trim()).slice(0, 40).join('').trim();
+    if (name) return name;
+  }
+  return '?';
+}
+
+/** No sign-in token of Google's is kept: the app only needs to know who signed in. */
+const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null };
 
 /** Codes: six digits, valid ten minutes, three tries, stored only hashed (FR-AUTH-001, NFR-SEC-007, NFR-SEC-016). */
 export const CODE = { length: 6, minutes: 10, attempts: 3 } as const;
@@ -43,6 +93,8 @@ export interface CodeRecipient {
  */
 export function createAuth(options: AuthOptions) {
   const recipient = new AsyncLocalStorage<CodeRecipient>();
+  const origin = new URL(options.baseUrl);
+  const google = options.google;
 
   const auth = betterAuth({
     appName: 'Leseringe',
@@ -70,7 +122,34 @@ export function createAuth(options: AuthOptions) {
       expiresIn: options.sessionDays * 24 * 60 * 60,
       updateAge: 24 * 60 * 60,
     },
+    ...(google
+      ? {
+          socialProviders: {
+            google: {
+              clientId: google.clientId,
+              clientSecret: google.clientSecret,
+              prompt: 'select_account' as const,
+              // FR-AUTH-006: a new account only with an invitation (requestSignUp, routes.ts).
+              disableImplicitSignUp: true,
+              // NFR-SEC-017: Better Auth sees only the keyed hash; the address is kept encrypted.
+              // An address Google has not verified is not taken (no email, so sign-in stops).
+              mapProfileToUser: async (profile: { email?: string; email_verified?: boolean; name?: string; given_name?: string }) => {
+                if (!profile.email || profile.email_verified !== true) return { email: '' };
+                return {
+                  email: emailLookup(profile.email, options.secrets.emailHashKey),
+                  emailEncrypted: await encryptEmail(profile.email, options.secrets.emailKey),
+                  name: googleDisplayName(profile),
+                  image: undefined,
+                };
+              },
+            },
+          },
+        }
+      : {}),
     account: {
+      // Google's verified address finds an existing account (FR-AUTH-004: no link needed then).
+      accountLinking: { enabled: true, trustedProviders: ['google'], allowDifferentEmails: false },
+      updateAccountOnSignIn: false,
       modelName: 'auth_accounts',
       fields: {
         userId: 'user_id',
@@ -101,6 +180,33 @@ export function createAuth(options: AuthOptions) {
       password: { hash: hashPassword, verify: verifyPassword },
     },
     databaseHooks: {
+      user: {
+        create: {
+          // FR-AUTH-006: a Google account is only made with a valid invitation link.
+          before: async (user) => {
+            const state = await googleState();
+            if (!state) return { data: user };
+            if (!state.invitation || !(await options.invitations.valid(state.invitation))) {
+              throw new APIError('FORBIDDEN', { code: 'invitation_invalid', message: 'invitation_invalid' });
+            }
+            return { data: { ...user, language: state.language ?? null } };
+          },
+          // FR-AUTH-002: the new account joins the inviting group. A link revoked a moment ago
+          // takes the account away again.
+          after: async (user) => {
+            const state = await googleState();
+            if (!state?.invitation) return;
+            if (!(await options.invitations.redeem(state.invitation, user.id))) {
+              await deleteUser(options.db, user.id);
+              throw new APIError('FORBIDDEN', { code: 'invitation_invalid', message: 'invitation_invalid' });
+            }
+          },
+        },
+      },
+      account: {
+        create: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
+        update: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
+      },
       // No address or browser is kept with a session (NFR-LOG-002).
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } },
     },
@@ -114,6 +220,33 @@ export function createAuth(options: AuthOptions) {
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: options.secureCookies, path: '/' },
     },
     plugins: [
+      // FR-AUTH-008: passkeys, bound to the app's own address. Face ID or a code is always asked.
+      passkey({
+        rpID: origin.hostname,
+        rpName: 'Leseringe',
+        origin: origin.origin,
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        advanced: { webAuthnChallengeCookie: 'passkey' },
+        registration: {
+          afterVerification: ({ verification }) => {
+            const name = getAuthenticatorName(verification.registrationInfo?.aaguid);
+            return name ? { name } : undefined;
+          },
+        },
+        schema: {
+          passkey: {
+            modelName: 'passkeys',
+            fields: {
+              publicKey: 'public_key',
+              userId: 'user_id',
+              credentialID: 'credential_id',
+              deviceType: 'device_type',
+              backedUp: 'backed_up',
+              createdAt: 'created_at',
+            },
+          },
+        },
+      }),
       emailOTP({
         otpLength: CODE.length,
         expiresIn: CODE.minutes * 60,
@@ -140,6 +273,7 @@ export function createAuth(options: AuthOptions) {
     /** Runs a request for a code with the address the code goes to. */
     forRecipient: <T>(to: CodeRecipient, run: () => Promise<T>) => recipient.run(to, run),
     cookieName: `${options.secureCookies ? '__Secure-' : ''}or.session_token`,
+    google: google !== undefined,
   };
 }
 

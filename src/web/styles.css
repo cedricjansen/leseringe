@@ -339,6 +339,40 @@ h2 {
   margin: 14px auto 0;
 }
 
+/* FR-AUTH-004, FR-AUTH-008: the other ways in, as in the mockup. */
+.auth .or {
+  color: var(--sub);
+  font-size: 13px;
+  margin: 14px 0 8px;
+}
+
+.alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 6px 0;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.alt:active {
+  transform: scale(0.98);
+}
+
+.alt:disabled {
+  opacity: 0.35;
+}
+
+.google-logo {
+  flex: none;
+}
+
 .auth .hint {
   margin-top: 16px;
 }

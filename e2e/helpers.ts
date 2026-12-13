@@ -63,7 +63,7 @@ export async function invitationToken(): Promise<string> {
 export async function signUp(page: Page, name = 'Anna'): Promise<string> {
   const email = newEmail();
   const invitation = await invitationToken();
-  const origin = new URL(page.url() === 'about:blank' ? 'http://127.0.0.1:4317' : page.url()).origin;
+  const origin = new URL(page.url() === 'about:blank' ? 'http://localhost:4317' : page.url()).origin;
   const headers = { origin };
   const requested = await page.request.post('/api/auth/sign-up/code', { headers, data: { email, language: 'en', invitation } });
   if (requested.status() !== 202) throw new Error(`Code request failed: ${String(requested.status())} ${await requested.text()}`);

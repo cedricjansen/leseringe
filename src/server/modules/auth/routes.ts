@@ -9,12 +9,12 @@ import { accountLanguage, deleteUser, findProfile, hasAccount, setLanguage } fro
 import { emailInput, emailLookup, encryptEmail } from './email.ts';
 import { hashPassword, PASSWORD } from './password.ts';
 
-const language = z.string().regex(/^[a-z]{2,3}$/);
+export const language = z.string().regex(/^[a-z]{2,3}$/);
 const password = z.string().min(PASSWORD.min).max(PASSWORD.max);
 const code = z.string().regex(/^\d{6}$/);
 /** An invitation token (FR-AUTH-006): checked by the groups module. */
-const invitation = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-const invalidInvitation = { error: 'invitation_invalid' };
+export const invitation = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const invalidInvitation = { error: 'invitation_invalid' };
 
 export interface AuthRouteOptions {
   readonly auth: Auth;
@@ -26,7 +26,7 @@ export interface AuthRouteOptions {
 }
 
 /** Passes on the session cookie Better Auth sets or clears. */
-function forwardCookies(reply: FastifyReply, headers: Headers | null | undefined): void {
+export function forwardCookies(reply: FastifyReply, headers: Headers | null | undefined): void {
   for (const cookie of headers?.getSetCookie() ?? []) reply.header('set-cookie', cookie);
 }
 
@@ -50,8 +50,10 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   };
   const sent = { status: 'sent', retryAfter: options.codeCooldownSeconds };
 
+  // Who is signed in, and which ways to sign in this app offers.
   scope.get('/session', { config: { permission: 'public', audit: false } }, async (request) => ({
     user: request.actorId ? ((await findProfile(ctx.db, request.actorId)) ?? null) : null,
+    google: auth.google,
   }));
 
   /** FR-AUTH-006: whether a link is valid. Without the groups module, nobody can sign up. */
@@ -88,14 +90,15 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     '/sign-up',
     {
       config: { permission: 'public', audit: { action: 'auth.sign_up' }, rateLimit: ATTEMPTS },
-      schema: { body: z.strictObject({ email: emailInput, code, displayName: text(40), password, language, invitation }) },
+      // FR-AUTH-008: without a password, the app makes a passkey right after.
+      schema: { body: z.strictObject({ email: emailInput, code, displayName: text(40), password: password.optional(), language, invitation }) },
     },
     async (request, reply) => {
-      const body = request.body as { email: string; code: string; displayName: string; password: string; language: string; invitation: string };
+      const body = request.body as { email: string; code: string; displayName: string; password?: string; language: string; invitation: string };
       if (!(await invitationValid(body.invitation))) return reply.code(403).send(invalidInvitation);
       const key = lookup(body.email);
       if (await hasAccount(ctx.db, key)) return reply.code(400).send({ error: 'invalid_code' });
-      const passwordHash = await hashPassword(body.password);
+      const passwordHash = body.password === undefined ? undefined : await hashPassword(body.password);
       let result;
       try {
         result = await auth.api.signInEmailOTP({
@@ -107,8 +110,10 @@ export function authRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       }
       const userId = result.response.user.id;
       try {
-        const context = await auth.context();
-        await context.internalAdapter.linkAccount({ userId, providerId: 'credential', accountId: userId, password: passwordHash });
+        if (passwordHash !== undefined) {
+          const context = await auth.context();
+          await context.internalAdapter.linkAccount({ userId, providerId: 'credential', accountId: userId, password: passwordHash });
+        }
       } catch (error) {
         await deleteUser(ctx.db, userId);
         throw error;

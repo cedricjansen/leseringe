@@ -100,12 +100,36 @@ http://localhost:5173` does the same for the development database.
 
 Sign-in uses Better Auth with Argon2id passwords. Its own HTTP endpoints are not exposed; the auth
 module's routes call it, so all security checks apply. A person signs up with name, email and
-password; the account is created only after the 6-digit code from the email is entered.
+password (or a passkey); the account is created only after the 6-digit code from the email is
+entered.
 
 - Email addresses are stored only encrypted (`users.email_encrypted`), and found by a keyed hash.
 - Session tokens and codes are stored only as hashes. Better Auth stores session tokens in plain
   text, so `modules/auth/db/session-tokens.ts` hashes them between Better Auth and the database.
 - Sessions last 180 days and are extended each day the app is used.
+
+**Passkeys** (Face ID on an iPhone) work without setup: they are bound to the app's address
+(`baseUrl`), so a passkey made on staging works only on staging. Someone signing up chooses
+"Use Face ID (passkey)" instead of a password; after the emailed code, the phone saves the passkey.
+Only its public key is stored (`passkeys` table). Browser tests use Chromium's virtual
+authenticator, and run on `localhost`, because passkeys need a domain name.
+
+**Google** is switched on per environment by the Google client's ID in the config
+(`modules.auth.google.clientId`); its secret is a server secret. New Google accounts need an
+invitation link, as all accounts do; people with an account (also one made with a password and the
+same address) sign in without one. The address is stored as with email sign-up, and none of
+Google's tokens are kept. To set it up:
+
+1. In the Google Cloud Console, create a project, then under "Google Auth Platform" set up the
+   consent screen (app name Leseringe, support address, the domain `leseringe.de`; scopes: email,
+   profile, openid only), and publish it.
+2. Create an OAuth client of type "Web application" with these authorised redirect URIs:
+   `https://leseringe.de/api/auth/callback/google` and
+   `https://staging.leseringe.de/api/auth/callback/google`.
+3. Put the client ID (not secret) into `config/app.yaml` and `config/app.staging.yaml` under
+   `auth: google: clientId:`.
+4. Give each server the secret, typed in without showing it:
+   `npm run secrets -- set staging GOOGLE_CLIENT_SECRET` (and `production`).
 
 **Mail templates** are in `config/mail/`: one file per language (`en.yaml`, `de.yaml`, ...) with a
 subject, heading, body and footer per email, and `layout.html`, the HTML frame of every email.

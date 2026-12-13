@@ -5,6 +5,8 @@ import type { User } from './api.ts';
 export interface SignInProps {
   /** The invitation link this tab was opened with (FR-AUTH-006): only with one can an account be made. */
   readonly invitation: string | null;
+  /** FR-AUTH-004: whether sign-in with Google is offered. */
+  readonly google: boolean;
   readonly onSignedIn: (user: User) => void;
 }
 

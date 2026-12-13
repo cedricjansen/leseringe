@@ -35,6 +35,7 @@ test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is
   await guest.goto(link);
   await expect(guest.getByRole('heading', { name: 'You are invited' })).toBeVisible();
   await expect(guest.getByText('Join “Family” and read around the world.')).toBeVisible();
+  await guest.getByRole('button', { name: 'Sign up with email' }).click();
   await guest.getByLabel('Display name').fill('Ben');
   await guest.getByLabel('Email').fill(email);
   await guest.getByLabel('Password (at least 12 characters)').fill(PASSWORD);

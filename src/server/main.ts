@@ -34,6 +34,11 @@ try {
   const db = createPool(databaseUrl);
   const proxies = Number(process.env['TRUSTED_PROXIES'] ?? '0');
   if (!Number.isInteger(proxies) || proxies < 0 || proxies > 5) throw new ConfigError('TRUSTED_PROXIES must be a whole number from 0 to 5.');
+  // Requests per minute and address. Only the browser tests, all from one address, raise it.
+  const perMinute = Number(process.env['RATE_LIMIT_PER_MINUTE'] ?? '600');
+  if (!Number.isInteger(perMinute) || perMinute < 60 || perMinute > 100_000) {
+    throw new ConfigError('RATE_LIMIT_PER_MINUTE must be a whole number from 60 to 100000.');
+  }
   const app = await buildApp({
     config,
     registry,
@@ -43,6 +48,7 @@ try {
     access: accessResolver(db),
     logger: log,
     trustedProxies: proxies,
+    rateLimitPerMinute: perMinute,
     webRoot: join(root, 'dist', 'web'),
   });
   app.addHook('onClose', async () => {

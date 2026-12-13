@@ -7,6 +7,7 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   await page.goto(`/join#${await invitationToken()}`);
   await expect(page.getByRole('heading', { name: 'You are invited' })).toBeVisible();
   expect(page.url()).not.toContain('#');
+  await page.getByRole('button', { name: 'Sign up with email' }).click();
   await page.getByLabel('Display name').fill('Clara');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password (at least 12 characters)').fill('short');
