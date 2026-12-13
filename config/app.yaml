@@ -1,0 +1,6 @@
+# Feature modules and their settings (NFR-CFG-001). Loaded and validated at start;
+# changes take effect after a restart. Only module names from src/server/registry.ts
+# are accepted. Core modules are always on.
+# No secrets here (NFR-CFG-004): they come from environment variables or secret files.
+modules:
+  system: { enabled: true }

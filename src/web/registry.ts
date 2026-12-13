@@ -1,0 +1,7 @@
+import type { WebRegistry } from './core/module.ts';
+
+/**
+ * Screens of every module built into the app. To add one: create its folder under
+ * modules/ and add one line here.
+ */
+export const webRegistry: WebRegistry = [];

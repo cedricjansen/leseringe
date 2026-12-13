@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const port = 4317;
+
+/** Browser tests run against the built app, served by the real server (see npm test). */
+export default defineConfig({
+  testDir: 'e2e',
+  forbidOnly: true,
+  reporter: 'list',
+  use: { baseURL: `http://127.0.0.1:${String(port)}` },
+  projects: [{ name: 'iphone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } }],
+  webServer: {
+    command: 'node src/server/main.ts',
+    url: `http://127.0.0.1:${String(port)}/api/system/health`,
+    env: { PORT: String(port), HOST: '127.0.0.1' },
+    reuseExistingServer: false,
+    timeout: 30_000,
+  },
+});
