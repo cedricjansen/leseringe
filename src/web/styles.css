@@ -1431,3 +1431,19 @@ textarea.field {
 .app.with-status main {
   padding-bottom: calc(170px + env(safe-area-inset-bottom));
 }
+
+/* The in-app confirmation, an action sheet as on the iPhone. */
+.sheet.confirm {
+  text-align: center;
+  padding-top: 20px;
+}
+
+.sheet.confirm p {
+  margin: 0 8px 18px;
+  color: var(--sub);
+}
+
+.primary.destructive {
+  background: var(--red, #ff3b30);
+  color: #fff;
+}

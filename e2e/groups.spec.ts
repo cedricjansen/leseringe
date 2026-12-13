@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp } from './helpers.ts';
+import { confirmSheet, signUp } from './helpers.ts';
 
 test('FR-GROUP-005, FR-RBAC-003, FR-GROUP-002: create named groups and switch between them', async ({ page }) => {
   await signUp(page, 'Ada');
@@ -64,13 +64,14 @@ test('FR-GROUP-013, FR-RBAC-002: settings save by themselves; the last admin can
   await expect(page.locator('.row-value', { hasText: 'Public' })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Bea is admin' })).toBeChecked();
 
-  page.on('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Leave group' }).click();
+  await confirmSheet(page, 'Leave group');
   await expect(page.getByRole('alert')).toContainText('only admin');
 
   await page.getByRole('button', { name: '‹ Group' }).click();
   await expect(page.getByRole('button', { name: 'Switch group, now New name' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Delete group' }).click();
+  await confirmSheet(page, 'Delete group');
   await expect(page.getByText('You are not in a group yet.')).toBeVisible();
 });

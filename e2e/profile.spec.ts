@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { finishBook, signUp, startBook } from './helpers.ts';
+import { confirmSheet, finishBook, signUp, startBook } from './helpers.ts';
 
 test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001: finish a book with stars and a review; its ring fills', async ({ page }) => {
   await signUp(page);
@@ -47,13 +47,14 @@ test('FR-BOOK-008, FR-RING-004: edit, un-finish and delete one\'s own book', asy
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('main').getByRole('button', { name: /Correct Title/ }).getByRole('img', { name: '5 stars' })).toBeVisible();
 
-  page.on('dialog', (dialog) => void dialog.accept());
   await page.getByRole('main').getByRole('button', { name: /Correct Title/ }).click();
   await page.getByRole('button', { name: 'Mark as not finished' }).click();
+  await confirmSheet(page, 'Mark as not finished');
   // Back to "Reading now"; the other book keeps the ring filled.
   await expect(page.getByText(/· 1\/5 rings filled/)).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: /Second Europe/ }).click();
   await page.getByRole('button', { name: 'Delete book' }).click();
+  await confirmSheet(page, 'Delete book');
   await expect(page.getByRole('main').getByRole('button', { name: /Second Europe/ })).toHaveCount(0);
   await expect(page.getByText(/· 0\/5 rings filled/)).toBeVisible();
   await expect(page.getByRole('main').getByRole('button', { name: /Correct Title/ })).toBeVisible();

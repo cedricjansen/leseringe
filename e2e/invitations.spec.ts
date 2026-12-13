@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { codeFor, invitationToken, newEmail, PASSWORD, signUp } from './helpers.ts';
+import { PASSWORD, codeFor, confirmSheet, invitationToken, newEmail, signUp } from './helpers.ts';
 
 async function newPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext(devices['iPhone 15']);
@@ -50,8 +50,8 @@ test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByText('1 person joined')).toBeVisible();
-  page.on('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Remove' }).click();
+  await confirmSheet(page, 'Remove');
   await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0);
   await guest.context().close();
 });
@@ -70,9 +70,16 @@ test('FR-AUTH-011: someone with an account joins with it', async ({ page, browse
 
 test('FR-RBAC-005: one link per group; a new one or revoking stops the old at once', async ({ page, browser }) => {
   const old = await groupWithLink(page, 'Closed');
-  page.on('dialog', (dialog) => void dialog.accept());
-  // A second tap makes a new link instead of adding one.
-  await page.getByRole('button', { name: 'New link' }).click();
+  // A second tap asks first, in the app itself (the browser's own dialog may never show on
+  // iPhone); "Cancel" keeps the current link.
+  await page.getByRole('button', { name: 'New link' }).tap();
+  await expect(page.getByRole('alertdialog')).toContainText('The current one stops working at once.');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).tap();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByLabel('New invitation link')).toHaveText(old);
+  // Confirmed, it makes a new link instead of adding one.
+  await page.getByRole('button', { name: 'New link' }).tap();
+  await confirmSheet(page, 'New link');
   await expect(page.getByLabel('New invitation link')).not.toHaveText(old);
   await expect(page.getByText('Link until')).toHaveCount(1);
   const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
@@ -82,7 +89,8 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
   await expect(before.getByText('This invitation link has expired or was revoked.')).toBeVisible();
   await before.context().close();
 
-  await page.getByRole('button', { name: 'Revoke' }).click();
+  await page.getByRole('button', { name: 'Revoke' }).tap();
+  await confirmSheet(page, 'Revoke');
   await expect(page.getByText('Link until')).toHaveCount(0);
 
   const guest = await newPage(browser);
