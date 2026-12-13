@@ -4,7 +4,9 @@ import { Avatar, usePhotoVersions } from '../../core/avatar.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useSession } from '../../core/session.ts';
-import { shrinkForUpload } from './shrink.ts';
+import { Sheet } from '../../core/Sheet.tsx';
+import type { Placement } from './crop.ts';
+import { CropEditor, cropToBlob } from './CropEditor.tsx';
 import { setOwnPhoto } from './store.ts';
 
 /** The longest display name the server takes (NFR-SEC-004). */
@@ -27,24 +29,37 @@ export function PhotoSection() {
   const { ask, dialog } = useConfirm();
   const input = useId();
 
+  // A picked picture (an iPhone's HEIC too), upright, to place in the circle first.
+  const [editing, setEditing] = useState<ImageBitmap | null>(null);
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    setError(null);
+    try {
+      setEditing(await createImageBitmap(file, { imageOrientation: 'from-image' }));
+    } catch {
+      setError(t('photos.unreadable'));
+    }
+  };
+  const stopEditing = () => {
+    editing?.close();
+    setEditing(null);
+  };
+
+  /** Sends the square chosen in the circle; the server makes the final photo from it. */
+  const upload = async (placement: Placement) => {
+    if (!editing) return;
     setBusy(true);
     setError(null);
     try {
-      let body: Blob;
-      try {
-        body = await shrinkForUpload(file);
-      } catch {
-        setError(t('photos.unreadable'));
-        return;
-      }
+      const body = await cropToBlob(editing, placement);
       const response = await fetch('/api/photos/me', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'image/jpeg', accept: 'application/json' }, body });
       const data = (await response.json().catch(() => ({}))) as { version?: string; error?: string };
-      if (response.ok && data.version) setOwnPhoto(user.id, data.version);
-      else setError(t(data.error === 'not_a_photo' ? 'photos.unreadable' : response.status === 429 ? 'photos.tooMany' : 'photos.failed'));
+      if (response.ok && data.version) {
+        setOwnPhoto(user.id, data.version);
+        stopEditing();
+      } else setError(t(data.error === 'not_a_photo' ? 'photos.unreadable' : response.status === 429 ? 'photos.tooMany' : 'photos.failed'));
     } catch {
       setError(t('photos.failed'));
     } finally {
@@ -124,6 +139,16 @@ export function PhotoSection() {
           </p>
         )}
       </div>
+      {editing && (
+        <Sheet title={t('photos.cropTitle')} onClose={stopEditing} closeLabel={t('confirm.cancel')}>
+          <CropEditor image={editing} busy={busy} onDone={(placement) => void upload(placement)} />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </Sheet>
+      )}
       {dialog}
     </div>
   );

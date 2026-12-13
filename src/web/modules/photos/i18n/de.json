@@ -9,5 +9,10 @@
   "failed": "Das Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
   "name": "Dein Name",
   "nameSaved": "Name gespeichert.",
-  "nameInvalid": "Der Name braucht 1 bis 40 Zeichen."
+  "nameInvalid": "Der Name braucht 1 bis 40 Zeichen.",
+  "cropTitle": "Verschieben und zoomen",
+  "cropHint": "Zieh das Bild an die richtige Stelle; zoome mit zwei Fingern oder dem Regler.",
+  "cropLabel": "Dein Foto in seinem Kreis",
+  "zoom": "Zoom",
+  "use": "Foto verwenden"
 }

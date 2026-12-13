@@ -3,7 +3,18 @@ import { createPortal } from 'react-dom';
 import { useI18n } from './i18n.ts';
 
 /** A sheet from the bottom over everything, closed with Done, a tap outside or Escape. */
-export function Sheet({ title, onClose, children }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  closeLabel,
+  children,
+}: {
+  readonly title: string;
+  readonly onClose: () => void;
+  /** The close button's word, where "Done" would suggest something is kept, e.g. "Cancel". */
+  readonly closeLabel?: string;
+  readonly children: ReactNode;
+}) {
   const { t } = useI18n();
   const titleId = useId();
 
@@ -25,7 +36,7 @@ export function Sheet({ title, onClose, children }: { readonly title: string; re
             {title}
           </b>
           <button type="button" className="link" onClick={onClose}>
-            {t('sheet.close')}
+            {closeLabel ?? t('sheet.close')}
           </button>
         </div>
         {children}

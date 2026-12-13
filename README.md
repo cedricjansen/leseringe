@@ -203,8 +203,9 @@ a cluster that shows its rings' colours, and tapping it lists its books.
 The `photos` module (FR-PROF-002, NFR-SEC-010) lets everyone add a photo on the Me screen; it
 then shows wherever they appear (board, group, map pins), and their initial without one.
 
-- The phone shrinks the picture to 1024 px (an iPhone's HEIC included) before sending it. The
-  server checks what the file really is (JPEG, PNG or WebP), refuses huge images before
+- After picking a picture, it is moved and zoomed into place in its circle (a finger drag, two
+  fingers or the slider); the phone then sends that square at 640 px (an iPhone's HEIC included).
+  The server checks what the file really is (JPEG, PNG or WebP), refuses huge images before
   decoding them, turns the photo upright, crops it square and encodes a new 320 px JPEG. No
   metadata of the upload (location, camera, date) is kept, and the upload itself never is.
 - Photos are stored in the database (table `photos`), so the nightly encrypted backup holds
