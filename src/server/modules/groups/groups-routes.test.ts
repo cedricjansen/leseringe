@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sameOrigin, testIdentify, testOptions } from '../../../../tests/app-options.ts';
 import { testDatabase } from '../../../../tests/db.ts';
 import { accessResolver } from '../../access.ts';
@@ -64,7 +64,7 @@ describe('FR-RBAC-003, FR-GROUP-005: anyone signed in creates and names a group,
     const me = await person();
     const group = await newGroup(me, '  Book   Club  ');
     expect(group).toMatchObject({ name: 'Book Club', visibility: 'private', role: 'admin' });
-    expect(events.at(-1)).toMatchObject({ action: 'groups.create', result: 'allowed' });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'groups.create', result: 'allowed' }));
   });
 
   it('saves the visibility the creator chooses (FR-GROUP-007)', async () => {
@@ -129,7 +129,7 @@ describe('FR-GROUP-013, FR-RBAC-001: the admin renames, changes visibility and d
     expect((await call('PATCH', `/${group.id}`, await person(), { name: 'Mine now' })).statusCode).toBe(404);
     expect((await call('PATCH', `/${group.id}`, admin, { name: 'Renamed', visibility: 'public' })).statusCode).toBe(204);
     expect((await call('GET', `/${group.id}`, member)).json<{ group: object }>().group).toMatchObject({ name: 'Renamed', visibility: 'public' });
-    expect(events.at(-1)).toMatchObject({ action: 'groups.update', targetId: group.id });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'groups.update', targetId: group.id }));
     expect((await call('PATCH', `/${group.id}`, admin, {})).statusCode).toBe(400);
   });
 
@@ -199,7 +199,7 @@ describe('FR-RBAC-005: invitation links', () => {
     const days = (new Date(link.expiresAt).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(6.99);
     expect(days).toBeLessThan(7.01);
-    expect(events.at(-1)).toMatchObject({ action: 'groups.invitation_create', targetId: group.id });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'groups.invitation_create', targetId: group.id }));
   });
 
   it('stores only a hash of the token (NFR-SEC-016) and keeps it out of the logs (NFR-SEC-022)', async () => {
@@ -288,7 +288,7 @@ describe('FR-RBAC-005: the admin removes members', () => {
     expect((await call('DELETE', `/${group.id}/members/${other}`, member)).statusCode).toBe(403);
     expect((await call('DELETE', `/${group.id}/members/${admin}`, admin)).statusCode).toBe(400);
     expect((await call('DELETE', `/${group.id}/members/${other}`, admin)).statusCode).toBe(204);
-    expect(events.at(-1)).toMatchObject({ action: 'groups.member_remove', targetId: group.id });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'groups.member_remove', targetId: group.id }));
     expect((await call('GET', `/${group.id}`, other)).statusCode).toBe(404);
     expect((await call('DELETE', `/${group.id}/members/${other}`, admin)).statusCode).toBe(404);
   });

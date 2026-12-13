@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sameOrigin, testIdentify, testOptions } from '../../../../tests/app-options.ts';
 import { testDatabase } from '../../../../tests/db.ts';
 import { accessResolver } from '../../access.ts';
@@ -77,7 +77,7 @@ describe('FR-BOOK-004, FR-BOOK-006: finishing, with neither, either or both of s
     const done = response.json<{ book: BookJson }>().book;
     expect(done).toMatchObject({ status: 'finished', rating: null, review: null, season: currentSeason() });
     expect(Date.now() - Date.parse(done.finishedAt ?? '')).toBeLessThan(60_000);
-    expect(events.at(-1)).toMatchObject({ action: 'books.finish', result: 'allowed' });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'books.finish', result: 'allowed' }));
   });
 
   it('takes stars only, a review only, or both; cleaned and limited (NFR-SEC-004)', async () => {

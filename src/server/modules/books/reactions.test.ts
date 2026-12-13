@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sameOrigin, testIdentify, testOptions } from '../../../../tests/app-options.ts';
 import { testDatabase } from '../../../../tests/db.ts';
 import { accessResolver } from '../../access.ts';
@@ -80,7 +80,7 @@ describe('FR-BOARD-002: react to entries; tapping one\'s own reaction removes it
     const first = await react(ben, bookId, 'finished', '👏');
     expect(first.statusCode).toBe(200);
     expect(summary(first.json<{ reactions: Reaction[] }>().reactions)).toEqual(['👏1*:Ben']);
-    expect(events.at(-1)).toMatchObject({ action: 'books.react', actorId: ben, targetId: bookId, result: 'allowed' });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'books.react', actorId: ben, targetId: bookId, result: 'allowed' }));
     await react(ada, bookId, 'finished', '👏');
     await react(ada, bookId, 'finished', '🎉');
     // Adding the same one again changes nothing.
@@ -92,7 +92,7 @@ describe('FR-BOARD-002: react to entries; tapping one\'s own reaction removes it
 
     const removed = await unreact(ada, bookId, 'finished', '🎉');
     expect(removed.statusCode).toBe(200);
-    expect(events.at(-1)).toMatchObject({ action: 'books.unreact', actorId: ada, targetId: bookId, result: 'allowed' });
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ action: 'books.unreact', actorId: ada, targetId: bookId, result: 'allowed' }));
     // Only one's own reaction goes.
     await unreact(ada, bookId, 'finished', '👏');
     expect(summary(await boardReactions(ada, bookId, 'finished'))).toEqual(['👏1:Ben']);
