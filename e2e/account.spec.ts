@@ -1,0 +1,78 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PASSWORD, signUp } from './helpers.ts';
+
+async function openMe(page: Page) {
+  await page.goto('/me');
+  await expect(page.getByText('Account', { exact: true })).toBeVisible();
+}
+
+test('FR-ACC-002: signing out ends the session and shows the sign-in screen', async ({ page }) => {
+  await signUp(page);
+  await openMe(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect(((await (await page.request.get('/api/auth/session')).json()) as { user: unknown }).user).toBeNull();
+});
+
+test('FR-ACC-003: the display name changes everywhere at once', async ({ page }) => {
+  await signUp(page, 'Ida');
+  await openMe(page);
+  const name = page.getByLabel('Display name');
+  await expect(name).toHaveValue('Ida');
+  await name.fill('Ida Maria');
+  await name.press('Enter');
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.goto('/group');
+  await page.getByLabel('Group name').fill('Family');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText('Ida Maria (you)')).toBeVisible();
+});
+
+test('FR-ACC-004: changing the password needs the current one', async ({ page, browser }) => {
+  const email = await signUp(page);
+  await openMe(page);
+  await page.getByRole('button', { name: 'Password' }).click();
+  await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible();
+  await page.getByLabel('Current password').fill('not my password');
+  await page.getByLabel('Password (at least 12 characters)').fill('a brand new passphrase');
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('The current password is not right.')).toBeVisible();
+  await page.getByLabel('Current password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Password changed. Other devices are signed out.')).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  const origin = new URL(page.url()).origin;
+  const headers = { origin };
+  expect((await other.request.post(`${origin}/api/auth/sign-in`, { headers, data: { email, password: PASSWORD } })).status()).toBe(401);
+  expect((await other.request.post(`${origin}/api/auth/sign-in`, { headers, data: { email, password: 'a brand new passphrase' } })).status()).toBe(200);
+  await other.context().close();
+  // This device stays signed in.
+  await page.getByRole('button', { name: '‹ Me' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  await signUp(page);
+  await openMe(page);
+  await page.getByRole('button', { name: /^Passkeys/ }).click();
+  await page.getByRole('button', { name: 'Add passkey' }).click();
+  await expect(page.getByText('Passkey added. You can now sign in with Face ID.')).toBeVisible();
+  await expect(page.getByText(/^Added /)).toHaveCount(1);
+
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText(/^Added /)).toHaveCount(0);
+  // A removed passkey no longer works.
+  await page.getByRole('button', { name: '‹ Me' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Use Face ID (passkey)' }).click();
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
+});

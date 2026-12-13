@@ -906,3 +906,21 @@ html[data-nav='fade']::view-transition-new(root) {
 .danger {
   color: var(--red, #ff3b30);
 }
+
+/* FR-ACC-002: sign-out stands apart, as on the iPhone. */
+.list.sign-out {
+  margin-top: 22px;
+}
+
+.list.sign-out .row {
+  justify-content: center;
+}
+
+.row-label {
+  flex: none;
+}
+
+.row-value.end {
+  flex: 1;
+  text-align: right;
+}

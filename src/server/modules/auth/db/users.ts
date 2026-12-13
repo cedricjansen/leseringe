@@ -1,5 +1,5 @@
 import { isUuid } from '../../../core/db/ids.ts';
-import type { Queryable } from '../../../core/db/pool.ts';
+import { withTransaction, type Pool, type Queryable } from '../../../core/db/pool.ts';
 
 export interface User {
   readonly id: string;
@@ -100,4 +100,52 @@ export async function encryptedEmailOf(db: Queryable, id: string): Promise<strin
   if (!isUuid(id)) return undefined;
   const result = await db.query<{ email_encrypted: string | null }>('SELECT email_encrypted FROM users WHERE id = $1', [id]);
   return result.rows[0]?.email_encrypted ?? undefined;
+}
+
+/** FR-ACC-003: the name is cleaned by the route (1 to 40 characters). */
+export async function setDisplayName(db: Queryable, id: string, displayName: string): Promise<void> {
+  await db.query('UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1', [id, displayName]);
+}
+
+/** A passkey as its owner sees it in the account settings (FR-ACC-005). */
+export interface PasskeySummary {
+  readonly id: string;
+  readonly name: string | null;
+  readonly createdAt: string;
+}
+
+/** The ways a user can sign in: password, Google, passkeys (FR-ACC-004, FR-ACC-005). */
+export async function signInMethods(db: Queryable, id: string): Promise<{ password: boolean; google: boolean; passkeys: PasskeySummary[] }> {
+  const accounts = await db.query<{ provider_id: string }>('SELECT provider_id FROM auth_accounts WHERE user_id = $1', [id]);
+  const passkeys = await db.query<{ id: string; name: string | null; created_at: Date }>(
+    'SELECT id, name, created_at FROM passkeys WHERE user_id = $1 ORDER BY created_at, id',
+    [id],
+  );
+  const providers = accounts.rows.map((r) => r.provider_id);
+  return {
+    password: providers.includes('credential'),
+    google: providers.includes('google'),
+    passkeys: passkeys.rows.map((r) => ({ id: r.id, name: r.name, createdAt: r.created_at.toISOString() })),
+  };
+}
+
+/**
+ * FR-ACC-005: removes one of the user's own passkeys, unless it is their last way to sign in.
+ * The user's row is locked, so two removals at once cannot both pass the check.
+ */
+export async function removePasskey(pool: Pool, userId: string, passkeyId: string): Promise<'removed' | 'not_found' | 'last_method'> {
+  if (!isUuid(userId) || !isUuid(passkeyId)) return 'not_found';
+  return withTransaction(pool, async (tx) => {
+    await tx.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    const own = await tx.query('SELECT 1 FROM passkeys WHERE id = $1 AND user_id = $2', [passkeyId, userId]);
+    if (own.rowCount !== 1) return 'not_found';
+    const others = await tx.query<{ n: string }>(
+      `SELECT (SELECT count(*) FROM auth_accounts WHERE user_id = $1)
+            + (SELECT count(*) FROM passkeys WHERE user_id = $1 AND id <> $2) AS n`,
+      [userId, passkeyId],
+    );
+    if (Number(others.rows[0]?.n ?? 0) === 0) return 'last_method';
+    await tx.query('DELETE FROM passkeys WHERE id = $1 AND user_id = $2', [passkeyId, userId]);
+    return 'removed';
+  });
 }

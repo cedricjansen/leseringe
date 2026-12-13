@@ -1,6 +1,8 @@
-import type { ComponentType } from 'react';
+import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useI18n } from './i18n.ts';
 import { LanguagePicker } from './LanguagePicker.tsx';
+import { MePagesContext } from './session.ts';
+import { transition } from './transition.ts';
 
 /** The commit a version was built from, in the public repository (NFR-REL-001: x.y.z-hash). */
 export function commitUrl(repository: string, version: string): string {
@@ -19,11 +21,23 @@ export function MeScreen({
   readonly repository: string;
 }) {
   const { t } = useI18n();
+  // A settings page opened from a section slides in over the Me screen, as on the iPhone.
+  const [page, setPage] = useState<ReactNode>(null);
+  const pages = useMemo(
+    () => ({
+      open: (next: ReactNode) => transition('forward', () => setPage(next)),
+      close: () => transition('back', () => setPage(null)),
+    }),
+    [],
+  );
+  if (page) return <MePagesContext.Provider value={pages}>{page}</MePagesContext.Provider>;
   return (
     <>
-      {sections.map((Section, index) => (
-        <Section key={index} />
-      ))}
+      <MePagesContext.Provider value={pages}>
+        {sections.map((Section, index) => (
+          <Section key={index} />
+        ))}
+      </MePagesContext.Provider>
       <div className="list">
         <div className="row">
           <span className="grow">{t('me.language')}</span>

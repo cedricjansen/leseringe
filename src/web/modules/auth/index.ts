@@ -1,5 +1,6 @@
 import type { WebModule } from '../../core/module.ts';
+import { AccountSection } from './AccountSection.tsx';
 import { AuthScreen } from './AuthScreen.tsx';
 
-/** Sign-in with email and password (T06). Google and passkeys follow in T09. */
-export const authWebModule: WebModule = { name: 'auth', screens: [], signIn: AuthScreen };
+/** Sign-in (T06, T09) and the account settings on the Me screen (T21). */
+export const authWebModule: WebModule = { name: 'auth', screens: [], signIn: AuthScreen, meSection: AccountSection };

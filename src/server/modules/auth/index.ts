@@ -3,6 +3,7 @@ import { ConfigError } from '../../core/config.ts';
 import { defineModule, type ModuleContext } from '../../core/module.ts';
 import { readSecret } from '../../core/secrets.ts';
 import { createAuth, type Auth, type AuthSecrets } from './auth.ts';
+import { accountRoutes } from './account-routes.ts';
 import { methodRoutes } from './methods-routes.ts';
 import { authRoutes } from './routes.ts';
 
@@ -110,5 +111,6 @@ export const authModule = defineModule({
     const { auth, secrets } = authFor(ctx);
     authRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
     methodRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits });
+    accountRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits });
   },
 });
