@@ -31,6 +31,7 @@ export function CountryPicker({
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
 
   const offered = useMemo(() => filterCountries(ring ? options.filter((o) => o.ring === ring) : options, query), [options, ring, query]);
   // The first entry is always "No country".
@@ -52,6 +53,23 @@ export function CountryPicker({
     setActive(0);
   };
 
+  // Closed by a tap or focus outside the field and its list. Not on blur: on the iPhone, the
+  // field loses focus before a tapped country receives the tap, which would close the list first.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && box.current?.contains(event.target)) return;
+      setOpen(false);
+      setQuery('');
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open]);
+
   // The open list, and the entry chosen with the keys, are moved into view (above the tab bar).
   useEffect(() => {
     if (open) list.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -70,6 +88,8 @@ export function CountryPicker({
       event.preventDefault();
       const entry = entries[active];
       if (entry !== undefined) choose(entry);
+    } else if (event.key === 'Tab' && open) {
+      close();
     } else if (event.key === 'Escape' && open) {
       event.preventDefault();
       close();
@@ -83,8 +103,8 @@ export function CountryPicker({
       role="option"
       aria-selected={entry ? selected === entry : !selected}
       className={`country${index === active ? ' active' : ''}`}
-      // Chosen before the field loses focus, so the list does not close first.
-      onPointerDown={(event) => event.preventDefault()}
+      // Keeps the focus in the field where the browser allows it.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(entry)}
     >
       {entry ? (
@@ -105,7 +125,7 @@ export function CountryPicker({
   let index = 1;
 
   return (
-    <div className="country-picker">
+    <div className="country-picker" ref={box}>
       <span className="flag shown" aria-hidden="true">
         {!open && selected ? selected.flag : ''}
       </span>
@@ -122,7 +142,6 @@ export function CountryPicker({
         value={open ? query : (selected?.name ?? '')}
         onFocus={show}
         onClick={() => !open && show()}
-        onBlur={close}
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);

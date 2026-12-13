@@ -106,3 +106,26 @@ test('FR-BOOK-002: a loading ring while searching; earlier results stay until ne
   await expect(page.getByRole('button', { name: 'Result for Schwarm', exact: true })).toBeVisible();
   expect(askedAgain).toBe(false);
 });
+
+test('FR-MAP-005: a tapped country is chosen even when the field loses focus first, as on the iPhone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Hundert Jahre Einsamkeit');
+  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  await where.tap();
+  await where.fill('colom');
+  const colombia = page.getByRole('option', { name: /Colombia/ });
+  await expect(colombia).toBeVisible();
+  // iOS Safari: the field's blur comes before the tap reaches the list.
+  await where.evaluate((field) => (field as HTMLInputElement).blur());
+  await colombia.tap();
+  await expect(where).toHaveValue('Colombia');
+  await expect(page.getByRole('radio', { name: 'Americas' })).toBeChecked();
+  // A tap elsewhere closes the list without changing the choice.
+  await where.tap();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.getByText('Which ring is it for?').tap();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(where).toHaveValue('Colombia');
+});
