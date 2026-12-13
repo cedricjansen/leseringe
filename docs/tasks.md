@@ -18,12 +18,13 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T07 | Groups: create, switch, visibility, leave | FR-GROUP-001, FR-GROUP-002, FR-GROUP-003, FR-GROUP-005, FR-GROUP-006, FR-GROUP-012, FR-GROUP-013, FR-RBAC-003 | T06 | todo |
 | T08 | Invitation links: create, revoke, remove members, register only with a link | FR-AUTH-006, FR-AUTH-011, FR-RBAC-005, NFR-SEC-022 | T07 | todo |
 | T09 | Google and passkey | FR-AUTH-004, FR-AUTH-008 | T08 | todo |
+| T21 | Account settings on the Me screen: sign out, display name, password, passkeys | FR-ACC-002, FR-ACC-003, FR-ACC-004, FR-ACC-005 | T09 | todo |
 | T10 | Books: search, custom entry, ring choice, country | FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, FR-BOOK-005, FR-BOOK-007, FR-RING-001, FR-MAP-005, NFR-SEC-004, NFR-SEC-011, NFR-SEC-019 | T07 | todo |
 | T11 | Finish, rating, review, edit, rings, seasons, profile | FR-BOOK-004, FR-BOOK-006, FR-BOOK-008, FR-RING-002, FR-RING-003, FR-RING-004, FR-SEASON-001, FR-SEASON-002, FR-PROF-001, NFR-UI-003 | T10 | todo |
 | T12 | Board timeline, group filter, status bar | FR-BOARD-001, FR-BOARD-003, FR-GROUP-004, FR-STATUS-001 | T11 | todo |
 | T13 | Reactions and who reacted | FR-BOARD-002, FR-BOARD-004, FR-BOARD-005 | T12 | todo |
 | T14 | Uberspace deployment: service, web backend, domain, mail, database dumps with restore test. Confirm encryption (NFR-SEC-017) and that the app port is not reachable directly | NFR-PLAT-001, NFR-SEC-009, NFR-SEC-014, NFR-COST-001 | T06 | todo |
-| T15 | Release check: load test, security review, iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T09, T13, T14 | todo |
+| T15 | Release check: load test, security review, iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T21, T13, T14 | todo |
 
 ## M2: January 2027
 
