@@ -11,8 +11,8 @@ import type { AuditEvent } from '../../core/audit.ts';
 import { parseConfig } from '../../core/config.ts';
 import { createLogger } from '../../core/log.ts';
 import { registry } from '../../registry.ts';
-import { createGroup, createInvitation } from '../groups/index.ts';
-import { appRolesOf, createUser } from './index.ts';
+import { addMembership, createGroup, createInvitation, setMemberRole } from '../groups/index.ts';
+import { APP_ADMIN, appRolesOf, createUser, grantAppRole } from './index.ts';
 import { hashToken } from './db/session-tokens.ts';
 import { decryptEmail, emailLookup } from './email.ts';
 
@@ -742,5 +742,88 @@ describe('account settings (T21)', () => {
     const own = await passkeyFor(withPassword.user.id);
     expect((await call(app, 'DELETE', `/passkeys/${own}`, withPassword.cookie)).statusCode).toBe(200);
     expect((await database.pool.query('SELECT 1 FROM passkeys WHERE id = $1', [own])).rowCount).toBe(0);
+  });
+});
+
+describe('FR-ACC-001: deleting one\'s account', () => {
+  const remove = (app: FastifyInstance, cookie: string) => post(app, '/delete-account', {}, cookie);
+  const count = async (sql: string, values: unknown[]) => (await database.pool.query(sql, values)).rowCount;
+
+  it('removes the account and its books, reactions, photo, devices, sign-in data and lone groups; audit keeps only the ID', async () => {
+    const app = await newApp();
+    const { cookie, email, user } = await signUp(app, { name: 'Ida' });
+    const other = await createUser(database.pool, { displayName: 'Ole' });
+    const { rows } = await database.pool.query<{ id: string }>(`INSERT INTO books (user_id, title, ring) VALUES ($1, 'Faust', 'europe') RETURNING id`, [user.id]);
+    const othersBook = (await database.pool.query<{ id: string }>(`INSERT INTO books (user_id, title, ring) VALUES ($1, 'Emma', 'europe') RETURNING id`, [other.id])).rows[0]?.id;
+    await database.pool.query(`INSERT INTO reactions (book_id, kind, user_id, emoji) VALUES ($1, 'started', $2, '🔥')`, [othersBook, user.id]);
+    await database.pool.query(`INSERT INTO photos (user_id, image, version) VALUES ($1, '\\x00', 'v1')`, [user.id]);
+    await database.pool.query(`INSERT INTO notification_settings (user_id) VALUES ($1)`, [user.id]);
+    const alone = (await createGroup(database.pool, { name: 'Just me', creatorId: user.id })).group.id;
+    // A group with another admin stays, without them.
+    const shared = (await createGroup(database.pool, { name: 'Club', creatorId: other.id })).group.id;
+    await addMembership(database.pool, { groupId: shared, userId: user.id, joinedVia: 'link', role: 'admin' });
+
+    const response = await remove(app, cookie);
+    expect([response.statusCode, response.json()]).toEqual([200, { status: 'deleted' }]);
+    // The cookie is cleared and the session is gone.
+    expect(String(response.headers['set-cookie'])).toMatch(/or\.session_token=;/);
+    expect((await session(app, cookie)).user).toBeNull();
+
+    expect(await count('SELECT 1 FROM users WHERE id = $1', [user.id])).toBe(0);
+    for (const table of ['books', 'reactions', 'photos', 'notification_settings', 'sessions', 'auth_accounts', 'memberships']) {
+      expect(await count(`SELECT 1 FROM ${table} WHERE user_id = $1`, [user.id]), table).toBe(0);
+    }
+    expect(await count('SELECT 1 FROM books WHERE id = $1', [rows[0]?.id])).toBe(0);
+    expect(await count('SELECT 1 FROM groups WHERE id = $1', [alone])).toBe(0);
+    expect(await count('SELECT 1 FROM groups WHERE id = $1', [shared])).toBe(1);
+    // The address can no longer sign in.
+    expect((await post(app, '/sign-in', { email, password: PASSWORD })).statusCode).toBe(401);
+    await vi.waitFor(() => expect(events.find((e) => e.action === 'auth.account_deleted')).toMatchObject({ actorId: user.id }));
+    expect(JSON.stringify(events)).not.toContain(email.toLowerCase());
+  });
+
+  it('asks to sign in again when the session is older than 15 minutes', async () => {
+    const app = await newApp();
+    const { cookie, email, user } = await signUp(app);
+    await database.pool.query(`UPDATE sessions SET created_at = now() - interval '16 minutes' WHERE user_id = $1`, [user.id]);
+    const refused = await remove(app, cookie);
+    expect([refused.statusCode, refused.json()]).toEqual([403, { error: 'sign_in_again' }]);
+    expect(await count('SELECT 1 FROM users WHERE id = $1', [user.id])).toBe(1);
+    const fresh = cookieOf(await post(app, '/sign-in', { email, password: PASSWORD }));
+    expect((await remove(app, fresh)).statusCode).toBe(200);
+  });
+
+  it('is refused while it would leave a group with members but without an admin, naming the groups', async () => {
+    const app = await newApp();
+    const { cookie, user } = await signUp(app);
+    const other = await createUser(database.pool, { displayName: 'Ole' });
+    const group = (await createGroup(database.pool, { name: 'Book club', creatorId: user.id })).group.id;
+    await addMembership(database.pool, { groupId: group, userId: other.id, joinedVia: 'link' });
+    const refused = await remove(app, cookie);
+    expect([refused.statusCode, refused.json()]).toEqual([409, { error: 'last_group_admin', names: ['Book club'] }]);
+    expect(await count('SELECT 1 FROM users WHERE id = $1', [user.id])).toBe(1);
+    // Once someone else is admin there, it works and the group stays.
+    await setMemberRole(database.pool, group, other.id, 'admin');
+    expect((await remove(app, cookie)).statusCode).toBe(200);
+    expect(await count('SELECT 1 FROM groups WHERE id = $1', [group])).toBe(1);
+  });
+
+  it('is refused to the only app admin', async () => {
+    const app = await newApp();
+    const { cookie, user } = await signUp(app);
+    for (const id of (await database.pool.query<{ user_id: string }>(`SELECT user_id FROM user_app_roles WHERE role = $1`, [APP_ADMIN])).rows.map((r) => r.user_id)) {
+      await database.pool.query('DELETE FROM user_app_roles WHERE user_id = $1 AND role = $2', [id, APP_ADMIN]);
+    }
+    await grantAppRole(database.pool, user.id, APP_ADMIN);
+    const refused = await remove(app, cookie);
+    expect([refused.statusCode, refused.json()]).toEqual([409, { error: 'last_app_admin' }]);
+    // With a second app admin it works.
+    await grantAppRole(database.pool, (await createUser(database.pool, { displayName: 'Ada' })).id, APP_ADMIN);
+    expect((await remove(app, cookie)).statusCode).toBe(200);
+  });
+
+  it('needs a signed-in session', async () => {
+    const app = await newApp();
+    expect((await post(app, '/delete-account', {})).statusCode).toBe(401);
   });
 });

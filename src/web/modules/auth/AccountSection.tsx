@@ -71,6 +71,27 @@ export function AccountSection() {
     }
   }
 
+  // FR-ACC-001: deleting the account, after asking. The server may want a fresh sign-in first,
+  // or someone else as admin of groups that still have members, or another app admin.
+  const { ask, dialog } = useConfirm();
+  const [blocked, setBlocked] = useState<{ key: string; names?: string } | null>(null);
+  async function deleteAccount() {
+    setBlocked(null);
+    if (!(await ask({ message: t('auth.account.deleteQuestion'), confirm: t('auth.account.delete'), danger: true }))) return;
+    setBusy(true);
+    const result = await api<{ status?: string; names?: string[] }>('POST', 'auth/delete-account', {}).catch(() => null);
+    setBusy(false);
+    if (result?.ok) {
+      signedOut();
+      return;
+    }
+    const error = result?.data.error;
+    if (error === 'sign_in_again') setBlocked({ key: 'auth.account.deleteSignInAgain' });
+    else if (error === 'last_group_admin') setBlocked({ key: 'auth.account.deleteGroupAdmin', names: (result?.data.names ?? []).join(', ') });
+    else if (error === 'last_app_admin') setBlocked({ key: 'auth.account.deleteAppAdmin' });
+    else setBlocked({ key: 'auth.error.generic' });
+  }
+
   // FR-ACC-002: the session ends on the server, then the sign-in screen shows.
   async function signOut() {
     setBusy(true);
@@ -146,6 +167,22 @@ export function AccountSection() {
         </button>
       </div>
       {account?.google && <p className="section-footer">{t('auth.account.googleLinked')}</p>}
+      <div className="list delete-account">
+        <button type="button" className="row danger" disabled={busy} onClick={() => void deleteAccount()}>
+          {t('auth.account.delete')}
+        </button>
+      </div>
+      {blocked && (
+        <div className="saved" role="alert">
+          <p className="error">{t(blocked.key, { names: blocked.names ?? '' })}</p>
+          {blocked.key === 'auth.account.deleteSignInAgain' && (
+            <button type="button" className="link" disabled={busy} onClick={() => void signOut()}>
+              {t('auth.account.signInAgain')}
+            </button>
+          )}
+        </div>
+      )}
+      {dialog}
     </>
   );
 }

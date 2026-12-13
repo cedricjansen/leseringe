@@ -1,3 +1,4 @@
+import { deletionParts, type AccountDeletion } from './deletion.ts';
 import { z } from 'zod';
 import { ConfigError } from '../../core/config.ts';
 import { defineModule, type ModuleContext } from '../../core/module.ts';
@@ -91,6 +92,15 @@ function authFor(ctx: ModuleContext<Settings>) {
   return instance;
 }
 
+export type { AccountDeletion, DeletionPart } from './deletion.ts';
+
+declare module '../../core/module.ts' {
+  interface AppServices {
+    /** FR-ACC-001: checks and tidying of other modules when an account is deleted. */
+    accountDeletion: AccountDeletion;
+  }
+}
+
 /** Core module: users, app roles, and sign-in with email and password (T06), Google and passkeys (T09). */
 export const authModule = defineModule({
   name: 'auth',
@@ -107,10 +117,12 @@ export const authModule = defineModule({
       return result.response?.user.id ?? null;
     };
   },
+  // FR-ACC-001: later modules add their checks for deleting an account.
+  services: (ctx) => ({ accountDeletion: { add: (part) => void deletionParts(ctx.db).push(part) } }),
   routes(scope, ctx) {
     const { auth, secrets } = authFor(ctx);
     authRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
     methodRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits });
-    accountRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits });
+    accountRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, appAdmin: APP_ADMIN });
   },
 });

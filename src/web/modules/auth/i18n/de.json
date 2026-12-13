@@ -66,5 +66,11 @@
   "account.passkeyAdded": "Passkey hinzugefügt. Du kannst dich jetzt mit Face ID anmelden.",
   "account.passkeyNotAdded": "Der Passkey wurde nicht gespeichert. Bitte versuche es erneut.",
   "account.lastMethod": "Das ist deine letzte Möglichkeit, dich anzumelden, deshalb bleibt sie. Füge zuerst einen anderen Passkey hinzu.",
-  "account.passkeyHelp": "Mit einem Passkey meldest du dich mit Face ID an, ohne Passwort. Er ist auf deinem Gerät gespeichert, oft im iCloud-Schlüsselbund."
+  "account.passkeyHelp": "Mit einem Passkey meldest du dich mit Face ID an, ohne Passwort. Er ist auf deinem Gerät gespeichert, oft im iCloud-Schlüsselbund.",
+  "account.delete": "Konto löschen",
+  "account.deleteQuestion": "Dein Konto löschen? Deine Bücher, Rezensionen, Reaktionen, dein Foto und deine Anmeldedaten werden endgültig entfernt, und Gruppen, in denen nur du bist, werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  "account.deleteSignInAgain": "Zu deiner Sicherheit melde dich bitte zuerst neu an und lösche dann dein Konto.",
+  "account.signInAgain": "Neu anmelden",
+  "account.deleteGroupAdmin": "Mach zuerst jemand anderen zum Admin von: {names}. Dann kannst du dein Konto löschen.",
+  "account.deleteAppAdmin": "Außer dir gibt es keinen App-Admin. Mach zuerst jemand anderen zum App-Admin."
 }

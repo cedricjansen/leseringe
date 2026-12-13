@@ -66,5 +66,11 @@
   "account.passkeyAdded": "Passkey added. You can now sign in with Face ID.",
   "account.passkeyNotAdded": "The passkey was not saved. Please try again.",
   "account.lastMethod": "This is your last way to sign in, so it stays. Add another passkey first.",
-  "account.passkeyHelp": "With a passkey you sign in with Face ID, without a password. It is saved on your device, often in iCloud Keychain."
+  "account.passkeyHelp": "With a passkey you sign in with Face ID, without a password. It is saved on your device, often in iCloud Keychain.",
+  "account.delete": "Delete account",
+  "account.deleteQuestion": "Delete your account? Your books, reviews, reactions, photo and sign-in data are removed for good, and groups where you are the only member are deleted. This cannot be undone.",
+  "account.deleteSignInAgain": "For your safety, please sign in again first, then delete your account.",
+  "account.signInAgain": "Sign in again",
+  "account.deleteGroupAdmin": "First make someone else admin of: {names}. Then you can delete your account.",
+  "account.deleteAppAdmin": "You are the only app admin. Make someone else app admin first."
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, confirmSheet, signUp } from './helpers.ts';
+import { PASSWORD, confirmSheet, groupLink, signUp, startBook } from './helpers.ts';
 
 async function openMe(page: Page) {
   await page.goto('/me');
@@ -75,4 +75,29 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Use Face ID (passkey)' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
+});
+
+test('FR-ACC-001: deleting one\'s account, after asking, signs out for good', async ({ page }) => {
+  const email = await signUp(page, 'Ida');
+  await startBook(page, { title: 'Der Schwarm', ring: 'europe' });
+  await openMe(page);
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.');
+  await confirmSheet(page, 'Delete account');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  const signIn = await page.request.post('/api/auth/sign-in', { headers: { origin: 'http://localhost:4317' }, data: { email, password: PASSWORD } });
+  expect(signIn.status()).toBe(401);
+});
+
+test('FR-ACC-001: not while one is the only admin of a group with members', async ({ page, browser }) => {
+  await signUp(page, 'Ida');
+  const link = await groupLink(page, 'Family');
+  const ben = await browser.newPage();
+  await signUp(ben, 'Ben', link);
+  await openMe(page);
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await confirmSheet(page, 'Delete account');
+  await expect(page.getByRole('alert')).toContainText('First make someone else admin of: Family.');
+  await expect(page.getByRole('button', { name: 'Delete account' })).toBeVisible();
+  await ben.close();
 });

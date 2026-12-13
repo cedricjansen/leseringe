@@ -248,3 +248,31 @@ export async function peopleOf(db: Queryable, userId: string, groupId: string | 
   );
   return result.rows.map((r) => r.user_id);
 }
+
+/**
+ * FR-ACC-001: groups that would be left with active members but without an admin if this user
+ * went: those they are the only active admin of, with someone else active in it. By name.
+ */
+export async function groupsNeedingAdmin(db: Queryable, userId: string): Promise<string[]> {
+  if (!isUuid(userId)) return [];
+  const result = await db.query<{ name: string }>(
+    `SELECT g.name FROM groups g JOIN memberships m ON m.group_id = g.id
+      WHERE m.user_id = $1 AND m.state = 'active' AND m.role = 'admin'
+        AND NOT EXISTS (SELECT 1 FROM memberships o WHERE o.group_id = g.id AND o.user_id <> $1 AND o.state = 'active' AND o.role = 'admin')
+        AND EXISTS (SELECT 1 FROM memberships o WHERE o.group_id = g.id AND o.user_id <> $1 AND o.state = 'active')
+      ORDER BY lower(g.name), g.id`,
+    [userId],
+  );
+  return result.rows.map((r) => r.name);
+}
+
+/** FR-ACC-001: deletes the groups this user is the only active member of, with their invitations and requests. */
+export async function deleteGroupsAlone(db: Queryable, userId: string): Promise<void> {
+  if (!isUuid(userId)) return;
+  await db.query(
+    `DELETE FROM groups g USING memberships m
+      WHERE m.group_id = g.id AND m.user_id = $1 AND m.state = 'active'
+        AND NOT EXISTS (SELECT 1 FROM memberships o WHERE o.group_id = g.id AND o.user_id <> $1 AND o.state = 'active')`,
+    [userId],
+  );
+}

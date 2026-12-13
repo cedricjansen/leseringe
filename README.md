@@ -212,6 +212,17 @@ then shows wherever they appear (board, group, map pins), and their initial with
   them, and are shown only to their owner and people sharing a group with them.
 - Settings: `maxUploadMegabytes` (8), `uploadsPerHour` per address (20).
 
+## Deleting an account
+
+Everyone can delete their own account at the bottom of the Me screen (FR-ACC-001), after a
+confirmation. Books, reviews, reactions, the photo, notification devices and sign-in data
+(sessions, password, passkeys, Google link) go with it; groups where they were the only member
+are deleted. Audit events keep only the random ID. It is refused:
+
+- when the session was not signed in within the last 15 minutes: sign in again first;
+- while they are the only admin of a group that still has members: the answer names the groups;
+- to the only app admin, so admin tasks always stay possible.
+
 ## Notifications
 
 The `notifications` module (FR-NOTIF-001) sends web push notifications: when someone in one's
