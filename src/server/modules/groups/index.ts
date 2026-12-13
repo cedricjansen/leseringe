@@ -1,4 +1,5 @@
 import { defineModule } from '../../core/module.ts';
+import { groupRoutes } from './routes.ts';
 
 export {
   addMembership,
@@ -21,9 +22,10 @@ export {
   type Visibility,
 } from './db/groups.ts';
 
-/** Core module: groups, memberships and group roles. Screens and routes follow in T07. */
+/** Core module: groups, memberships and group roles, with their routes under /api/groups. */
 export const groupsModule = defineModule({
   name: 'groups',
   core: true,
   dependsOn: ['auth'],
+  routes: groupRoutes,
 });

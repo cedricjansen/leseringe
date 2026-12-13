@@ -164,3 +164,53 @@ export async function setMemberRole(db: Queryable, groupId: string, userId: stri
 export async function removeMembership(db: Queryable, groupId: string, userId: string): Promise<void> {
   await guardLastAdmin(() => db.query('DELETE FROM memberships WHERE group_id = $1 AND user_id = $2', [groupId, userId]));
 }
+
+/** One of the user's groups, as the group switcher lists it. */
+export interface MyGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly visibility: Visibility;
+  readonly role: string;
+  readonly memberCount: number;
+}
+
+/** The groups a user is an active member of, by name (FR-GROUP-002, FR-GROUP-006). */
+export async function myGroups(db: Queryable, userId: string): Promise<MyGroup[]> {
+  const result = await db.query<{ id: string; name: string; visibility: Visibility; role: string; member_count: number }>(
+    `SELECT g.id, g.name, g.visibility, m.role,
+            (SELECT count(*)::int FROM memberships c WHERE c.group_id = g.id AND c.state = 'active') AS member_count
+       FROM memberships m JOIN groups g ON g.id = m.group_id
+      WHERE m.user_id = $1 AND m.state = 'active'
+      ORDER BY lower(g.name), g.id`,
+    [userId],
+  );
+  return result.rows.map((r) => ({ id: r.id, name: r.name, visibility: r.visibility, role: r.role, memberCount: r.member_count }));
+}
+
+/** A group's active members with their display names (FR-GROUP-003: shown to members only). */
+export interface Member {
+  readonly id: string;
+  readonly displayName: string;
+  readonly role: string;
+}
+
+export async function activeMembers(db: Queryable, groupId: string): Promise<Member[]> {
+  const result = await db.query<{ id: string; display_name: string; role: string }>(
+    `SELECT u.id, u.display_name, m.role
+       FROM memberships m JOIN users u ON u.id = m.user_id
+      WHERE m.group_id = $1 AND m.state = 'active'
+      ORDER BY m.role = 'admin' DESC, lower(u.display_name), u.id`,
+    [groupId],
+  );
+  return result.rows.map((r) => ({ id: r.id, displayName: r.display_name, role: r.role }));
+}
+
+/** FR-GROUP-013: an admin renames the group. The name must already be cleaned. */
+export async function renameGroup(db: Queryable, groupId: string, name: string): Promise<void> {
+  await db.query('UPDATE groups SET name = $2, updated_at = now() WHERE id = $1', [groupId, name]);
+}
+
+/** FR-GROUP-013: an admin deletes the group and its memberships. Members' books are theirs and stay. */
+export async function deleteGroup(db: Queryable, groupId: string): Promise<void> {
+  await db.query('DELETE FROM groups WHERE id = $1', [groupId]);
+}
