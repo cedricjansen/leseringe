@@ -5,6 +5,7 @@ import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages, useSession } from '../../core/session.ts';
 import { NavBar } from '../../core/NavBar.tsx';
+import { RowIcon } from '../../core/icons.tsx';
 import { addPasskey, passkeysSupported } from './passkey.ts';
 
 /** What the account settings show, as the server gives it. */
@@ -108,6 +109,7 @@ export function AccountSection() {
       <p className="section-title">{t('auth.account.title')}</p>
       <div className="list">
         <label className="row">
+          <RowIcon name="name" />
           <span>{t('auth.displayName')}</span>
           <input
             className="row-input"
@@ -137,12 +139,14 @@ export function AccountSection() {
         )}
         {account?.email && (
           <div className="row">
+            <RowIcon name="email" />
             <span className="row-label">{t('auth.email')}</span>
             <span className="row-value one end">{account.email}</span>
           </div>
         )}
         {account?.password && (
           <button type="button" className="row" onClick={() => pages.open(<PasswordPage />)}>
+            <RowIcon name="password" />
             <span className="grow">{t('auth.password')}</span>
             <span className="chevron-right sub" aria-hidden="true">
               ›
@@ -150,6 +154,7 @@ export function AccountSection() {
           </button>
         )}
         <button type="button" className="row" onClick={() => pages.open(<PasskeysPage />)}>
+          <RowIcon name="passkeys" />
           <span className="grow">{t('auth.account.passkeys')}</span>
           <span className="row-value">{account ? String(passkeyCount) : ''}</span>
           <span className="chevron-right sub" aria-hidden="true">
@@ -164,12 +169,14 @@ export function AccountSection() {
       )}
       <div className="list sign-out">
         <button type="button" className="row danger" disabled={busy} onClick={() => void signOut()}>
+          <RowIcon name="signOut" />
           {t('auth.account.signOut')}
         </button>
       </div>
       {account?.google && <p className="section-footer">{t('auth.account.googleLinked')}</p>}
       <div className="list delete-account">
         <button type="button" className="row danger" disabled={busy} onClick={() => void deleteAccount()}>
+          <RowIcon name="delete" />
           {t('auth.account.delete')}
         </button>
       </div>

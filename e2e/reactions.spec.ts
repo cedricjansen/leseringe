@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
-test('FR-BOARD-002, FR-BOARD-005, FR-BOARD-004: react with any emoji, see who reacted, take it back', async ({ page, browser }) => {
+test('FR-BOARD-002, FR-BOARD-005, FR-BOARD-006, FR-BOARD-004: react with any emoji from the picker, see who reacted, take it back', async ({ page, browser }) => {
   await signUp(page, 'Ada');
   const link = await groupLink(page, 'Book Club');
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
@@ -16,18 +16,17 @@ test('FR-BOARD-002, FR-BOARD-005, FR-BOARD-004: react with any emoji, see who re
   await expect(finished.getByRole('button')).toHaveCount(1);
   await finished.getByRole('button', { name: 'Add reaction' }).tap();
   const sheet = page.getByRole('dialog', { name: 'Add reaction' });
-  await sheet.getByRole('button', { name: '👏' }).tap();
+  await sheet.getByRole('group', { name: 'Common reactions' }).getByText('👏').tap();
   await expect(sheet).toHaveCount(0);
   const clap = finished.getByRole('button', { name: '👏 1: You' });
   await expect(clap).toHaveAttribute('aria-pressed', 'true');
 
-  // Any single emoji can be typed; text is refused.
+  // FR-BOARD-006: any emoji is found by its name in the picker; nothing is typed as an emoji.
   await finished.getByRole('button', { name: 'Add reaction' }).tap();
-  await sheet.getByLabel('Or type any emoji').fill('great');
-  await sheet.getByRole('button', { name: 'React' }).tap();
-  await expect(sheet.getByRole('alert')).toHaveText('Please enter a single emoji.');
-  await sheet.getByLabel('Or type any emoji').fill('🦄');
-  await sheet.getByRole('button', { name: 'React' }).tap();
+  await expect(sheet.getByRole('region', { name: 'Smileys' })).toBeVisible();
+  await expect(sheet.getByRole('searchbox', { name: 'Search emoji' })).not.toBeFocused();
+  await sheet.getByRole('searchbox', { name: 'Search emoji' }).fill('unicorn');
+  await sheet.getByRole('group', { name: 'Search results' }).getByText('🦄').tap();
   await expect(finished.getByRole('button', { name: '🦄 1: You' })).toBeVisible();
 
   // Ben reacts too and sees who reacted by pressing and holding.

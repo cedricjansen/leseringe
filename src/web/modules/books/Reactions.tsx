@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useSession } from '../../core/session.ts';
-import { Sheet } from '../../core/Sheet.tsx';
-import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
+import { EmojiPicker } from '../../core/EmojiPicker.tsx';
 
 /** FR-BOARD-002, FR-BOARD-004: one emoji on an entry and who used it (only people the viewer may see). */
 export interface Reaction {
@@ -31,8 +30,6 @@ export function withReaction(reactions: readonly Reaction[], emoji: string, me: 
   return reactions.map((r) => (r === found ? { ...r, count: r.count - 1, mine: false, people: r.people.filter((p) => p.id !== me.id) } : r));
 }
 
-/** Emojis offered first; any other single emoji can be typed. */
-const COMMON = ['👏', '❤️', '😂', '😮', '😢', '🔥', '🎉', '📚', '👍', '🤩', '🤔', '😴'];
 /** How long a finger rests on a reaction before the names show (FR-BOARD-004). */
 const HOLD_MS = 450;
 
@@ -158,7 +155,7 @@ export function Reactions({
         </p>
       )}
       {picking && (
-        <EmojiSheet
+        <EmojiPicker
           onPick={(emoji) => {
             setPicking(false);
             void change(emoji, true);
@@ -167,54 +164,5 @@ export function Reactions({
         />
       )}
     </>
-  );
-}
-
-/** FR-BOARD-005: common emojis to tap, or any single emoji typed. */
-function EmojiSheet({ onPick, onClose }: { readonly onPick: (emoji: string) => void; readonly onClose: () => void }) {
-  const { t } = useI18n();
-  const [typed, setTyped] = useState('');
-  const [wrong, setWrong] = useState(false);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const value = typed.trim();
-    if (isEmoji(value)) onPick(value);
-    else setWrong(true);
-  };
-
-  return (
-    <Sheet title={t('books.react.add')} onClose={onClose}>
-      <div className="emo">
-        {COMMON.map((emoji) => (
-          <button key={emoji} type="button" onClick={() => onPick(emoji)}>
-            {emoji}
-          </button>
-        ))}
-      </div>
-      <form onSubmit={submit} noValidate>
-        <input
-          className="field"
-          aria-label={t('books.react.any')}
-          placeholder={t('books.react.any')}
-          maxLength={MAX_EMOJI_LENGTH}
-          autoComplete="off"
-          aria-invalid={wrong}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            setWrong(false);
-          }}
-        />
-        {wrong && (
-          <p className="error" role="alert">
-            {t('books.react.wrong')}
-          </p>
-        )}
-        <button type="submit" className="primary">
-          {t('books.react.send')}
-        </button>
-      </form>
-    </Sheet>
   );
 }

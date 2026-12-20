@@ -660,8 +660,8 @@ h2 {
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 11px 14px;
-  min-height: 44px;
+  padding: 12px 16px;
+  min-height: 52px;
 }
 
 .row + .row {
@@ -970,12 +970,12 @@ img.avatar {
   margin-top: 4px;
 }
 
+/* NFR-UI-010: section headers as titles, not in capitals. */
 .section-title {
-  margin: 22px 16px 6px;
-  color: var(--sub);
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  margin: 24px 6px 8px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .section-title + .list {
@@ -1582,21 +1582,23 @@ textarea.field {
 
 .ev {
   position: relative;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
+/* NFR-UI-011: the ring marker sits on the line and cuts into the photo beside it. */
 .ev::before {
   content: '';
   position: absolute;
+  z-index: 1;
   left: -26px;
-  top: 0;
-  width: 18px;
-  height: 18px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 4px solid var(--c);
+  border: 4.5px solid var(--c);
   box-sizing: border-box;
   background: var(--bg);
-  box-shadow: 0 0 0 4px var(--bg);
+  box-shadow: 0 0 0 3px var(--bg);
 }
 
 .ev.f::before {
@@ -1609,19 +1611,66 @@ textarea.field {
 .ev-oceania { --c: var(--ring-oceania); }
 .ev-americas { --c: var(--ring-americas); }
 
-.ev .top {
+.ev .who {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  height: 18px;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
+}
+
+.ev .who .avatar {
+  margin-left: -9px;
+}
+
+.ev .who time {
+  flex: none;
+}
+
+/* A start: one slim line under the name. */
+.ev-line {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-left: 2px;
 }
 
 .ev-card {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
+}
+
+/* A finish: the "Finished" label is the one coloured element in its neutral card. */
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 12px;
+  background: var(--c);
+  /* Dark text reads on every ring colour; the black ring (light in dark mode) takes the background's. */
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ev-africa .done {
+  color: var(--bg);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
 }
 
 .tl-end {
@@ -1776,18 +1825,62 @@ textarea.field {
   right: 0;
 }
 
-.emo {
+/* FR-BOARD-006: the emoji picker: common reactions, search, groups, then the grid. */
+.emoji-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  font-size: 30px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
 }
 
-.emo button {
-  padding: 6px 0;
+.emoji-grid button {
+  height: 44px;
   border: none;
+  border-radius: 12px;
   background: none;
   font: inherit;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.emoji-grid button:active {
+  background: var(--fill);
+}
+
+.emoji-grid.quick {
+  background: var(--fill);
+  border-radius: 18px;
+  padding: 4px;
+}
+
+.emoji-search {
+  margin: 10px 0 6px;
+}
+
+.emoji-groups {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+}
+
+.emoji-groups .chip {
+  flex: none;
+}
+
+.emoji-scroll {
+  height: 38vh;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.emoji-scroll section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+.emoji-scroll .section-title {
+  margin: 12px 4px 4px;
+  font-size: 15px;
 }
 
 /* The Map tab (T16): the map fills the screen behind the bars (FR-MAP-003). */

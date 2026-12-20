@@ -2,6 +2,7 @@ import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
+import { RowIcon } from '../../core/icons.tsx';
 import { capabilities, deviceIsOn, supportOf, turnOff, turnOn } from './device.ts';
 
 interface Settings {
@@ -94,6 +95,7 @@ export function NotificationSection() {
       <div className="list">
         {support === 'yes' ? (
           <label className="row">
+            <RowIcon name="notifications" />
             <span className="grow">{t('notifications.device')}</span>
             <input type="checkbox" role="switch" className="switch" checked={on} disabled={busy} onChange={(event) => void switchDevice(event.target.checked)} />
           </label>

@@ -23,5 +23,22 @@
   "install.stepAdd": "“Add to Home Screen”",
   "install.button": "Add to home screen",
   "install.later": "Not now",
-  "install.short": "In Safari: Share (or “⋯”), then “Add to Home Screen”."
+  "install.short": "In Safari: Share (or “⋯”), then “Add to Home Screen”.",
+  "emoji.title": "Add reaction",
+  "emoji.common": "Common reactions",
+  "emoji.search": "Search emoji",
+  "emoji.groups": "Emoji groups",
+  "emoji.loading": "Loading emojis…",
+  "emoji.failed": "The emoji list did not load. The common reactions above still work.",
+  "emoji.none": "No emoji found.",
+  "emoji.group.smileys": "Smileys",
+  "emoji.group.people": "People",
+  "emoji.group.nature": "Animals & nature",
+  "emoji.group.food": "Food & drink",
+  "emoji.group.travel": "Travel & places",
+  "emoji.group.activities": "Activities",
+  "emoji.group.objects": "Objects",
+  "emoji.group.symbols": "Symbols",
+  "emoji.group.flags": "Flags",
+  "emoji.results": "Search results"
 }

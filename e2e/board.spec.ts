@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
-test('FR-BOARD-001, FR-BOARD-003: the group\'s activity as a timeline, newest first, by month', async ({ page, browser }) => {
+test('FR-BOARD-001, FR-BOARD-003, NFR-UI-011: the group\'s activity as a timeline, newest first, by month', async ({ page, browser }) => {
   await signUp(page, 'Ada');
   const link = await groupLink(page, 'Book Club');
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
@@ -17,7 +17,6 @@ test('FR-BOARD-001, FR-BOARD-003: the group\'s activity as a timeline, newest fi
   // Newest first; starting and finishing are separate entries, under the month.
   await expect(entries.nth(0)).toContainText('Ben started');
   await expect(entries.nth(0)).toContainText('Americanah');
-  await expect(entries.nth(0)).toContainText('Africa');
   await expect(entries.nth(1)).toContainText('Ben finished');
   await expect(entries.nth(1)).toContainText('“Wonderful”');
   await expect(entries.nth(1).getByRole('img', { name: '5 stars' })).toBeVisible();
@@ -27,6 +26,13 @@ test('FR-BOARD-001, FR-BOARD-003: the group\'s activity as a timeline, newest fi
   // The marker: hollow for started, filled for finished.
   await expect(entries.nth(1)).toHaveClass(/\bf\b/);
   await expect(entries.nth(0)).not.toHaveClass(/\bf\b/);
+  // NFR-UI-011: a start is a slim line, a finish a card with its "Finished" label; not only colour differs.
+  await expect(entries.nth(0)).toContainText('Ben started reading');
+  await expect(entries.nth(0).locator('.card')).toHaveCount(0);
+  await expect(entries.nth(1)).toContainText('Ben finished a book');
+  await expect(entries.nth(1).locator('.card')).toHaveCount(1);
+  await expect(entries.nth(1)).toContainText('Finished · Asia');
+  await expect(entries.nth(1).locator('.card')).toHaveCSS('background-image', 'none');
   await ben.context().close();
 });
 

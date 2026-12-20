@@ -2,6 +2,7 @@ import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useI18n } from './i18n.ts';
 import { LanguagePicker } from './LanguagePicker.tsx';
 import { MePagesContext } from './session.ts';
+import { RowIcon } from './icons.tsx';
 import { transition } from './transition.ts';
 
 /** The commit a version was built from, in the public repository (NFR-REL-001: x.y.z-hash). */
@@ -40,6 +41,7 @@ export function MeScreen({
       </MePagesContext.Provider>
       <div className="list">
         <div className="row">
+          <RowIcon name="language" />
           <span className="grow">{t('me.language')}</span>
           <LanguagePicker />
         </div>
