@@ -74,7 +74,7 @@ const device = (host = 'web.push.apple.com') => ({
   endpoint: `https://${host}/${randomBytes(12).toString('base64url')}`,
   keys: { p256dh: createECDH('prime256v1').generateKeys().toString('base64url'), auth: randomBytes(16).toString('base64url') },
 });
-const turnOn = async (user: string, language: 'en' | 'de' = 'en', host?: string) => {
+const turnOn = async (user: string, language: 'en' | 'de' | 'es' = 'en', host?: string) => {
   const d = device(host);
   expect((await call(user, 'POST', '/notifications/devices', { ...d, language })).statusCode).toBe(204);
   return d;
@@ -290,5 +290,17 @@ describe('FR-COMMENT-005, FR-COMMENT-008: comments, replies and mentions', () =>
     // An older app sends only the first three: Ben's choice for comments stays off.
     await call(ben, 'PUT', '/notifications/settings', { reactions: false, finished: true, started: true });
     expect(((await call(ben, 'GET', '/notifications')).json() as { settings: object }).settings).toEqual({ reactions: false, finished: true, started: true, comments: false, mentions: true });
+  });
+});
+
+describe('NFR-I18N-003: notifications in Spanish (Mexico)', () => {
+  it('a device set to Spanish is told in Spanish', async () => {
+    const [ada, ben] = [await person('Ada'), await person('Ben')];
+    const { group } = await createGroup(database.pool, { name: 'Lectores', creatorId: ada });
+    await addMembership(database.pool, { groupId: group.id, userId: ben, joinedVia: 'link' });
+    await turnOn(ada, 'es');
+    await startBook(ben, 'Pedro Páramo');
+    await settle();
+    expect(sent.map((s) => [s.message.title, s.message.body])).toEqual([['Ben empezó a leer', 'Pedro Páramo']]);
   });
 });

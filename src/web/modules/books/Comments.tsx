@@ -132,7 +132,7 @@ export function Thread({
   readonly onPerson?: (person: Person) => void;
   readonly all?: boolean;
 }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const { ask, dialog } = useConfirm();
   const [comments, setComments] = useState<readonly Comment[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -227,7 +227,7 @@ export function Thread({
     field.current?.focus();
   };
 
-  const when = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   if (failed) {
     return (

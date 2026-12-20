@@ -81,6 +81,8 @@ export const languageStore = {
 
 export interface I18n {
   readonly language: string;
+  /** NFR-I18N-003: the regional format for dates and numbers, e.g. "es-MX" for Spanish. */
+  readonly locale: string;
   readonly languages: readonly { readonly code: string; readonly name: string; readonly flag: string }[];
   readonly t: Translate;
   /** Dates follow the chosen language (NFR-I18N-002). */
@@ -90,6 +92,7 @@ export interface I18n {
 
 export function createI18n(catalog: Catalog, language: string, setLanguage: (language: string) => void): I18n {
   const t = translator(catalog, language);
+  const locale = catalog[language]?.['language.locale'] ?? language;
   const languages = Object.keys(catalog)
     .sort()
     // language.flag names the flag image in public/flags/, e.g. "gb" for flags/gb.svg.
@@ -97,13 +100,14 @@ export function createI18n(catalog: Catalog, language: string, setLanguage: (lan
   const dates = new Map<string, Intl.DateTimeFormat>();
   return {
     language,
+    locale,
     languages,
     t,
     setLanguage,
     formatDate(date, options = { dateStyle: 'medium' }) {
       const key = JSON.stringify(options);
       let format = dates.get(key);
-      if (!format) dates.set(key, (format = new Intl.DateTimeFormat(language, options)));
+      if (!format) dates.set(key, (format = new Intl.DateTimeFormat(locale, options)));
       return format.format(date);
     },
   };

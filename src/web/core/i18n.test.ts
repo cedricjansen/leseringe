@@ -42,8 +42,12 @@ describe('NFR-I18N-001: all interface text comes from language files', () => {
 });
 
 describe('NFR-I18N-002: German and English, switchable', () => {
-  it('includes both', () => {
-    expect(Object.keys(catalog).sort()).toEqual(['de', 'en']);
+  it('NFR-I18N-003: includes German, English and Spanish (Mexico)', () => {
+    expect(Object.keys(catalog).sort()).toEqual(['de', 'en', 'es']);
+    expect(createI18n(catalog, 'es', () => undefined).t('tab.me')).toBe('Yo');
+    // Dates and numbers in Mexican format.
+    expect(createI18n(catalog, 'es', () => undefined).locale).toBe('es-MX');
+    expect(createI18n(catalog, 'es', () => undefined).formatDate(new Date('2027-03-05T12:00:00Z'), { dateStyle: 'short' })).toBe('05/03/27');
     expect(createI18n(catalog, 'de', () => undefined).t('tab.me')).toBe('Ich');
     expect(createI18n(catalog, 'en', () => undefined).t('tab.me')).toBe('Me');
   });

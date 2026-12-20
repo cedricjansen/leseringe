@@ -1,6 +1,7 @@
 {
   "language.name": "Deutsch",
   "language.flag": "de",
+  "language.locale": "de",
   "app.name": "Leseringe",
   "app.loading": "Wird geladen …",
   "app.offline": "Keine Verbindung. Bitte versuche es noch einmal.",
