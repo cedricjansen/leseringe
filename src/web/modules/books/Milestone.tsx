@@ -44,6 +44,7 @@ export function MilestoneCard({
   const title = kind === 'rings' ? t('books.milestone.rings', { name: user.displayName }) : t('books.milestone.ring', { name: user.displayName, ring });
   return (
     <article className={`milestone ${kind === 'rings' ? 'all-rings' : `ev-${book.ring}`}`} aria-label={title}>
+      <span className="shine" aria-hidden="true" />
       <div className="milestone-top">
         <span className="medal" aria-hidden="true">
           {kind === 'rings' ? (

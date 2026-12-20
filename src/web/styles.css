@@ -2922,15 +2922,24 @@ dl.facts dd {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 8px;
+}
+
+/* The row keeps the space above; the reactions and the comment button share one line. */
+.entry-actions > .reacts {
+  margin-top: 0;
 }
 
 .comment-button {
   display: inline-flex;
   align-items: center;
+  /* The bubble sits in the middle, also without a count beside it. */
+  justify-content: center;
   gap: 4px;
   min-width: 44px;
-  height: 32px;
-  margin-top: 6px;
+  /* As tall as the reaction button beside it, on the same line. */
+  height: 30px;
+  margin-top: 0;
   padding: 0 10px;
   border: none;
   border-radius: 16px;
@@ -3309,11 +3318,11 @@ ul.mention-list button:active {
   gap: 16px;
 }
 
-.milestone .shine,
-.milestone-top::after {
-  content: '';
+/* Over the whole band, its reactions included. */
+.milestone .shine {
   position: absolute;
-  inset: -22px -16px -14px -40px;
+  inset: 0;
+  z-index: 2;
   background: linear-gradient(105deg, transparent 35%, #ffffff70 50%, transparent 65%);
   background-size: 250% 100%;
   background-position: 120% 0;
@@ -3434,10 +3443,10 @@ ul.mention-list button:active {
 
 @media (prefers-reduced-motion: reduce) {
   .medal,
-  .milestone-top::after {
+  .milestone .shine {
     animation: none;
   }
-  .milestone-top::after {
+  .milestone .shine {
     display: none;
   }
 }

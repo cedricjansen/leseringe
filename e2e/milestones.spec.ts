@@ -17,6 +17,18 @@ test('FR-BOARD-008: a milestone is a full-width band in the ring\'s colour, with
   expect(box.width).toBeGreaterThanOrEqual(width - 1);
   expect(await band.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('0px');
 
+  // The shine sweeps over the whole band, its reactions included.
+  const shine = await band.locator('.shine').boundingBox();
+  expect(shine?.height).toBeCloseTo(box.height, 0);
+  // The comment bubble sits in the middle of its button, in line with the reaction button.
+  const bubble = band.getByRole('button', { name: 'Comments: 0' });
+  const sides = await bubble.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const i = el.querySelector('svg')?.getBoundingClientRect();
+    const r = el.parentElement?.querySelector('.reacts')?.getBoundingClientRect();
+    return i && r ? { left: i.left - b.left, right: b.right - i.right, top: b.top - r.top, height: b.height - r.height } : null;
+  });
+  expect(sides).toEqual({ left: sides?.right, right: sides?.left, top: 0, height: 0 });
   await band.getByRole('button', { name: 'Comments: 0' }).click();
   await band.getByRole('textbox', { name: 'Write a comment' }).fill('Well done!');
   await band.getByRole('button', { name: 'Send' }).click();
