@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
-import { useGroupSwitcher } from '../../core/session.ts';
+import { NavBar } from '../../core/NavBar.tsx';
+import { useGroupSwitcher, usePersonViews } from '../../core/session.ts';
 import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { EntryActions } from './Comments.tsx';
+import type { Person } from './mentions.ts';
 import type { Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
 import { goToTab, openBook } from '../../core/navigate.ts';
@@ -113,8 +115,32 @@ export function BoardScreen() {
   const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' });
   const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
 
+  // FR-COMMENT-008: a mentioned person's profile opens over Activity; Back returns to the same place.
+  const views = usePersonViews();
+  const [opened, setOpened] = useState<Person | null>(null);
+  const [place, setPlace] = useState(0);
+  const openPerson = (person: Person) => {
+    setPlace(document.getElementById('main')?.scrollTop ?? 0);
+    setOpened(person);
+  };
+  useLayoutEffect(() => {
+    const main = document.getElementById('main');
+    if (main) main.scrollTop = opened ? 0 : place;
+  }, [opened, place]);
+  const onPerson = views ? openPerson : undefined;
+
   return (
     <>
+      {opened && views && (
+        <div className="book-page">
+          <NavBar back={{ label: t('tab.activity'), onClick: () => setOpened(null) }} title={opened.displayName} />
+          <div className="person-head">
+            <Avatar user={opened} size="large" />
+          </div>
+          <views.Profile userId={opened.id} />
+        </div>
+      )}
+      <div hidden={opened !== null}>
       {groups && <groups.Switcher value={group} onChange={changeGroup} allowAll />}
       {failed && (
         <p className="error" role="alert">
@@ -173,7 +199,7 @@ export function BoardScreen() {
                             <b>{book.title}</b>
                           </button>
                           {book.author && <div className="sub">{book.author}</div>}
-                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} />
+                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
                         </div>
                       </div>
                     ) : (
@@ -203,7 +229,7 @@ export function BoardScreen() {
                           )}
                           {book.review && <div className="review">“{book.review}”</div>}
                           <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
-                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} />
+                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
                         </div>
                       </div>
                     )}
@@ -221,6 +247,7 @@ export function BoardScreen() {
           </div>
         </div>
       )}
+      </div>
     </>
   );
 }

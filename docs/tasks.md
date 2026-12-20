@@ -35,7 +35,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T34 | Shop links on the book page (Amazon by language, Thalia, Hugendubel, genialokal.de, Google Books), opening outside the app | FR-PAGE-005 | T33 | done |
 | T35 | Comments on Activity entries: threads expandable in place, one level of replies, edit and delete, reactions, gathered on the book page | FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-003, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT-007, NFR-SEC-004 | T33 | done |
 | T48 | Pull to refresh: ring loader that follows the finger, a short vibration, the screen reloads its data | NFR-UX-009 | T35 | done |
-| T42 | @mentions in comments: suggestions after @, stored by user ID, highlighted, notified | FR-COMMENT-008 | T35 | todo |
+| T42 | @mentions in comments: suggestions after @, stored by user ID, highlighted, notified | FR-COMMENT-008 | T35 | done |
 | T36 | Notifications for comments on one's entries, replies and mentions, switchable | FR-COMMENT-005 | T42, T19 | todo |
 | T43 | "New since your last visit" divider and a dot on the Activity tab, seen state per account | FR-BOARD-007 | T28 | todo |
 | T44 | Milestone entries: first ring of a season, all five rings | FR-BOARD-008 | T35 | todo |

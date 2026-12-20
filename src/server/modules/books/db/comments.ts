@@ -16,11 +16,51 @@ export interface Comment {
   readonly reactions: readonly Reaction[];
   readonly canEdit: boolean;
   readonly canDelete: boolean;
+  /** FR-COMMENT-008: the people mentioned whom the viewer may see; other "<@id>" show as someone. */
+  readonly mentions: readonly { readonly id: string; readonly displayName: string }[];
+}
+
+/** FR-COMMENT-008: where a mention stands in a comment's text. */
+export const MENTION = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi;
+
+/** The IDs a text names as mentions, each once. */
+export function mentionedIn(body: string): string[] {
+  return [...new Set([...body.matchAll(MENTION)].map((m) => (m[1] ?? '').toLowerCase()))];
+}
+
+/**
+ * FR-COMMENT-008: who may be mentioned on an entry by a writer: people sharing a group with both
+ * the entry's owner and the writer, so they can see the entry and the comment. Not the writer.
+ */
+export async function mentionable(db: Queryable, owner: string, writer: string): Promise<{ id: string; displayName: string }[]> {
+  if (!isUuid(owner) || !isUuid(writer)) return [];
+  const { rows } = await db.query<{ id: string; display_name: string }>(
+    `SELECT u.id, u.display_name FROM users u
+      WHERE u.id <> $2
+        AND (u.id = $1 OR EXISTS (SELECT 1 FROM memberships a JOIN memberships b ON b.group_id = a.group_id
+                                   WHERE a.user_id = u.id AND b.user_id = $1 AND a.state = 'active' AND b.state = 'active'))
+        AND EXISTS (SELECT 1 FROM memberships a JOIN memberships b ON b.group_id = a.group_id
+                     WHERE a.user_id = u.id AND b.user_id = $2 AND a.state = 'active' AND b.state = 'active')
+      ORDER BY lower(u.display_name), u.id`,
+    [owner, writer],
+  );
+  return rows.map((row) => ({ id: row.id, displayName: row.display_name }));
+}
+
+/** FR-COMMENT-008: keeps a comment's mentions in step with its text, only of people allowed. */
+export async function saveMentions(db: Queryable, commentId: string, body: string, allowed: readonly string[]): Promise<void> {
+  const may = new Set(allowed.map((a) => a.toLowerCase()));
+  const ids = mentionedIn(body).filter((m) => may.has(m));
+  await db.query(`DELETE FROM comment_mentions WHERE comment_id = $1`, [commentId]);
+  if (ids.length > 0) {
+    await db.query(`INSERT INTO comment_mentions (comment_id, user_id) SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, [commentId, ids]);
+  }
 }
 
 const EXCERPT = 80;
-const excerpt = (body: string) => {
-  const chars = Array.from(body.replace(/\s+/g, ' '));
+const excerpt = (body: string, names: ReadonlyMap<string, string>, someone: string) => {
+  const text = body.replace(MENTION, (_, mentioned: string) => `@${names.get(mentioned.toLowerCase()) ?? someone}`);
+  const chars = Array.from(text.replace(/\s+/g, ' '));
   return chars.length > EXCERPT ? `${chars.slice(0, EXCERPT - 1).join('').trimEnd()}…` : chars.join('');
 };
 
@@ -135,6 +175,8 @@ export async function threadOf(
   entry: { readonly bookId: string; readonly kind: EntryKind; readonly owner: string },
   viewerId: string,
   visible: readonly string[],
+  /** How an excerpt names a mentioned person the viewer may not see. */
+  someone = '…',
 ): Promise<Comment[]> {
   const people = visible.filter(isUuid);
   const { rows } = await db.query<{
@@ -166,6 +208,22 @@ export async function threadOf(
   const authors = [...new Set(shown.map((row) => row.user_id))].filter((a) => a !== viewerId);
   const ruled = new Set<string>();
   for (const author of authors) if (await adminOver(db, viewerId, entry.owner, author)) ruled.add(author);
+  // FR-COMMENT-008: mentions with today's names, only of people the viewer may see (FR-GROUP-003).
+  const mentions = new Map<string, { id: string; displayName: string }[]>();
+  const names = new Map<string, string>();
+  if (rows.length > 0) {
+    const found = await db.query<{ comment_id: string; user_id: string; display_name: string }>(
+      `SELECT m.comment_id, m.user_id, u.display_name FROM comment_mentions m JOIN users u ON u.id = m.user_id
+        WHERE m.comment_id = ANY($1::uuid[]) AND m.user_id = ANY($2::uuid[])`,
+      [rows.map((row) => row.id), people],
+    );
+    for (const row of found.rows) {
+      const list = mentions.get(row.comment_id) ?? [];
+      mentions.set(row.comment_id, list);
+      list.push({ id: row.user_id, displayName: row.display_name });
+      names.set(row.user_id, row.display_name);
+    }
+  }
   return shown.map((row) => {
     const parent = row.parent_id ? byId.get(row.parent_id) : undefined;
     const deleted = row.deleted_at !== null;
@@ -176,10 +234,18 @@ export async function threadOf(
       createdAt: row.created_at.toISOString(),
       edited: row.edited_at !== null,
       deleted,
-      answers: parent && parent.deleted_at === null ? { id: parent.id, user: { id: parent.user_id, displayName: parent.display_name }, excerpt: excerpt(parent.body) } : null,
+      answers:
+        parent && parent.deleted_at === null
+          ? {
+              id: parent.id,
+              user: { id: parent.user_id, displayName: parent.display_name },
+              excerpt: excerpt(parent.body, new Map((mentions.get(parent.id) ?? []).map((m) => [m.id, m.displayName])), someone),
+            }
+          : null,
       reactions: deleted ? [] : (reactions.get(row.id) ?? []),
       canEdit: !deleted && row.user_id === viewerId,
       canDelete: !deleted && (row.user_id === viewerId || ruled.has(row.user_id)),
+      mentions: deleted ? [] : (mentions.get(row.id) ?? []),
     };
   });
 }

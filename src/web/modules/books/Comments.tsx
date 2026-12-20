@@ -5,6 +5,8 @@ import { Avatar } from '../../core/avatar.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
+import { bodyParts, decodeMentions, encodeMentions, type Person } from './mentions.ts';
+import { MentionField } from './MentionField.tsx';
 import { Reactions, type Reaction } from './Reactions.tsx';
 
 /** FR-COMMENT-001 to FR-COMMENT-006: a comment as the server gives it to this viewer. */
@@ -19,6 +21,8 @@ export interface Comment {
   readonly reactions: readonly Reaction[];
   readonly canEdit: boolean;
   readonly canDelete: boolean;
+  /** FR-COMMENT-008: the people mentioned whom this viewer may see. */
+  readonly mentions: readonly Person[];
 }
 
 type Kind = 'started' | 'finished';
@@ -45,11 +49,14 @@ export function EntryActions({
   kind,
   reactions,
   comments,
+  onPerson,
 }: {
   readonly bookId: string;
   readonly kind: Kind;
   readonly reactions: readonly Reaction[];
   readonly comments: number;
+  /** FR-COMMENT-008: opens a mentioned person's profile. */
+  readonly onPerson?: (person: Person) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -74,7 +81,7 @@ export function EntryActions({
           {count > 0 && <span>{count}</span>}
         </button>
       </div>
-      {open && <Thread bookId={bookId} kind={kind} onCount={setCount} />}
+      {open && <Thread bookId={bookId} kind={kind} onCount={setCount} {...(onPerson ? { onPerson } : {})} />}
     </>
   );
 }
@@ -84,7 +91,46 @@ export function EntryActions({
  * with "Show N earlier comments" above, then the field. The field is not focused on opening, so
  * no keyboard comes up until the person taps it or "Reply".
  */
-export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId: string; readonly kind: Kind; readonly onCount?: (count: number) => void; readonly all?: boolean }) {
+/** FR-COMMENT-008: a comment's text, its mentions highlighted and opening the profile. */
+function CommentBody({ comment, onPerson }: { readonly comment: Comment; readonly onPerson?: ((person: Person) => void) | undefined }) {
+  const { t } = useI18n();
+  return (
+    // FR-COMMENT-001: text only; links are not made clickable.
+    <p className="comment-body">
+      {bodyParts(comment.body, comment.mentions).map((part, index) =>
+        'text' in part ? (
+          part.text
+        ) : 'someone' in part ? (
+          <span key={index} className="mention">
+            @{t('books.comments.someone')}
+          </span>
+        ) : onPerson ? (
+          <button key={index} type="button" className="mention" onClick={() => onPerson(part.person)}>
+            @{part.person.displayName}
+          </button>
+        ) : (
+          <span key={index} className="mention">
+            @{part.person.displayName}
+          </span>
+        ),
+      )}
+    </p>
+  );
+}
+
+export function Thread({
+  bookId,
+  kind,
+  onCount,
+  onPerson,
+  all = false,
+}: {
+  readonly bookId: string;
+  readonly kind: Kind;
+  readonly onCount?: (count: number) => void;
+  readonly onPerson?: (person: Person) => void;
+  readonly all?: boolean;
+}) {
   const { t, language } = useI18n();
   const { ask, dialog } = useConfirm();
   const [comments, setComments] = useState<readonly Comment[] | null>(null);
@@ -92,10 +138,15 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
   const [showAll, setShowAll] = useState(all);
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; body: string; chosen: readonly Person[] } | null>(null);
+  // FR-COMMENT-008: the people chosen after "@" in the field, and whom one may mention here.
+  const [chosen, setChosen] = useState<readonly Person[]>([]);
+  const [people, setPeople] = useState<readonly Person[] | null>(null);
+  const asking = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const editField = useRef<HTMLTextAreaElement>(null);
   const path = `books/${bookId}/comments/${kind}`;
   const refresh = useRefresh();
 
@@ -120,13 +171,24 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, refresh]);
 
+  const needPeople = () => {
+    if (asking.current) return;
+    asking.current = true;
+    void api<{ people: Person[] }>('GET', `${path}/people`)
+      .then((result) => result.ok && setPeople(result.data.people))
+      .catch(() => undefined)
+      .finally(() => {
+        asking.current = false;
+      });
+  };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const body = draft.trim();
     if (!body || busy) return;
     setBusy(true);
     setError(false);
-    const result = await api<{ comments: Comment[] }>('POST', path, { body, ...(replyTo ? { answers: replyTo.id } : {}) }).catch(() => null);
+    const result = await api<{ comments: Comment[] }>('POST', path, { body: encodeMentions(body, chosen), ...(replyTo ? { answers: replyTo.id } : {}) }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
       setError(true);
@@ -134,6 +196,7 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
     }
     shown(result.data.comments);
     setDraft('');
+    setChosen([]);
     setReplyTo(null);
     setShowAll(true);
   };
@@ -142,7 +205,7 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
     event.preventDefault();
     if (!editing || !editing.body.trim() || busy) return;
     setBusy(true);
-    const result = await api<{ comments: Comment[] }>('PUT', `books/comments/${editing.id}`, { body: editing.body.trim() }).catch(() => null);
+    const result = await api<{ comments: Comment[] }>('PUT', `books/comments/${editing.id}`, { body: encodeMentions(editing.body.trim(), editing.chosen) }).catch(() => null);
     setBusy(false);
     if (result?.ok) {
       shown(result.data.comments);
@@ -211,13 +274,17 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
                     <p className="sub">{t('books.comments.deleted')}</p>
                   ) : editing?.id === comment.id ? (
                     <form className="comment-edit" onSubmit={(e) => void saveEdit(e)}>
-                      <textarea
-                        className="field"
-                        aria-label={t('books.comments.editField')}
+                      <MentionField
+                        fieldRef={editField}
+                        label={t('books.comments.editField')}
                         value={editing.body}
                         maxLength={COMMENT_MAX}
                         rows={3}
-                        onChange={(e) => setEditing({ id: comment.id, body: e.target.value })}
+                        onChange={(body) => setEditing({ ...editing, body })}
+                        chosen={editing.chosen}
+                        onChosen={(next) => setEditing({ ...editing, chosen: next })}
+                        people={people}
+                        onNeedPeople={needPeople}
                       />
                       <div className="comment-tools">
                         <button type="button" className="link small" onClick={() => setEditing(null)}>
@@ -229,8 +296,7 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
                       </div>
                     </form>
                   ) : (
-                    // FR-COMMENT-001: text only; links are not made clickable.
-                    <p className="comment-body">{comment.body}</p>
+                    <CommentBody comment={comment} onPerson={onPerson} />
                   )}
                 </div>
                 {!comment.deleted && editing?.id !== comment.id && (
@@ -240,7 +306,10 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
                       {t('books.comments.reply')}
                     </button>
                     {comment.canEdit && (
-                      <button type="button" className="link small" onClick={() => setEditing({ id: comment.id, body: comment.body })}>
+                      <button type="button" className="link small" onClick={() => {
+                          const { text, chosen: mentioned } = decodeMentions(comment.body, comment.mentions);
+                          setEditing({ id: comment.id, body: text, chosen: mentioned });
+                        }}>
                         {t('books.comments.edit')}
                       </button>
                     )}
@@ -266,15 +335,18 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
           </div>
         )}
         <div className="composer-row">
-          <textarea
-            ref={field}
-            className="field"
+          <MentionField
+            fieldRef={field}
             rows={1}
-            aria-label={t('books.comments.field')}
+            label={t('books.comments.field')}
             placeholder={t('books.comments.field')}
             value={draft}
             maxLength={COMMENT_MAX}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={setDraft}
+            chosen={chosen}
+            onChosen={setChosen}
+            people={people}
+            onNeedPeople={needPeople}
           />
           <button type="submit" className="primary small" disabled={busy || !draft.trim()}>
             {t('books.comments.send')}

@@ -114,5 +114,7 @@
   "comments.error": "Die Kommentare konnten nicht geladen werden.",
   "comments.onEntry": "{name} · {what}",
   "comments.started": "hat es angefangen",
-  "comments.finished": "hat es beendet"
+  "comments.finished": "hat es beendet",
+  "comments.someone": "jemand",
+  "comments.mentionList": "Jemanden erwähnen"
 }
