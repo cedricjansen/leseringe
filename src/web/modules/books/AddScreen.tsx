@@ -6,10 +6,21 @@ import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
-import { booksChanged, loadRegions, takeNext } from './data.ts';
+import { booksChanged, loadRegions, onNextOffered, takeNext } from './data.ts';
+import { InfoGlyph } from '../../core/icons.tsx';
+import { openBook } from '../../core/navigate.ts';
 import { RingPicker } from './Rings.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
 import type { Book, Regions } from './types.ts';
+
+/** The book about to be started: from the search, a suggestion, or typed in (FR-BOOK-003). */
+interface Draft {
+  readonly title: string;
+  readonly author: string;
+  readonly coverUrl: string | null;
+  readonly isbn: string | null;
+  readonly own: boolean;
+}
 
 /** A search result (FR-BOOK-002). */
 interface Found {
@@ -17,6 +28,7 @@ interface Found {
   readonly author: string | null;
   readonly coverUrl: string | null;
   readonly year: number | null;
+  readonly isbn: string | null;
 }
 
 const TITLE_MAX = 200;
@@ -45,8 +57,8 @@ export function AddScreen() {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [searching, setSearching] = useState(false);
   const answers = useRef(new Map<string, Answer>());
-  const [draft, setDraft] = useState<{ title: string; author: string; coverUrl: string | null; own: boolean }>(
-    suggested ? { ...suggested, own: false } : { title: '', author: '', coverUrl: null, own: true },
+  const [draft, setDraft] = useState<Draft>(
+    suggested ? { title: suggested.title, author: suggested.author, coverUrl: suggested.coverUrl, isbn: suggested.isbn ?? null, own: false } : { title: '', author: '', coverUrl: null, isbn: null, own: true },
   );
   const [ring, setRing] = useState<string | null>(null);
   const [country, setCountry] = useState<CountryChoice | null>(null);
@@ -113,7 +125,7 @@ export function AddScreen() {
     }, SEARCH_DELAY_MS);
   };
 
-  const choose = (next: { title: string; author: string; coverUrl: string | null; own: boolean }) =>
+  const choose = (next: Draft) =>
     transition('forward', () => {
       setDraft(next);
       setRing(null);
@@ -123,6 +135,17 @@ export function AddScreen() {
       setStep('details');
     });
   const back = () => transition('back', () => setStep('search'));
+
+  // FR-PAGE-006: "Read this too" on a book's page opened over this screen.
+  useEffect(
+    () =>
+      onNextOffered(() => {
+        const offered = takeNext();
+        if (offered) choose({ title: offered.title, author: offered.author, coverUrl: offered.coverUrl, isbn: offered.isbn ?? null, own: false });
+      }),
+    // choose only sets state; listening once is enough.
+    [],
+  );
 
   const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
 
@@ -138,6 +161,7 @@ export function AddScreen() {
       ring,
       ...(author ? { author } : {}),
       ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
+      ...(draft.isbn ? { isbn: draft.isbn } : {}),
       ...(country ? { country: country.code } : {}),
     }).catch(() => null);
     setBusy(false);
@@ -246,23 +270,33 @@ export function AddScreen() {
       {answer && answer.results.length > 0 && (
         <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>
           {answer.results.map((found, index) => (
-            <button
-              key={index}
-              type="button"
-              className="row"
-              onClick={() => choose({ title: found.title, author: found.author ?? '', coverUrl: found.coverUrl, own: false })}
-            >
-              <BookCover title={found.title} coverUrl={found.coverUrl} />
-              <span className="grow">
-                <b>{found.title}</b>
-                <span className="sub">{[found.author, found.year].filter(Boolean).join(' · ')}</span>
-              </span>
-            </button>
+            <div key={index} className="result-row">
+              <button
+                type="button"
+                className="row"
+                onClick={() => choose({ title: found.title, author: found.author ?? '', coverUrl: found.coverUrl, isbn: found.isbn, own: false })}
+              >
+                <BookCover title={found.title} coverUrl={found.coverUrl} />
+                <span className="grow">
+                  <b>{found.title}</b>
+                  <span className="sub">{[found.author, found.year].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+              {/* FR-PAGE-001: the book's page, before starting it. */}
+              <button
+                type="button"
+                className="info"
+                aria-label={t('books.page.open', { title: found.title })}
+                onClick={() => openBook({ title: found.title, author: found.author, isbn: found.isbn, coverUrl: found.coverUrl })}
+              >
+                <InfoGlyph />
+              </button>
+            </div>
           ))}
         </div>
       )}
       {!searching && answer && answer.results.length === 0 && <p className="sub hint">{t(answer.failed ? 'books.searchFailed' : 'books.noResults')}</p>}
-      <button type="button" className="link own" onClick={() => choose({ title: query.trim(), author: '', coverUrl: null, own: true })}>
+      <button type="button" className="link own" onClick={() => choose({ title: query.trim(), author: '', coverUrl: null, isbn: null, own: true })}>
         {t('books.own')}
       </button>
       <div role="status" className="notice-line">

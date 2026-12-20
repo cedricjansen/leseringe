@@ -19,5 +19,6 @@
   "moveFailed": "Der Pin konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
   "save": "Speichern",
   "automatic": "Automatischer Ort",
-  "showPin": "{title} ({name}) auf der Karte zeigen"
+  "showPin": "{title} ({name}) auf der Karte zeigen",
+  "bookPage": "Buchseite: {title}"
 }

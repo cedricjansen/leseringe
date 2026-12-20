@@ -34,8 +34,13 @@
   --lift: 0 1px 2px #0000000d, 0 6px 20px #0000000f;
 }
 
+/* NFR-UI-015: Auto follows the device; Light and Dark (data-theme on <html>) override it. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #000;
     --card: #1c1c1e;
     --text: #fff;
@@ -57,6 +62,30 @@
     --glass-edge: #ffffff26;
     --glass-shine: #ffffff1a;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000;
+  --card: #1c1c1e;
+  --text: #fff;
+  --sub: #98989f;
+  --sep: #54545899;
+  --tint: #0a84ff;
+  --fill: #7676803d;
+  --bar: #161616d9;
+  --empty: #48484a;
+  --segment-on: #636366;
+  --ok: #30d158;
+  /* The black ring is shown light in dark mode. */
+  --ring-africa: #e5e5ea;
+  --sea: #111c24;
+  --land: #2c2c2e;
+  --map-border: #48484a;
+  --glass: #1c1c1ee0;
+  --glass-solid: #1c1c1e;
+  --glass-edge: #ffffff26;
+  --glass-shine: #ffffff1a;
 }
 
 *,
@@ -526,7 +555,7 @@ h2 {
 }
 
 /* Only screens with buttons on the title line place them against it (the map fills the screen). */
-.enter:has(> .screen-actions) {
+.enter:has(> .beneath > .screen-actions) {
   position: relative;
 }
 
@@ -2706,4 +2735,156 @@ img.cover {
 .season-line {
   text-align: center;
   margin: 8px 0 0;
+}
+
+/* NFR-UI-015: the appearance switch sits at the end of its Settings row. */
+.segmented.theme-switch {
+  flex: 1;
+  margin: 0;
+}
+
+.segmented.theme-switch button {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 14px;
+}
+
+/* FR-PAGE-001, FR-PAGE-002: a book's page: the cover leads, then the group's view of the book. */
+.cover.large {
+  width: 104px;
+  height: 154px;
+  border-radius: 6px 10px 10px 6px;
+}
+
+.cover.large.made {
+  padding: 12px 10px;
+  font-size: 16px;
+}
+
+.book-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 18px;
+  text-align: center;
+}
+
+.book-head .cover {
+  margin-bottom: 12px;
+}
+
+.book-head h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.book-head p {
+  margin: 0;
+}
+
+.book-head .primary {
+  margin-top: 14px;
+  min-width: 200px;
+}
+
+.book-rating {
+  margin-top: 6px !important;
+  font-size: 17px;
+}
+
+.book-rating .star-line {
+  color: var(--star, #ff9f0a);
+}
+
+.list.readers .row {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.list.readers .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.book-about p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.book-about .clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+
+ul.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+ul.chips .chip {
+  height: 28px;
+  font-size: 13px;
+}
+
+dl.facts {
+  margin: 0;
+}
+
+dl.facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* FR-PAGE-001: a search result opens the book's page with its own small button. */
+.result-row {
+  display: flex;
+  align-items: center;
+}
+
+.result-row > .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-row .info {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 8px;
+  border: none;
+  border-radius: 22px;
+  background: none;
+  color: var(--tint);
+}
+
+.book-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+
+.result-row + .result-row {
+  border-top: 0.5px solid var(--sep);
+}
+
+.map-books .info,
+.navbar .info {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--tint);
 }

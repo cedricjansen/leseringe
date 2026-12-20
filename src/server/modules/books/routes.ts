@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
@@ -10,7 +10,11 @@ import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } fro
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
-import { COVER_REQUEST, isAllowedCover, searchBooks, type Fetch, type Found } from './sources.ts';
+import { detailsKey, fetchDetails } from './details.ts';
+import { bookPage, cachedDetails, saveDetails, type NamedBook } from './db/pages.ts';
+import { COVER_REQUEST, isAllowedCover, normalIsbn, searchBooks, type Fetch, type Found } from './sources.ts';
+
+const DAY = 24 * 60 * 60_000;
 
 export interface BookRouteOptions {
   readonly fetch: Fetch;
@@ -144,11 +148,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
           coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
           ring,
           country: z.string().regex(/^[A-Z]{2}$/).optional(),
+          // FR-PAGE-002: from the search result, checked like any ISBN.
+          isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
         }),
       },
     },
     async (request, reply) => {
-      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country?: string };
+      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country?: string; isbn?: string };
       // FR-MAP-005: a country within the ring's continent, or none.
       if (body.country !== undefined && !isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
       const book = await startBook(ctx.db, me(request), {
@@ -157,6 +163,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         coverUrl: body.coverUrl ?? null,
         ring: body.ring,
         country: body.country ?? null,
+        isbn: body.isbn === undefined ? null : normalIsbn(body.isbn),
       });
       // FR-NOTIF-001, when notifications are on: the reader's groups hear of it.
       ctx.services.notifier?.started(me(request), book);
@@ -166,6 +173,67 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   // FR-BOOK-005: all of one's books; several may be started at once.
   scope.get('/mine', { config: { permission: 'signedIn', audit: false } }, async (request) => ({ books: await booksOf(ctx.db, me(request)) }));
+
+  // FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007: a book's page, from any entry of it the
+  // viewer may see, with the readers of the chosen group (or all groups, FR-GROUP-004). Nobody
+  // outside the viewer's groups ever shows (FR-GROUP-003); an entry they may not see is "not found".
+  const group = z.union([id, z.literal('all')]).default('all');
+  // A book named by a search result (FR-PAGE-001): checked like a new book's fields.
+  const named = {
+    title: text(LIMITS.title),
+    author: text(LIMITS.author, { min: 0 }).optional(),
+    isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
+    coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
+  };
+  type Named = { title: string; author?: string; isbn?: string; coverUrl?: string };
+  const toNamed = (q: Named): NamedBook => ({ title: q.title, author: q.author || null, isbn: q.isbn === undefined ? null : normalIsbn(q.isbn), coverUrl: q.coverUrl ?? null });
+  const showPage = async (request: FastifyRequest, reply: FastifyReply, of: { bookId: string } | NamedBook, chosen: string) => {
+    const viewer = me(request);
+    if (chosen !== 'all') {
+      const membership = await findMembership(ctx.db, chosen, viewer);
+      if (membership?.state !== 'active') return reply.code(404).send(notFound);
+    }
+    const visible = await peopleOf(ctx.db, viewer, null);
+    const people = chosen === 'all' ? visible : await peopleOf(ctx.db, viewer, chosen);
+    const page = await bookPage(ctx.db, of, viewer, visible, people);
+    if (!page) return reply.code(404).send(notFound);
+    return { page };
+  };
+  scope.get(
+    '/:bookId/page',
+    { config: { permission: 'signedIn', audit: false }, schema: { params: z.strictObject({ bookId: id }), querystring: z.strictObject({ group }) } },
+    async (request, reply) => showPage(request, reply, request.params as { bookId: string }, (request.query as { group: string }).group),
+  );
+  scope.get(
+    '/page',
+    { config: { permission: 'signedIn', audit: false }, schema: { querystring: z.strictObject({ ...named, group }) } },
+    async (request, reply) => {
+      const query = request.query as Named & { group: string };
+      return showPage(request, reply, toNamed(query), query.group);
+    },
+  );
+
+  // FR-PAGE-002: the book's details from the book services, kept for a month (a day when nothing
+  // was found). The services see the ISBN or title and author only, never who asks.
+  const showDetails = async (request: FastifyRequest, reply: FastifyReply, of: { bookId: string } | NamedBook) => {
+    const viewer = me(request);
+    const page = await bookPage(ctx.db, of, viewer, await peopleOf(ctx.db, viewer, null), []);
+    if (!page) return reply.code(404).send(notFound);
+    if (!options.search) return { details: {} };
+    const key = detailsKey(page);
+    const known = await cachedDetails(ctx.db, key, 30 * DAY, DAY);
+    if (known) return { details: known };
+    const answer = await fetchDetails(page, options.fetch);
+    if (!answer.failed) await saveDetails(ctx.db, key, answer.details);
+    return { details: answer.details };
+  };
+  const detailsLimit = { permission: 'signedIn' as const, audit: false as const, rateLimit: { max: options.searchesPerMinute, timeWindow: 60_000 } };
+  scope.get('/:bookId/details', { config: detailsLimit, schema: { params: z.strictObject({ bookId: id }) } }, async (request, reply) =>
+    showDetails(request, reply, request.params as { bookId: string }),
+  );
+  scope.get('/details', { config: detailsLimit, schema: { querystring: z.strictObject(named) } }, async (request, reply) =>
+    showDetails(request, reply, toNamed(request.query as Named)),
+  );
 
   // FR-STATUS-003: what people sharing a group with the user finished, for "What's next?".
   scope.get('/suggestions', { config: { permission: 'signedIn', audit: false } }, async (request) => ({

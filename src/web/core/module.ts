@@ -1,3 +1,4 @@
+import type { BookRef } from './navigate.ts';
 import type { ComponentType } from 'react';
 import type { User } from './api.ts';
 import type { PhotoStore } from './avatar.tsx';
@@ -56,6 +57,13 @@ export interface StatusBarProps {
 
 export type StatusState = 'loading' | 'reading' | 'idle';
 
+/** FR-PAGE-001: what the shell gives a book's page. */
+export interface BookPageProps {
+  readonly book: BookRef;
+  /** Back to the screen it was opened from, named after it. */
+  readonly back: { readonly label: string; readonly onClick: () => void };
+}
+
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
@@ -76,6 +84,8 @@ export interface WebModule {
   readonly statusBar?: ComponentType<StatusBarProps>;
   /** Views of a person for other modules' screens. */
   readonly person?: PersonViews;
+  /** FR-PAGE-001: a book's page, shown over the current tab (one module offers it). */
+  readonly bookPage?: ComponentType<BookPageProps>;
   /** FR-PROF-002: whose profile photos exist, for every Avatar in the app. */
   readonly photos?: PhotoStore;
   /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */
@@ -100,6 +110,6 @@ export function visibleTabs(screens: readonly Screen[]): TabId[] {
 
 /** The tab named by the address, e.g. /map, or the first tab. */
 export function tabFromPath(path: string, tabs: readonly TabId[]): TabId {
-  const name = path.replace(/^\/+/, '').split('/')[0] ?? '';
+  const name = path.replace(/^\/+/, '').split(/[/?#]/)[0] ?? '';
   return tabs.find((tab) => tab === name) ?? tabs[0] ?? 'me';
 }

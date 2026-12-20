@@ -9,6 +9,12 @@ import { useI18n } from './i18n.ts';
  */
 export const SubpageContext = createContext<(() => () => void) | null>(null);
 
+/**
+ * FR-PAGE-001: true for a screen kept open beneath a book's page: its navigation bar steps aside
+ * until the page is closed, so the screen comes back as it was left.
+ */
+export const CoveredContext = createContext(false);
+
 export interface NavBarProps {
   /** Where the back button leads, named after the screen it returns to. */
   readonly back: { readonly label: string; readonly onClick: () => void };
@@ -25,7 +31,9 @@ export interface NavBarProps {
 export function NavBar({ back, title, actions }: NavBarProps) {
   const { t } = useI18n();
   const enter = useContext(SubpageContext);
-  useEffect(() => enter?.(), [enter]);
+  const covered = useContext(CoveredContext);
+  useEffect(() => (covered ? undefined : enter?.()), [enter, covered]);
+  if (covered) return null;
   return createPortal(
     <header className="navbar">
       <button type="button" className="nav-back glass" onClick={back.onClick} aria-label={t('nav.back', { label: back.label })}>

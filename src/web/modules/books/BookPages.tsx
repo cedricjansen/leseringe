@@ -1,3 +1,5 @@
+import { InfoGlyph } from '../../core/icons.tsx';
+import { openBook } from '../../core/navigate.ts';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../core/api.ts';
 import { useConfirm } from '../../core/confirm.tsx';
@@ -16,11 +18,24 @@ const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
 const REVIEW_MAX = 500;
 
-/** NFR-UI-008: the bar of a page opened from the Me screen. */
-function BackToMe({ title, actions }: { readonly title: string; readonly actions?: ReactNode }) {
+/** NFR-UI-008: the bar of a page opened from the Me screen; FR-PAGE-001: with the book's page. */
+function BackToMe({ title, actions, book }: { readonly title: string; readonly actions?: ReactNode; readonly book: Book }) {
   const { t } = useI18n();
   const pages = useMePages();
-  return <NavBar back={{ label: t('tab.me'), onClick: pages.close }} title={title} actions={actions} />;
+  return (
+    <NavBar
+      back={{ label: t('tab.me'), onClick: pages.close }}
+      title={title}
+      actions={
+        <>
+          <button type="button" className="nav-action glass round" aria-label={t('books.page.open', { title: book.title })} onClick={() => openBook({ bookId: book.id })}>
+            <InfoGlyph size={20} />
+          </button>
+          {actions}
+        </>
+      }
+    />
+  );
 }
 
 /**
@@ -98,7 +113,7 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
   const pages = useMePages();
   return (
     <div className="settings">
-      <BackToMe title={t('books.finish')} />
+      <BackToMe title={t('books.finish')} book={book} />
       <FinishForm book={book} ringFilled={ringFilled} onFinished={pages.close}>
         <button type="button" className="link own" onClick={() => pages.open(<EditPage book={book} />)}>
           {t('books.edit')}
@@ -175,6 +190,7 @@ export function EditPage({ book }: { readonly book: Book }) {
       {dialog}
       <BackToMe
         title={t('books.edit')}
+        book={book}
         actions={
           <button type="submit" form="edit-book" className="nav-action glass" disabled={busy || !title.trim()}>
             {t('books.save')}

@@ -3,6 +3,7 @@ import { useI18n } from './i18n.ts';
 import { GearGlyph, RowIcon } from './icons.tsx';
 import { LanguagePicker } from './LanguagePicker.tsx';
 import { NavBar } from './NavBar.tsx';
+import { ThemeSwitch } from './ThemeSwitch.tsx';
 import { MePagesContext, useMePages } from './session.ts';
 import { transition } from './transition.ts';
 
@@ -50,7 +51,7 @@ export function MeScreen({ sections, settings }: { readonly sections: readonly C
   );
 }
 
-/** FR-ACC-007, NFR-UI-014, NFR-I18N-002, NFR-REL-002: account, notifications, language, then the destructive actions, and the version. */
+/** FR-ACC-007, NFR-UI-014, NFR-UI-015, NFR-I18N-002, NFR-REL-002: account, notifications, appearance and language, then the destructive actions, and the version. */
 function SettingsPage({ sections, end, version, repository }: SettingsProps) {
   const { t } = useI18n();
   const pages = useMePages();
@@ -60,6 +61,13 @@ function SettingsPage({ sections, end, version, repository }: SettingsProps) {
       {sections.map((Section, index) => (
         <Section key={index} />
       ))}
+      {/* NFR-UI-015: the three choices side by side, the width of the list. */}
+      <p className="section-title">{t('me.appearance')}</p>
+      <div className="list">
+        <div className="row theme-row">
+          <ThemeSwitch />
+        </div>
+      </div>
       <div className="list">
         <div className="row">
           <RowIcon name="language" />

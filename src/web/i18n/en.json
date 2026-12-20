@@ -37,5 +37,10 @@
   "emoji.group.symbols": "Symbols",
   "emoji.group.flags": "Flags",
   "tab.addIdle": "Add, pick your next book",
-  "me.settings": "Settings"
+  "me.settings": "Settings",
+  "me.appearance": "Appearance",
+  "me.theme.light": "Light",
+  "me.theme.auto": "Auto",
+  "me.theme.dark": "Dark",
+  "me.theme.autoHint": "Auto: as set on this device"
 }

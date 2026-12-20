@@ -67,8 +67,8 @@ describe('FR-BOOK-002: search a free book library', () => {
     expect(response.json()).toEqual({
       failed: false,
       results: [
-        { title: 'Der Schwarm', author: 'Frank Schätzing', coverUrl: 'https://covers.openlibrary.org/b/id/1011136-M.jpg', year: 2004, source: 'openlibrary' },
-        { title: 'Evil', author: null, coverUrl: null, year: null, source: 'openlibrary' },
+        { title: 'Der Schwarm', author: 'Frank Schätzing', coverUrl: 'https://covers.openlibrary.org/b/id/1011136-M.jpg', year: 2004, isbn: null, source: 'openlibrary' },
+        { title: 'Evil', author: null, coverUrl: null, year: null, isbn: null, source: 'openlibrary' },
       ],
     });
     expect(asked.map((a) => new URL(a.url).hostname)).toEqual(['openlibrary.org']);

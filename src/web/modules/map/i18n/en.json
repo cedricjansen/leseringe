@@ -19,5 +19,6 @@
   "moveFailed": "The pin could not be saved. Please try again.",
   "save": "Save",
   "automatic": "Automatic place",
-  "showPin": "Show {title} ({name}) on the map"
+  "showPin": "Show {title} ({name}) on the map",
+  "bookPage": "Book page: {title}"
 }

@@ -56,3 +56,12 @@ export function GearGlyph({ size = 18 }: { readonly size?: number }) {
     </svg>
   );
 }
+
+/** FR-PAGE-001: "more about this", for a book's page. */
+export function InfoGlyph({ size = 22 }: { readonly size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zM12 11v6M12 7.5v.01" />
+    </svg>
+  );
+}

@@ -27,7 +27,7 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
   );
   await page.goto('/add');
   await page.getByLabel('Search title or author').fill('Schwarm');
-  await page.getByRole('button', { name: /Der Schwarm/ }).click();
+  await page.getByRole('button', { name: /^Der Schwarm/ }).click();
   await expect(page.getByText('Frank Schätzing')).toBeVisible();
   await page.getByRole('radio', { name: 'Europe' }).click();
   await page.getByRole('button', { name: 'Start reading' }).click();
@@ -107,14 +107,14 @@ test('FR-BOOK-002, NFR-UX-003: result shapes while searching; earlier results st
   await expect(page.getByRole('status', { name: 'Loading…' })).toBeVisible();
   await expect(page.locator('.skeleton .bone-cover')).toHaveCount(3);
   await answer('Schwarm');
-  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Result for Schwarm/ })).toBeVisible();
   await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
   // A newer search: the earlier results stay, faded and marked busy, until new ones arrive.
   await field.fill('Schwarm 2');
   await expect(page.locator('.results[aria-busy="true"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Result for Schwarm/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Result for Schwarm/ })).toBeVisible();
   await answer('Schwarm 2');
-  await expect(page.getByRole('button', { name: /Result for Schwarm 2/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Result for Schwarm 2/ })).toBeVisible();
   await expect(page.locator('.results[aria-busy="true"]')).toHaveCount(0);
   // Back to the first words: answered from memory, without asking again.
   let askedAgain = false;

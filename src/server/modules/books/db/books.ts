@@ -18,6 +18,8 @@ export interface Book {
   readonly review: string | null;
   /** FR-SEASON-002: the season a finished book counts for. */
   readonly season: number | null;
+  /** FR-PAGE-002: the ISBN it was started with, from the search, when known. */
+  readonly isbn: string | null;
 }
 
 interface BookRow {
@@ -32,9 +34,10 @@ interface BookRow {
   finished_at: Date | null;
   rating: number | null;
   review: string | null;
+  isbn: string | null;
 }
 
-const COLUMNS = 'id, title, author, cover_url, ring, country, status, started_at, finished_at, rating, review';
+const COLUMNS = 'id, title, author, cover_url, ring, country, status, started_at, finished_at, rating, review, isbn';
 
 const toBook = (row: BookRow): Book => ({
   id: row.id,
@@ -49,6 +52,7 @@ const toBook = (row: BookRow): Book => ({
   rating: row.rating,
   review: row.review,
   season: row.finished_at ? seasonOf(row.finished_at) : null,
+  isbn: row.isbn,
 });
 
 export interface NewBook {
@@ -57,13 +61,14 @@ export interface NewBook {
   readonly coverUrl: string | null;
   readonly ring: Ring;
   readonly country: string | null;
+  readonly isbn?: string | null;
 }
 
 /** FR-BOOK-001: a book the user starts reading now. Values are checked by the route. */
 export async function startBook(db: Queryable, userId: string, book: NewBook): Promise<Book> {
   const { rows } = await db.query<BookRow>(
-    `INSERT INTO books (user_id, title, author, cover_url, ring, country) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
-    [userId, book.title, book.author, book.coverUrl, book.ring, book.country],
+    `INSERT INTO books (user_id, title, author, cover_url, ring, country, isbn) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${COLUMNS}`,
+    [userId, book.title, book.author, book.coverUrl, book.ring, book.country, book.isbn ?? null],
   );
   const row = rows[0];
   if (!row) throw new Error('Book not saved.');
@@ -264,7 +269,7 @@ export async function boardEvents(
        SELECT id, 'finished', finished_at FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
      )
      SELECT e.kind, to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_text,
-            b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review,
+            b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn,
             u.id AS user_id, u.display_name
        FROM events e JOIN books b ON b.id = e.book_id JOIN users u ON u.id = b.user_id
       WHERE $2::timestamptz IS NULL
@@ -301,7 +306,7 @@ export async function mapBooks(db: Queryable, userIds: readonly string[]): Promi
   const ids = userIds.filter(isUuid);
   if (ids.length === 0) return [];
   const { rows } = await db.query<BookRow & { user_id: string; display_name: string; pin_lon: number | null; pin_lat: number | null }>(
-    `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review,
+    `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn,
             b.pin_lon, b.pin_lat, u.id AS user_id, u.display_name
        FROM books b JOIN users u ON u.id = b.user_id
       WHERE b.user_id = ANY($1::uuid[])

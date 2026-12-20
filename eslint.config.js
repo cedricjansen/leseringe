@@ -29,6 +29,11 @@ export default defineConfig([
     languageOptions: { globals: { ...globals.serviceworker } },
   },
   {
+    // NFR-UI-015: runs in the page before the app, to apply the chosen appearance.
+    files: ['src/web/public/theme.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
     files: ['src/web/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-hooks': reactHooks },

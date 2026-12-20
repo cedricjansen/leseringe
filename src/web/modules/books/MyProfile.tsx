@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { openBook } from '../../core/navigate.ts';
 import { useMePages, useSession } from '../../core/session.ts';
 import { EditPage, FinishPage } from './BookPages.tsx';
 import { takeFilled } from './data.ts';
@@ -28,7 +29,7 @@ export function MyProfile() {
   );
 }
 
-/** FR-PROF-001: another person's profile, opened from a group (only people sharing one). */
+/** FR-PROF-001, FR-PAGE-001: another person's profile (only people sharing a group); a book opens its page. */
 export function PersonProfile({ userId }: { readonly userId: string }) {
-  return <ProfileView userId={userId} />;
+  return <ProfileView userId={userId} onOpen={(book) => openBook({ bookId: book.id })} />;
 }
