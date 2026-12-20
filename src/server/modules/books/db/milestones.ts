@@ -2,7 +2,8 @@
  * FR-BOARD-008: milestones are worked out from the finished books, not stored, so a milestone
  * goes by itself when the finish that caused it is deleted or its ring changes. Each is named
  * by the book that caused it:
- * - "ring": the first book of a ring in a season (FR-SEASON-002: Berlin time, from 2027);
+ * - "ring": the book that filled someone's first or third ring of a season (FR-SEASON-002:
+ *   Berlin time, from 2027); the second and fourth are no milestone (owner's decision);
  * - "rings": the book that filled the fifth ring of a season.
  */
 export const MILESTONES = ['ring', 'rings'] as const;
@@ -12,8 +13,8 @@ export type MilestoneKind = (typeof MILESTONES)[number];
 const SEASON = `GREATEST(2027, EXTRACT(YEAR FROM finished_at AT TIME ZONE 'Europe/Berlin')::int)`;
 
 /**
- * Common table expressions `ring_firsts` (id, user_id, season, ring, finished_at) and
- * `rings_all` (id, user_id, season, finished_at) for the people in `users`, an SQL uuid[].
+ * Common table expressions `ring_milestones` (id, user_id, season, ring, finished_at, place: 1
+ * or 3) and `rings_all` (id, user_id, season, finished_at) for the people in `users`, an SQL uuid[].
  */
 function milestoneTables(users: string): string {
   return `
@@ -24,6 +25,11 @@ function milestoneTables(users: string): string {
     ring_firsts AS (
       SELECT DISTINCT ON (user_id, season, ring) id, user_id, season, ring, finished_at
         FROM season_finishes ORDER BY user_id, season, ring, finished_at, id
+    ),
+    ring_milestones AS (
+      SELECT id, user_id, season, ring, finished_at, place
+        FROM (SELECT f.*, row_number() OVER (PARTITION BY user_id, season ORDER BY finished_at, id)::int AS place FROM ring_firsts f) placed
+       WHERE place IN (1, 3)
     ),
     rings_all AS (
       SELECT DISTINCT ON (user_id, season) id, user_id, season, finished_at

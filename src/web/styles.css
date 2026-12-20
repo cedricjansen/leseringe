@@ -3347,6 +3347,7 @@ ul.mention-list button:active {
   animation: medal-pop 0.7s cubic-bezier(0.34, 1.7, 0.64, 1) 0.1s both;
 }
 
+.medal-3,
 .all-rings .medal {
   width: 88px;
   border-radius: 32px;
@@ -3357,8 +3358,13 @@ ul.mention-list button:active {
   overflow: visible;
 }
 
+.medal-3 svg,
 .all-rings .medal svg {
   width: 70px;
+}
+
+.medal-3 circle {
+  stroke-width: 10;
 }
 
 .medal circle {

@@ -23,6 +23,8 @@ export interface BoardEvent {
   readonly id: string;
   /** FR-BOARD-008: milestones too, named by the book that caused them. */
   readonly kind: 'started' | 'finished' | 'ring' | 'rings';
+  /** FR-BOARD-008: a milestone's ring count: 1, 3 or 5. */
+  readonly place?: number;
   readonly at: string;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
@@ -202,7 +204,7 @@ export function BoardScreen() {
                     </p>
                   )}
                   {event.kind === 'ring' || event.kind === 'rings' ? (
-                    <MilestoneCard kind={event.kind} user={event.user} book={book} at={event.at} reactions={event.reactions} comments={event.comments} onPerson={onPerson} />
+                    <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} comments={event.comments} onPerson={onPerson} />
                   ) : (
                   <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
                     {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
