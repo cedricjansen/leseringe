@@ -1,3 +1,4 @@
+import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { Avatar } from '../../core/avatar.tsx';
@@ -96,6 +97,7 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
   const [error, setError] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const path = `books/${bookId}/comments/${kind}`;
+  const refresh = useRefresh();
 
   const shown = (list: readonly Comment[]) => {
     setComments(list);
@@ -114,9 +116,9 @@ export function Thread({ bookId, kind, onCount, all = false }: { readonly bookId
     return () => {
       current = false;
     };
-    // `shown` only sets state; the thread is asked for when its address changes.
+    // `shown` only sets state; the thread is asked for when its address changes, or on a pull.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path]);
+  }, [path, refresh]);
 
   const send = async (event: FormEvent) => {
     event.preventDefault();

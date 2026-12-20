@@ -1,3 +1,4 @@
+import { onRefresh } from '../../core/refresh.ts';
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
@@ -80,6 +81,8 @@ export function GroupScreen() {
     if (prefer === null) transition('back', () => setSettings(false));
     setReload({ prefer });
   }, []);
+  // NFR-UX-009: a pull to refresh asks for the groups and the chosen one again.
+  useEffect(() => onRefresh(() => setReload({ prefer: undefined })), []);
 
   useEffect(() => {
     let current = true;

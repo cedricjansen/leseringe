@@ -1,3 +1,4 @@
+import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { Avatar } from '../../core/avatar.tsx';
@@ -83,6 +84,8 @@ export function BookPage({ book, back }: BookPageProps) {
   const [details, setDetails] = useState<Details | null>(null);
   const [opened, setOpened] = useState<Reader['user'] | null>(null);
   const [more, setMore] = useState(false);
+  // NFR-UX-009: a pull to refresh asks for the page again (the details change seldom).
+  const refresh = useRefresh();
 
   // The addresses, not the book object, decide when to ask again.
   const pageUrl = group === null ? null : source(book, 'page', group);
@@ -100,7 +103,7 @@ export function BookPage({ book, back }: BookPageProps) {
     return () => {
       current = false;
     };
-  }, [pageUrl]);
+  }, [pageUrl, refresh]);
 
   // FR-PAGE-002: the details come from the book services, after the page itself.
   useEffect(() => {

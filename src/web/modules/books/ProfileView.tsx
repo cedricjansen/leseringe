@@ -1,3 +1,4 @@
+import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { BookCover } from './BookCover.tsx';
@@ -27,6 +28,8 @@ export function ProfileView({
 }) {
   const { t, language } = useI18n();
   const [season, setSeason] = useState<number | null>(null);
+  // NFR-UX-009: a pull to refresh asks again.
+  const refresh = useRefresh();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [failed, setFailed] = useState(false);
   // The latest callback, without asking for the profile again when it changes.
@@ -46,7 +49,7 @@ export function ProfileView({
     return () => {
       current = false;
     };
-  }, [userId, season]);
+  }, [userId, season, refresh]);
 
   if (!profile) {
     return failed ? (

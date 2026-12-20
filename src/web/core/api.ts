@@ -24,7 +24,20 @@ export interface ApiResult<T> {
 }
 
 /** Calls the app's API on the same origin; the session cookie goes along automatically. */
+/** NFR-UX-009: requests on their way, so a pull's loader spins until the screen has its data. */
+let inFlight = 0;
+export const requestsInFlight = (): number => inFlight;
+
 export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
+  inFlight++;
+  try {
+    return await ask<T>(method, path, body);
+  } finally {
+    inFlight--;
+  }
+}
+
+async function ask<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
   const response = await fetch(`/api/${path}`, {
     method,
     credentials: 'same-origin',

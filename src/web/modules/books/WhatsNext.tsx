@@ -1,3 +1,4 @@
+import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
@@ -21,6 +22,7 @@ interface Suggestion {
 export function WhatsNext() {
   const { t } = useI18n();
   const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
+  const refresh = useRefresh();
 
   useEffect(() => {
     let current = true;
@@ -30,7 +32,7 @@ export function WhatsNext() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [refresh]);
 
   const start = (book: Suggestion) => {
     offerNext({ title: book.title, author: book.author ?? '', coverUrl: book.coverUrl });
