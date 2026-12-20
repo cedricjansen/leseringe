@@ -7,6 +7,8 @@ export const LIMITS = {
   review: 500,
   groupName: 40,
   displayName: 40,
+  /** FR-COMMENT-001. */
+  comment: 1000,
 } as const;
 
 // Control characters (C0, DEL, C1) and characters that change text direction or hide text.

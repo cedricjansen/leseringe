@@ -39,12 +39,11 @@ const HOLD_MS = 450;
  * pressed and held (touch); a hold does not also toggle.
  */
 export function Reactions({
-  bookId,
-  kind,
+  path,
   reactions: initial,
 }: {
-  readonly bookId: string;
-  readonly kind: 'started' | 'finished';
+  /** Where the reactions live: an entry's (books/<id>/reactions/<kind>) or a comment's (FR-COMMENT-006). */
+  readonly path: string;
   readonly reactions: readonly Reaction[];
 }) {
   const { t } = useI18n();
@@ -73,7 +72,6 @@ export function Reactions({
     const ask = ++latest.current;
     setFailed(false);
     setReactions(withReaction(reactions, emoji, me, on));
-    const path = `books/${bookId}/reactions/${kind}`;
     const result = on
       ? await api<{ reactions: Reaction[] }>('PUT', path, { emoji })
       : await api<{ reactions: Reaction[] }>('DELETE', `${path}?emoji=${encodeURIComponent(emoji)}`);

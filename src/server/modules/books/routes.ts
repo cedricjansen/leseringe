@@ -6,6 +6,7 @@ import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
 import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { addComment, addCommentReaction, adminOver, commentCounts, commentOf, deleteComment, editComment, removeCommentReaction, threadOf } from './db/comments.ts';
 import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -197,7 +198,21 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     const people = chosen === 'all' ? visible : await peopleOf(ctx.db, viewer, chosen);
     const page = await bookPage(ctx.db, of, viewer, visible, people);
     if (!page) return reply.code(404).send(notFound);
-    return { page };
+    // FR-COMMENT-003: each reader's entries (a start, and a finish once finished) with the comments the viewer may see.
+    const entries = page.readers.flatMap((r) => [
+      { bookId: r.bookId, kind: 'started' as const },
+      ...(r.status === 'finished' ? [{ bookId: r.bookId, kind: 'finished' as const }] : []),
+    ]);
+    const counts = await commentCounts(ctx.db, entries, visible);
+    return {
+      page: {
+        ...page,
+        readers: page.readers.map((r) => ({
+          ...r,
+          comments: { started: counts.get(`${r.bookId}-started`) ?? 0, finished: counts.get(`${r.bookId}-finished`) ?? 0 },
+        })),
+      },
+    };
   };
   scope.get(
     '/:bookId/page',
@@ -439,7 +454,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         me(request),
         visible,
       );
-      return { ...page, events: page.events.map((e) => ({ ...e, reactions: reactions.get(e.id) ?? [] })) };
+      // FR-COMMENT-007: how many comments the viewer may see, for each entry's comment button.
+      const comments = await commentCounts(
+        ctx.db,
+        page.events.map((e) => ({ bookId: e.book.id, kind: e.kind })),
+        visible,
+      );
+      return { ...page, events: page.events.map((e) => ({ ...e, reactions: reactions.get(e.id) ?? [], comments: comments.get(e.id) ?? 0 })) };
     },
   );
 
@@ -486,6 +507,111 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       if (!(await reactable(me(request), bookId, kind))) return reply.code(404).send(notFound);
       await removeReaction(ctx.db, { bookId, kind, userId: me(request), emoji: chosen });
       return { reactions: await entryReactions(me(request), bookId, kind) };
+    },
+  );
+
+  // FR-COMMENT-001 to FR-COMMENT-007: comments on entries. Only people sharing a group with the
+  // entry's owner comment and read; each viewer sees only comments by people sharing a group
+  // with them (FR-GROUP-003). Anything else is "not found".
+  const commentBody = text(LIMITS.comment, { multiline: true });
+  const commentParams = z.strictObject({ commentId: id });
+  const thread = async (viewer: string, entry: { bookId: string; kind: EntryKind; owner: string }) =>
+    threadOf(ctx.db, entry, viewer, await peopleOf(ctx.db, viewer, null));
+  scope.get('/:bookId/comments/:kind', { config: { permission: 'signedIn', audit: false }, schema: { params: reactionParams } }, async (request, reply) => {
+    const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
+    const entry = await reactable(me(request), bookId, kind);
+    if (!entry) return reply.code(404).send(notFound);
+    return { comments: await thread(me(request), { bookId, kind, owner: entry.owner }) };
+  });
+  scope.post(
+    '/:bookId/comments/:kind',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.comment', target: 'bookId' } },
+      schema: { params: reactionParams, body: z.strictObject({ body: commentBody, answers: id.optional() }) },
+    },
+    async (request, reply) => {
+      const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
+      const { body, answers } = request.body as { body: string; answers?: string };
+      const entry = await reactable(me(request), bookId, kind);
+      if (!entry) return reply.code(404).send(notFound);
+      // A reply answers a comment the writer can see.
+      if (answers !== undefined) {
+        const answered = await commentOf(ctx.db, answers);
+        if (!answered || answered.bookId !== bookId || answered.kind !== kind || !(await sharesGroup(ctx.db, me(request), answered.author))) {
+          return reply.code(404).send(notFound);
+        }
+      }
+      const made = await addComment(ctx.db, { bookId, kind, userId: me(request), body, parentId: answers ?? null });
+      if (made === 'no_parent') return reply.code(404).send(notFound);
+      return reply.code(201).send({ id: made, comments: await thread(me(request), { bookId, kind, owner: entry.owner }) });
+    },
+  );
+  /** The comment's entry, if the viewer may see both the entry and the comment. */
+  const visibleComment = async (viewer: string, commentId: string) => {
+    const comment = await commentOf(ctx.db, commentId);
+    if (!comment || !(await sharesGroup(ctx.db, viewer, comment.owner)) || !(await sharesGroup(ctx.db, viewer, comment.author))) return undefined;
+    return comment;
+  };
+  scope.put(
+    '/comments/:commentId',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.comment.edit', target: 'commentId' } },
+      schema: { params: commentParams, body: z.strictObject({ body: commentBody }) },
+    },
+    async (request, reply) => {
+      const { commentId } = request.params as { commentId: string };
+      const { body } = request.body as { body: string };
+      const comment = await visibleComment(me(request), commentId);
+      if (!comment) return reply.code(404).send(notFound);
+      if (!(await editComment(ctx.db, commentId, me(request), body))) return reply.code(403).send({ error: 'forbidden' });
+      return { comments: await thread(me(request), { bookId: comment.bookId, kind: comment.kind, owner: comment.owner }) };
+    },
+  );
+  scope.delete(
+    '/comments/:commentId',
+    { config: { permission: 'signedIn', audit: { action: 'books.comment.delete', target: 'commentId' } }, schema: { params: commentParams } },
+    async (request, reply) => {
+      const { commentId } = request.params as { commentId: string };
+      const viewer = me(request);
+      const comment = await visibleComment(viewer, commentId);
+      if (!comment || comment.deleted) return reply.code(404).send(notFound);
+      // FR-COMMENT-004: the author, or an admin of a group with both the entry's owner and the author.
+      if (comment.author !== viewer && !(await adminOver(ctx.db, viewer, comment.owner, comment.author))) return reply.code(403).send({ error: 'forbidden' });
+      await deleteComment(ctx.db, commentId);
+      return { comments: await thread(viewer, { bookId: comment.bookId, kind: comment.kind, owner: comment.owner }) };
+    },
+  );
+  // FR-COMMENT-006: reactions on comments, as on entries.
+  const commentReactionsOf = async (viewer: string, commentId: string, entry: { bookId: string; kind: EntryKind; owner: string }) =>
+    (await thread(viewer, entry)).find((c) => c.id === commentId)?.reactions ?? [];
+  scope.put(
+    '/comments/:commentId/reactions',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.comment.react', target: 'commentId' } },
+      schema: { params: commentParams, body: z.strictObject({ emoji }) },
+    },
+    async (request, reply) => {
+      const { commentId } = request.params as { commentId: string };
+      const { emoji: chosen } = request.body as { emoji: string };
+      const comment = await visibleComment(me(request), commentId);
+      if (!comment || comment.deleted) return reply.code(404).send(notFound);
+      if ((await addCommentReaction(ctx.db, commentId, me(request), chosen, MAX_REACTIONS)) === 'full') return reply.code(409).send({ error: 'too_many_reactions' });
+      return { reactions: await commentReactionsOf(me(request), commentId, comment) };
+    },
+  );
+  scope.delete(
+    '/comments/:commentId/reactions',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.comment.unreact', target: 'commentId' } },
+      schema: { params: commentParams, querystring: z.strictObject({ emoji }) },
+    },
+    async (request, reply) => {
+      const { commentId } = request.params as { commentId: string };
+      const { emoji: chosen } = request.query as { emoji: string };
+      const comment = await visibleComment(me(request), commentId);
+      if (!comment) return reply.code(404).send(notFound);
+      await removeCommentReaction(ctx.db, commentId, me(request), chosen);
+      return { reactions: await commentReactionsOf(me(request), commentId, comment) };
     },
   );
 }

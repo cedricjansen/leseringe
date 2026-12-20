@@ -10,6 +10,7 @@ import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { flagOf } from './countries.ts';
+import { Thread } from './Comments.tsx';
 import { shopLinks } from './shops.ts';
 import { StarLine } from './Rings.tsx';
 
@@ -22,6 +23,8 @@ interface Reader {
   readonly country: string | null;
   readonly rating: number | null;
   readonly review: string | null;
+  /** FR-COMMENT-003: comments the viewer may see on each of the reader's entries. */
+  readonly comments: { readonly started: number; readonly finished: number };
 }
 
 interface Page {
@@ -218,6 +221,28 @@ export function BookPage({ book, back }: BookPageProps) {
                 );
               })}
             </div>
+          )}
+
+          {/* FR-COMMENT-003: the threads of every entry about this book, each named by whose it is. */}
+          {page.readers.some((r) => r.comments.started + r.comments.finished > 0) && (
+            <>
+              <p className="section-title">{t('books.comments.title')}</p>
+              {page.readers.flatMap((reader) =>
+                (['finished', 'started'] as const)
+                  .filter((kind) => reader.comments[kind] > 0)
+                  .map((kind) => (
+                    <div key={`${reader.bookId}-${kind}`} className="card page-thread">
+                      <p className="sub">
+                        {t('books.comments.onEntry', {
+                          name: reader.user.id === user.id ? t('books.page.you', { name: reader.user.displayName }) : reader.user.displayName,
+                          what: t(`books.comments.${kind}`),
+                        })}
+                      </p>
+                      <Thread bookId={reader.bookId} kind={kind} all />
+                    </div>
+                  )),
+              )}
+            </>
           )}
 
           {/* FR-PAGE-002, NFR-UX-003: the details come from the book services; meanwhile their shapes show. */}
