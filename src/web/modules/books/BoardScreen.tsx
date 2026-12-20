@@ -9,6 +9,7 @@ import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { Reactions, type Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
+import { goToTab } from '../../core/navigate.ts';
 import type { Book } from './types.ts';
 
 /** FR-BOARD-003: an entry: a book started or finished. */
@@ -129,7 +130,15 @@ export function BoardScreen() {
           </section>
         </Skeleton>
       )}
-      {events?.length === 0 && <p className="sub empty">{t('books.boardEmpty')}</p>}
+      {/* NFR-UX-004: the empty state says what to do next and offers it. */}
+      {events?.length === 0 && (
+        <div className="empty-state">
+          <p className="sub">{t('books.boardEmpty')}</p>
+          <button type="button" className="primary" onClick={() => goToTab('add')}>
+            {t('books.startBook')}
+          </button>
+        </div>
+      )}
       {events && events.length > 0 && (
         <div className="tl">
           {byMonth(events, language).map(({ month, events: inMonth }) => (

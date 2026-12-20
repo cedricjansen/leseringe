@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { PASSWORD, codeFor, confirmSheet, invitationToken, newEmail, signUp } from './helpers.ts';
+import { codeFor, confirmSheet, invitationToken, inviteLink, newEmail, PASSWORD, signUp } from './helpers.ts';
 
 async function newPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext(devices['iPhone 15']);
@@ -14,7 +14,7 @@ async function groupWithLink(page: Page, name: string): Promise<string> {
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
-  const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
+  const link = await inviteLink(page);
   expect(link).toMatch(/\/join#[A-Za-z0-9_-]{43}$/);
   await expect(page.getByText('Link until')).toBeVisible();
   return link;
@@ -76,13 +76,14 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
   await expect(page.getByRole('alertdialog')).toContainText('The current one stops working at once.');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).tap();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await expect(page.getByLabel('New invitation link')).toHaveText(old);
+  expect(await inviteLink(page)).toBe(old);
   // Confirmed, it makes a new link instead of adding one.
   await page.getByRole('button', { name: 'New link' }).tap();
   await confirmSheet(page, 'New link');
-  await expect(page.getByLabel('New invitation link')).not.toHaveText(old);
+  await expect(page.getByRole('button', { name: 'Show link' })).toBeVisible();
+  expect(await inviteLink(page)).not.toBe(old);
   await expect(page.getByText('Link until')).toHaveCount(1);
-  const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
+  const link = await inviteLink(page);
 
   const before = await newPage(browser);
   await before.goto(old);
@@ -103,4 +104,35 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
 test('FR-RBAC-003: the first admin signs up with the one-use admin link', async ({ page }) => {
   await page.goto(`/join#${await invitationToken()}`);
   await expect(page.getByText('Create the first account of Leseringe. It becomes the app admin.')).toBeVisible();
+});
+
+test('NFR-UX-008: the invitation is offered as Share, Copy and a QR code; the link itself only on request', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Copying is checked without the device's clipboard.
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text: string) => Promise.resolve(void ((window as unknown as { copied: string }).copied = text)) } });
+  });
+  await signUp(page, 'Ada');
+  await page.goto('/group');
+  await page.getByLabel('Group name').fill('Readers');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+
+  const actions = page.getByRole('group', { name: 'New invitation link' });
+  await expect(actions.getByRole('button', { name: 'Copy' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'QR code' })).toBeVisible();
+  // No raw link until asked for.
+  await expect(page.getByLabel('Invitation link', { exact: true })).toHaveCount(0);
+
+  await actions.getByRole('button', { name: 'Copy' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toBeVisible();
+  const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied);
+  expect(copied).toMatch(/\/join#[A-Za-z0-9_-]{43}$/);
+  expect(await inviteLink(page)).toBe(copied);
+
+  await actions.getByRole('button', { name: 'QR code' }).click();
+  const sheet = page.getByRole('dialog', { name: 'QR code' });
+  await expect(sheet.getByRole('img', { name: 'QR code of the invitation link' })).toBeVisible();
+  const qr = await sheet.locator('svg.qr').boundingBox();
+  expect(qr?.width).toBeGreaterThanOrEqual(200);
 });

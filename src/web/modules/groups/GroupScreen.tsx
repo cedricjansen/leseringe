@@ -10,6 +10,7 @@ import { Sheet } from '../../core/Sheet.tsx';
 import { usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
 import { NavBar } from '../../core/NavBar.tsx';
+import { QrCode } from '../../core/QrCode.tsx';
 import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
 
 type Visibility = 'private' | 'public' | 'on_request';
@@ -690,6 +691,8 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
   const [links, setLinks] = useState<readonly ActiveLink[]>([]);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -723,6 +726,7 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
     setBusy(true);
     setFailed(false);
     setCopied(false);
+    setShowLink(false);
     const result = await api<{ invitation: { token: string } }>('POST', `groups/${groupId}/invitations`, {});
     if (result.ok) {
       // NFR-SEC-022: the token after "#" never reaches the server in an address.
@@ -731,15 +735,16 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
     } else setFailed(true);
     setBusy(false);
   };
+  // NFR-UX-008: the link is offered as actions; Share only where the device can share.
+  const canShare = typeof navigator.share === 'function';
   const share = async (url: string) => {
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ url });
-        return;
-      } catch {
-        // Cancelled, or not allowed here: copying still works.
-      }
+    try {
+      await navigator.share({ url });
+    } catch {
+      // Cancelled, or not allowed here: Copy is next to it.
     }
+  };
+  const copy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -767,13 +772,39 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
           <>
             {fresh && (
               <div className="row fresh-link">
-                <span className="grow one sub" aria-label={t('groups.newLink')}>
-                  {fresh}
+                <div className="invite-actions" role="group" aria-label={t('groups.newLink')}>
+                  {canShare && (
+                    <button type="button" className="chip" onClick={() => void share(fresh)}>
+                      {t('groups.share')}
+                    </button>
+                  )}
+                  <button type="button" className="chip" onClick={() => void copy(fresh)}>
+                    {t('groups.copy')}
+                  </button>
+                  <button type="button" className="chip" onClick={() => setShowQr(true)}>
+                    {t('groups.qr')}
+                  </button>
+                  <button type="button" className="chip" aria-expanded={showLink} onClick={() => setShowLink(!showLink)}>
+                    {showLink ? t('groups.hideLink') : t('groups.showLink')}
+                  </button>
+                </div>
+                {showLink && (
+                  <span className="invite-url sub" aria-label={t('groups.linkText')}>
+                    {fresh}
+                  </span>
+                )}
+                <span role="status" className="sub invite-status">
+                  {copied ? t('groups.copied') : ''}
                 </span>
-                <button type="button" className="link small" onClick={() => void share(fresh)}>
-                  {copied ? t('groups.copied') : t('groups.share')}
-                </button>
               </div>
+            )}
+            {fresh && showQr && (
+              <Sheet title={t('groups.qr')} onClose={() => setShowQr(false)}>
+                <div className="qr-box">
+                  <QrCode text={fresh} label={t('groups.qrLabel')} />
+                  <p className="sub">{t('groups.qrHelp')}</p>
+                </div>
+              </Sheet>
             )}
             <div className="row">
               <span className="grow">

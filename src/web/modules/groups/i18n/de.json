@@ -38,7 +38,7 @@
   "createLink": "Einladungslink erstellen",
   "newLink": "Neuer Einladungslink",
   "share": "Teilen",
-  "copied": "Kopiert",
+  "copied": "Link kopiert",
   "linkUntil": "Link bis {date}",
   "joinedOne": "1 Person beigetreten",
   "joinedMany": "{count} Personen beigetreten",
@@ -57,5 +57,12 @@
   "confirmNewLink": "Einen neuen Link erstellen? Der jetzige funktioniert dann sofort nicht mehr.",
   "linkHidden": "Aus Sicherheitsgründen wird ein Link nur direkt nach dem Erstellen angezeigt. Um ihn erneut zu teilen, erstelle einen neuen Link; der jetzige funktioniert dann nicht mehr.",
   "all": "Alle meine Gruppen",
-  "allHelp": "Alle aus allen deinen Gruppen"
+  "allHelp": "Alle aus allen deinen Gruppen",
+  "copy": "Kopieren",
+  "qr": "QR-Code",
+  "qrLabel": "QR-Code des Einladungslinks",
+  "qrHelp": "Mit der Kamera des anderen Handys scannen, um beizutreten.",
+  "showLink": "Link zeigen",
+  "hideLink": "Link verbergen",
+  "linkText": "Einladungslink"
 }

@@ -55,5 +55,7 @@
   "next.readers": "{count} Personen",
   "next.reader": "1 Person",
   "readingRow": "Liest gerade: {title}, Ring {ring}. Beenden",
-  "finishShort": "Beenden"
+  "finishShort": "Beenden",
+  "startBook": "Ein Buch beginnen",
+  "next.none": "Hier erscheinen Bücher, die deine Gruppen beendet haben."
 }

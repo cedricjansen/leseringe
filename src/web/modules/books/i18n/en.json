@@ -55,5 +55,7 @@
   "next.readers": "{count} readers",
   "next.reader": "1 reader",
   "readingRow": "Reading now: {title}, {ring} ring. Finish",
-  "finishShort": "Finish"
+  "finishShort": "Finish",
+  "startBook": "Start a book",
+  "next.none": "Books your groups finish show up here."
 }

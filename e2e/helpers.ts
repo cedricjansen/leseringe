@@ -103,5 +103,14 @@ export async function groupLink(page: Page, name: string): Promise<string> {
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
-  return (await page.getByLabel('New invitation link').textContent()) ?? '';
+  return inviteLink(page);
+}
+
+/** NFR-UX-008: the new invitation link, shown on request ("Show link"). */
+export async function inviteLink(page: Page): Promise<string> {
+  const show = page.getByRole('button', { name: 'Show link' });
+  const hide = page.getByRole('button', { name: 'Hide link' });
+  await expect(show.or(hide)).toBeVisible();
+  if (await show.isVisible()) await show.click();
+  return (await page.getByLabel('Invitation link', { exact: true }).textContent()) ?? '';
 }

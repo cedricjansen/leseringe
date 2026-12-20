@@ -121,3 +121,14 @@ test('FR-STATUS-003: "What\'s next?" on Me offers what the group finished and op
   await expect(page.getByRole('button', { name: /^Reading now: Momo/ })).toBeVisible();
   await ben.context().close();
 });
+
+test('NFR-UX-004: empty Activity and "What\'s next?" say what to do next and offer it', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await page.goto('/me');
+  await expect(page.getByRole('region', { name: "What's next?" })).toContainText('Books your groups finish show up here.');
+  await page.goto('/activity');
+  await expect(page.getByText('Nothing yet. Start a book on the Add tab.')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Start a book' }).click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByLabel('Search title or author')).toBeVisible();
+});

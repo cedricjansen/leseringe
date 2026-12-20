@@ -53,6 +53,7 @@
     "nodemailer": "10.6.6",
     "pg": "8.23.1",
     "pgpass": "1.0.5",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "0.35.6",

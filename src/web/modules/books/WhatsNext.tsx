@@ -43,6 +43,7 @@ export function WhatsNext() {
         {t('books.next.title')}
       </p>
       <div className="list">
+        {suggestions.length === 0 && <div className="row sub">{t('books.next.none')}</div>}
         {suggestions.map((book) => (
           <button key={`${book.title}|${book.author ?? ''}`} type="button" className="row" onClick={() => start(book)}>
             <BookCover title={book.title} coverUrl={book.coverUrl} small />
