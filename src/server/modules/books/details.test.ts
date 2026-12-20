@@ -65,7 +65,7 @@ describe('FR-PAGE-002: book details from the services', () => {
     expect(asked.every((url) => url.includes('9781455563937') && !url.includes('Pachinko'))).toBe(true);
   });
 
-  it('says when neither service answered, so nothing is kept', async () => {
+  it('says when a service did not answer, so nothing is kept', async () => {
     const answer = await fetchDetails({ isbn: null, title: 'Momo', author: 'Michael Ende' }, async () => {
       throw new Error('down');
     });

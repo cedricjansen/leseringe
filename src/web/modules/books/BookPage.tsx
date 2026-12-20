@@ -5,12 +5,11 @@ import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import type { BookPageProps } from '../../core/module.ts';
 import { NavBar } from '../../core/NavBar.tsx';
-import { goToTab, type BookRef } from '../../core/navigate.ts';
+import type { BookRef } from '../../core/navigate.ts';
 import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { flagOf } from './countries.ts';
-import { offerNext } from './data.ts';
 import { shopLinks } from './shops.ts';
 import { StarLine } from './Rings.tsx';
 
@@ -82,10 +81,13 @@ export function BookPage({ book, back }: BookPageProps) {
   const [opened, setOpened] = useState<Reader['user'] | null>(null);
   const [more, setMore] = useState(false);
 
+  // The addresses, not the book object, decide when to ask again.
+  const pageUrl = group === null ? null : source(book, 'page', group);
+  const detailsUrl = source(book, 'details', ALL_GROUPS);
   useEffect(() => {
-    if (group === null) return undefined;
+    if (pageUrl === null) return undefined;
     let current = true;
-    void api<{ page: Page }>('GET', source(book, 'page', group))
+    void api<{ page: Page }>('GET', pageUrl)
       .then((result) => {
         if (!current) return;
         setPage(result.ok ? result.data.page : null);
@@ -95,18 +97,18 @@ export function BookPage({ book, back }: BookPageProps) {
     return () => {
       current = false;
     };
-  }, [book, group]);
+  }, [pageUrl]);
 
   // FR-PAGE-002: the details come from the book services, after the page itself.
   useEffect(() => {
     let current = true;
-    void api<{ details: Details }>('GET', source(book, 'details', ALL_GROUPS))
+    void api<{ details: Details }>('GET', detailsUrl)
       .then((result) => current && setDetails(result.ok ? result.data.details : {}))
       .catch(() => current && setDetails({}));
     return () => {
       current = false;
     };
-  }, [book]);
+  }, [detailsUrl]);
 
   const title = page?.title ?? ('title' in book ? book.title : '');
 
@@ -122,12 +124,6 @@ export function BookPage({ book, back }: BookPageProps) {
       </div>
     );
   }
-
-  const readThis = () => {
-    if (!page) return;
-    offerNext({ title: page.title, author: page.author ?? '', coverUrl: page.coverUrl, isbn: page.isbn ?? details?.isbn ?? null });
-    goToTab('add');
-  };
 
   const average = page?.rating ? page.rating.average.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const facts: [string, string][] = details
@@ -179,14 +175,8 @@ export function BookPage({ book, back }: BookPageProps) {
                 <span className="sub">{t('books.page.noRatings')}</span>
               )}
             </p>
-            {/* FR-PAGE-006: start it oneself; one's own entry is named instead. */}
-            {page.mine ? (
-              <p className="sub">{t(page.mine.status === 'started' ? 'books.page.youRead' : 'books.page.youFinished')}</p>
-            ) : (
-              <button type="button" className="primary" onClick={readThis}>
-                {t('books.page.readThis')}
-              </button>
-            )}
+            {/* One's own entry is named (FR-PAGE-006, "Read this too", was withdrawn). */}
+            {page.mine && <p className="sub">{t(page.mine.status === 'started' ? 'books.page.youRead' : 'books.page.youFinished')}</p>}
           </section>
 
           <p className="section-title">{t('books.page.readers')}</p>
@@ -230,9 +220,23 @@ export function BookPage({ book, back }: BookPageProps) {
             </div>
           )}
 
+          {/* FR-PAGE-002, NFR-UX-003: the details come from the book services; meanwhile their shapes show. */}
           {details === null && (
-            <Skeleton>
-              <BoneList count={2} />
+            <Skeleton className="details-loading">
+              <p className="section-title">{t('books.page.about')}</p>
+              <div className="card book-about">
+                <Bone />
+                <Bone />
+                <Bone />
+                <Bone shape="short" />
+              </div>
+              <div className="chips">
+                <Bone shape="pill" />
+                <Bone shape="pill" />
+                <Bone shape="pill" />
+              </div>
+              <p className="section-title">{t('books.page.details')}</p>
+              <BoneList count={3} end="short" />
             </Skeleton>
           )}
           {description.length > 0 && (

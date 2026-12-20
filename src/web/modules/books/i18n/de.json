@@ -68,7 +68,6 @@
   "group.summary": "{count} von 5 Ringen von der Gruppe gefüllt · {books} Bücher beendet",
   "group.summaryOne": "{count} von 5 Ringen von der Gruppe gefüllt · 1 Buch beendet",
   "page.open": "Buchseite: {title}",
-  "page.readThis": "Auch lesen",
   "page.youRead": "Du liest es gerade",
   "page.youFinished": "Du hast es gelesen",
   "page.ratings": "{count} Bewertungen",

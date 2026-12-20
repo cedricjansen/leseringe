@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { finishBook, groupLink, openSettings, signUp, startBook } from './helpers.ts';
 
-test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-006, FR-PAGE-007: a book\'s page from Activity: the group\'s stars and reviews, Read this too', async ({ page, browser }) => {
+test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007: a book\'s page from Activity: the group\'s stars and reviews, one page per book', async ({ page, browser }) => {
   await signUp(page, 'Ada');
   const link = await groupLink(page, 'Readers');
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
@@ -41,14 +41,9 @@ test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-006, FR-PAGE-007: a book\'s
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Pachinko' })).toBeVisible();
 
-  // FR-PAGE-006: Read this too opens the ring choice with the book filled in.
-  await page.getByRole('button', { name: 'Read this too' }).click();
-  await expect(page).toHaveURL(/\/add$/);
-  await expect(page.getByRole('main').locator('b', { hasText: 'Pachinko' })).toBeVisible();
-  await expect(page.getByText('Min Jin Lee')).toBeVisible();
-  await page.getByRole('radio', { name: 'Asia' }).click();
-  await page.getByRole('button', { name: 'Start reading' }).click();
-  await expect(page.getByText('“Pachinko” is on your list now.', { exact: false })).toBeVisible();
+  // FR-PAGE-006 was withdrawn: the page offers no "Read this too".
+  await expect(page.getByRole('button', { name: 'Read this too' })).toHaveCount(0);
+  await startBook(page, { title: 'pachinko', author: 'Min-Jin Lee', ring: 'asia' });
 
   // FR-PAGE-007: one page for both entries; one's own now shows there too.
   await page.goto('/activity');
@@ -87,7 +82,6 @@ test('FR-PAGE-001: other people\'s covers, the map\'s list and search results op
   await page.getByRole('button', { name: 'Book page: Momo' }).click();
   await expect(page).toHaveURL(/\/add\/book\?title=Momo/);
   await expect(page.locator('.list.readers')).toContainText('Ben');
-  await expect(page.getByRole('button', { name: 'Read this too' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Add' }).click();
   // The search is still there.
   await expect(page.getByLabel('Search title or author')).toHaveValue('Momo');
@@ -117,4 +111,25 @@ test('NFR-UI-015: Light · Auto · Dark in Settings, kept on the device', async 
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 242, 247)');
   await page.getByRole('radiogroup', { name: 'Appearance' }).getByRole('radio', { name: 'Auto' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+});
+
+test('FR-PAGE-002, NFR-UX-003: the details show skeleton shapes while loading, then show and stay', async ({ page }) => {
+  await signUp(page);
+  const book = await startBook(page, { title: 'Momo', author: 'Michael Ende', ring: 'europe' });
+  let asked = 0;
+  await page.route('**/api/books/*/details', async (route) => {
+    asked++;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.fulfill({ json: { details: { publisher: 'Thienemann', pages: 304, description: ['A girl who listens.'] } } });
+  });
+  await page.goto(`/activity/book/${book}`);
+  await expect(page.locator('.details-loading .bone').first()).toBeVisible();
+  await expect(page.locator('.details-loading')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByText('A girl who listens.')).toBeVisible();
+  // They stay, and are asked for once, however often the app redraws (scrolling, the status row).
+  await page.locator('#main').evaluate((m) => m.scrollTo(0, m.scrollHeight));
+  await page.waitForTimeout(2000);
+  await expect(page.getByText('A girl who listens.')).toBeVisible();
+  await expect(page.getByText('Thienemann')).toBeVisible();
+  expect(asked).toBe(1);
 });

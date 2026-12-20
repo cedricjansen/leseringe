@@ -77,16 +77,9 @@ export interface NextBook {
   readonly isbn?: string | null;
 }
 let nextBook: NextBook | null = null;
-const OFFERED = 'leseringe:next-offered';
 export const offerNext = (book: NextBook) => {
   nextBook = book;
-  // FR-PAGE-006: an Add screen already open (beneath a book's page) takes it at once.
-  window.dispatchEvent(new Event(OFFERED));
 };
-export function onNextOffered(listener: () => void): () => void {
-  window.addEventListener(OFFERED, listener);
-  return () => window.removeEventListener(OFFERED, listener);
-}
 export function takeNext(): NextBook | null {
   const book = nextBook;
   nextBook = null;
