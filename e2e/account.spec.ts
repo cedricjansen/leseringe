@@ -50,7 +50,7 @@ test('FR-ACC-004: changing the password needs the current one', async ({ page, b
   expect((await other.request.post(`${origin}/api/auth/sign-in`, { headers, data: { email, password: 'a brand new passphrase' } })).status()).toBe(200);
   await other.context().close();
   // This device stays signed in.
-  await page.getByRole('button', { name: '‹ Me' }).click();
+  await page.getByRole('button', { name: 'Back to Me' }).click();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
@@ -71,7 +71,7 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
   await confirmSheet(page, 'Remove');
   await expect(page.getByText(/^Added /)).toHaveCount(0);
   // A removed passkey no longer works.
-  await page.getByRole('button', { name: '‹ Me' }).click();
+  await page.getByRole('button', { name: 'Back to Me' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Use Face ID (passkey)' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);

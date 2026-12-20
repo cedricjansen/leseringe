@@ -8,6 +8,7 @@ import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
+import { SubpageContext } from './core/NavBar.tsx';
 import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
@@ -158,6 +159,14 @@ export function App({
     [user, signedOut],
   );
 
+  // NFR-UI-008: while a screen below the tab level shows its navigation bar, the tab title steps back.
+  const [subpages, setSubpages] = useState(0);
+  const enterSubpage = useCallback(() => {
+    setSubpages((n) => n + 1);
+    return () => setSubpages((n) => n - 1);
+  }, []);
+  const subpage = subpages > 0;
+
   const Screen = screens.find((s) => s.tab === tab)?.component;
   // NFR-UI-005: scrolling down tucks the tab bar in; a new screen brings it back.
   const collapsed = useCollapseOnScroll('main', tab);
@@ -190,11 +199,13 @@ export function App({
         <PersonContext.Provider value={person}>
           <PhotoContext.Provider value={photos}>
           <GroupSwitcherContext.Provider value={groupSwitcher}>
+          <SubpageContext.Provider value={enterSubpage}>
             <div className="enter" key={tab}>
-              <h1>{t(`tab.${tab}`)}</h1>
-              {tab !== 'map' && <InstallBanner />}
+              {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
+              {!subpage && tab !== 'map' && <InstallBanner />}
               {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
             </div>
+          </SubpageContext.Provider>
           </GroupSwitcherContext.Provider>
           </PhotoContext.Provider>
         </PersonContext.Provider>
@@ -204,7 +215,7 @@ export function App({
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}`}>
+      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}${subpage ? ' with-navbar' : ''}`}>
         <main id="main">{content}</main>
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>

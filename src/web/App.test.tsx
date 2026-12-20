@@ -1,15 +1,28 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useState } from 'react';
 import { App } from './App.tsx';
+import { NavBar } from './core/NavBar.tsx';
 import { catalog } from './core/catalog.ts';
 import type { WebRegistry } from './core/module.ts';
+
+/** A screen that can open a page below the tab level, as the Group tab opens a member. */
+function GroupWithMember() {
+  const [open, setOpen] = useState(false);
+  if (open) return <NavBar back={{ label: 'Group', onClick: () => setOpen(false) }} title="Ben" />;
+  return (
+    <button type="button" onClick={() => setOpen(true)}>
+      open member
+    </button>
+  );
+}
 
 const registry: WebRegistry = [
   { name: 'board', screens: [{ tab: 'activity', component: () => <p>board screen</p> }] },
   { name: 'map', screens: [{ tab: 'map', component: () => <p>map screen</p> }] },
   { name: 'books', screens: [{ tab: 'add', component: () => <p>add screen</p> }] },
-  { name: 'groups', screens: [{ tab: 'group', component: () => <p>group screen</p> }] },
+  { name: 'groups', screens: [{ tab: 'group', component: GroupWithMember }] },
   { name: 'profile', screens: [], meSection: () => <p>profile section</p> },
 ];
 const ALL = ['board', 'map', 'books', 'groups', 'profile'];
@@ -213,5 +226,18 @@ describe('FR-AUTH-002: nobody sees the app without signing in', () => {
     expect(await screen.findByRole('heading', { name: 'Ich' })).toBeTruthy();
     fireEvent.change(screen.getByRole('combobox', { name: 'Sprache' }), { target: { value: 'en' } });
     expect(saved).toEqual(['en']);
+  });
+});
+
+describe('NFR-UI-008: screens below the tab level', () => {
+  it('show a navigation bar with a back button and title, and the tab title steps back meanwhile', async () => {
+    window.history.replaceState(null, '', '/group');
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'open member' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Ben' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Group' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Group' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Group' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back to Group' })).toBeNull();
   });
 });

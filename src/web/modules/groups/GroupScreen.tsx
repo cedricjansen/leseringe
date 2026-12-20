@@ -9,6 +9,7 @@ import type { GroupSwitcherProps } from '../../core/module.ts';
 import { Sheet } from '../../core/Sheet.tsx';
 import { usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
+import { NavBar } from '../../core/NavBar.tsx';
 import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
 
 type Visibility = 'private' | 'public' | 'on_request';
@@ -422,12 +423,9 @@ function PersonPage({ member, groupName, onBack }: { readonly member: Member; re
   if (!views) return null;
   return (
     <div className="settings">
-      <button type="button" className="link back one" onClick={onBack}>
-        ‹ {groupName}
-      </button>
+      <NavBar back={{ label: groupName, onClick: onBack }} title={member.displayName} />
       <div className="person-head">
         <Avatar user={member} size="large" />
-        <h2 className="one">{member.displayName}</h2>
       </div>
       <views.Profile userId={member.id} />
     </div>
@@ -507,10 +505,7 @@ function GroupSettings({
   return (
     <div className="settings">
       {dialog}
-      <button type="button" className="link back" onClick={onBack}>
-        ‹ {t('groups.back')}
-      </button>
-      <h2>{t('groups.settings')}</h2>
+      <NavBar back={{ label: t('groups.back'), onClick: onBack }} title={t('groups.settings')} />
       <p className="sub one">{detail.name}</p>
 
       <p className="section-title">{t('groups.general')}</p>

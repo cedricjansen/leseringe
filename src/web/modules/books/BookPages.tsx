@@ -8,20 +8,18 @@ import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { booksChanged, loadRegions, rememberFilled } from './data.ts';
 import { RingPicker, StarInput } from './Rings.tsx';
+import { NavBar } from '../../core/NavBar.tsx';
 import type { Book, Regions } from './types.ts';
 
 const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
 const REVIEW_MAX = 500;
 
-function BackToMe() {
+/** NFR-UI-008: the bar of a page opened from the Me screen. */
+function BackToMe({ title, actions }: { readonly title: string; readonly actions?: ReactNode }) {
   const { t } = useI18n();
   const pages = useMePages();
-  return (
-    <button type="button" className="link back" onClick={pages.close}>
-      ‹ {t('tab.me')}
-    </button>
-  );
+  return <NavBar back={{ label: t('tab.me'), onClick: pages.close }} title={title} actions={actions} />;
 }
 
 /**
@@ -99,7 +97,7 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
   const pages = useMePages();
   return (
     <div className="settings">
-      <BackToMe />
+      <BackToMe title={t('books.finish')} />
       <FinishForm book={book} ringFilled={ringFilled} onFinished={pages.close}>
         <button type="button" className="link own" onClick={() => pages.open(<EditPage book={book} />)}>
           {t('books.edit')}
@@ -172,10 +170,16 @@ export function EditPage({ book }: { readonly book: Book }) {
   };
 
   return (
-    <form className="settings add-details" onSubmit={save} noValidate>
+    <form id="edit-book" className="settings add-details" onSubmit={save} noValidate>
       {dialog}
-      <BackToMe />
-      <h2>{t('books.edit')}</h2>
+      <BackToMe
+        title={t('books.edit')}
+        actions={
+          <button type="submit" form="edit-book" className="nav-action glass" disabled={busy || !title.trim()}>
+            {t('books.save')}
+          </button>
+        }
+      />
       <input className="field" aria-label={t('books.title')} placeholder={t('books.title')} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
       <input className="field" aria-label={t('books.author')} placeholder={t('books.author')} value={author} maxLength={AUTHOR_MAX} onChange={(e) => setAuthor(e.target.value)} />
       <p className="section-title">{t('books.ringQuestion')}</p>
@@ -205,9 +209,6 @@ export function EditPage({ book }: { readonly book: Book }) {
           <textarea className="field" rows={3} maxLength={REVIEW_MAX} aria-label={t('books.review')} placeholder={t('books.review')} value={review} onChange={(e) => setReview(e.target.value)} />
         </>
       )}
-      <button type="submit" className="primary" disabled={busy || !title.trim()}>
-        {t('books.save')}
-      </button>
       <div role="alert" className="error">
         {error ? t(error) : null}
       </div>
