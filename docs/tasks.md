@@ -65,4 +65,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | Task | What | Requirements | Depends on | Status |
 |---|---|---|---|---|
 | T41 | Change one's email address, confirmed by a code sent to the new address | FR-ACC-008 | T32 | todo |
+| T49 | Finish celebration: the book lands on the profile, its ring fills, a bigger moment for a milestone (look agreed with the owner first) | FR-PROF-005 | T44 | todo |
+| T50 | Group overview: 3D voxel bar chart in Apple style, one column of segments per ring for the group's season (look agreed with the owner first) | FR-PROF-006 | T44 | todo |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |
