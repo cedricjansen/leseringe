@@ -22,6 +22,14 @@ test('FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT
   if (!fieldBox || !sendBox) throw new Error('not laid out');
   expect(fieldBox.width).toBeGreaterThan(sendBox.width * 2);
   expect(sendBox.width).toBeLessThan(120);
+  // The comment bubble sits in the middle of its button, in line with the reaction button.
+  const sides = await entry.getByRole('button', { name: /^Comments/ }).evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const i = el.querySelector('svg')?.getBoundingClientRect();
+    const r = el.parentElement?.querySelector('.reacts')?.getBoundingClientRect();
+    return i && r ? { left: Math.round(i.left - b.left), right: Math.round(b.right - i.right), top: Math.round(b.top - r.top), height: Math.round(b.height - r.height) } : null;
+  });
+  expect(sides).toEqual({ left: sides?.right, right: sides?.left, top: 0, height: 0 });
   await field.fill('Was it worth it?\nhttps://example.com');
   await entry.getByRole('button', { name: 'Send' }).click();
   await expect(entry.locator('.comment-body')).toHaveText('Was it worth it?\nhttps://example.com');

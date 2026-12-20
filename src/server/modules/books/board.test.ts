@@ -181,6 +181,9 @@ describe('FR-BOARD-008: milestones', () => {
     const fifth = ids[4] ?? '';
     expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(200);
     expect((await call('PUT', `/${ids[0] ?? ''}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
+    // No comments on milestones (owner's decision).
+    expect((await call('POST', `/${fifth}/comments/rings`, ada, { body: 'Yay' })).statusCode).toBe(400);
+    expect((await call('GET', `/${fifth}/comments/rings`, ada)).statusCode).toBe(400);
     await database.pool.query(`UPDATE books SET ring = 'asia' WHERE id = $1`, [fifth]);
     expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B2:ring', 'Ada:B0:ring']);
     expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);

@@ -536,16 +536,18 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   // with them (FR-GROUP-003). Anything else is "not found".
   const commentBody = text(LIMITS.comment, { multiline: true });
   const commentParams = z.strictObject({ commentId: id });
+  // FR-BOARD-008: milestones take reactions, not comments (owner's decision).
+  const entryParams = z.strictObject({ bookId: id, kind: z.enum(['started', 'finished']) });
   const thread = async (viewer: string, entry: { bookId: string; kind: EntryKind; owner: string }) =>
     threadOf(ctx.db, entry, viewer, await peopleOf(ctx.db, viewer, null));
-  scope.get('/:bookId/comments/:kind', { config: { permission: 'signedIn', audit: false }, schema: { params: reactionParams } }, async (request, reply) => {
+  scope.get('/:bookId/comments/:kind', { config: { permission: 'signedIn', audit: false }, schema: { params: entryParams } }, async (request, reply) => {
     const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
     const entry = await reactable(me(request), bookId, kind);
     if (!entry) return reply.code(404).send(notFound);
     return { comments: await thread(me(request), { bookId, kind, owner: entry.owner }) };
   });
   // FR-COMMENT-008: whom the viewer may mention on this entry, offered after "@".
-  scope.get('/:bookId/comments/:kind/people', { config: { permission: 'signedIn', audit: false }, schema: { params: reactionParams } }, async (request, reply) => {
+  scope.get('/:bookId/comments/:kind/people', { config: { permission: 'signedIn', audit: false }, schema: { params: entryParams } }, async (request, reply) => {
     const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
     const entry = await reactable(me(request), bookId, kind);
     if (!entry) return reply.code(404).send(notFound);
@@ -555,7 +557,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     '/:bookId/comments/:kind',
     {
       config: { permission: 'signedIn', audit: { action: 'books.comment', target: 'bookId' } },
-      schema: { params: reactionParams, body: z.strictObject({ body: commentBody, answers: id.optional() }) },
+      schema: { params: entryParams, body: z.strictObject({ body: commentBody, answers: id.optional() }) },
     },
     async (request, reply) => {
       const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
