@@ -21,6 +21,14 @@
   --sea: #dfe8ee;
   --land: #fbfaf6;
   --map-border: #c9cfd4;
+  /* NFR-UI-005: the floating bars, frosted glass with a light edge. */
+  --glass: #f9f9f9e0;
+  --glass-edge: #ffffffb3;
+  --glass-shine: #ffffffcc;
+  /* Distance of the tab bar from the bottom: just above the home indicator. */
+  --dock: max(14px, calc(env(safe-area-inset-bottom) - 6px));
+  /* NFR-UI-006: softer, rounder surfaces. */
+  --lift: 0 1px 2px #0000000d, 0 6px 20px #0000000f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,6 +48,9 @@
     --sea: #111c24;
     --land: #2c2c2e;
     --map-border: #48484a;
+    --glass: #1c1c1ee0;
+    --glass-edge: #ffffff26;
+    --glass-shine: #ffffff1a;
   }
 }
 
@@ -98,7 +109,7 @@ main {
   overflow-y: auto;
   overflow-x: hidden;
   overflow-wrap: anywhere;
-  padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(var(--dock) + 96px);
 }
 
 h1 {
@@ -128,7 +139,8 @@ h2 {
 
 .card {
   background: var(--card);
-  border-radius: 14px;
+  border-radius: 22px;
+  box-shadow: var(--lift);
   padding: 14px;
   margin-bottom: 12px;
 }
@@ -159,32 +171,120 @@ h2 {
   margin-top: 24px;
 }
 
+/*
+ * NFR-UI-005: the tab bar floats as a glass bubble of its own, fixed to the bottom with a gap to
+ * the edges. Scrolling down tucks it in (.collapsed); every tab stays at least 44 points high.
+ */
+.glass,
+.tabbar,
+.status-bar {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(1.9);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: 0 10px 30px #0000002e, 0 1px 3px #0000001a, inset 0 1px 0 var(--glass-shine);
+}
+
 .tabbar {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  left: 14px;
+  right: 14px;
+  bottom: var(--dock);
+  height: 66px;
   display: flex;
-  background: var(--bar);
-  backdrop-filter: blur(24px) saturate(1.8);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  border-top: 0.5px solid var(--sep);
-  padding: 7px 0 calc(9px + env(safe-area-inset-bottom));
+  padding: 6px;
+  border-radius: 33px;
+  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.3s, right 0.3s;
 }
 
 .tabbar button {
+  position: relative;
   flex: 1;
   min-width: 0;
-  color: var(--sub);
+  color: var(--text);
   font-size: 10px;
+  font-weight: 600;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
+  border-radius: 27px;
 }
 
 .tabbar .on {
   color: var(--tint);
+}
+
+.tab-label {
+  max-height: 14px;
+  overflow: hidden;
+  transition: opacity 0.2s, max-height 0.3s;
+}
+
+.tab-highlight {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / var(--count));
+  transform: translateX(calc(var(--index) * 100%));
+  border-radius: 27px;
+  background: var(--fill);
+  transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s;
+}
+
+.tab-highlight.hidden {
+  opacity: 0;
+}
+
+/* Add, the most frequent action, as a filled round button in the middle (NFR-UX-001). */
+.tabbar .plus .icon {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: #fff;
+  stroke-width: 2.4;
+  box-shadow: 0 4px 12px #007aff55;
+  transition: width 0.3s, height 0.3s, padding 0.3s;
+}
+
+.tabbar .plus .tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.collapsed .tabbar {
+  /* 44 points for each tab, plus the padding and the edge. */
+  height: 58px;
+  left: 40px;
+  right: 40px;
+}
+
+.collapsed .tabbar button:not(.plus) .tab-label {
+  opacity: 0;
+  max-height: 0;
+}
+
+.collapsed .tabbar .plus .icon {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar,
+  .tab-label,
+  .tab-highlight,
+  .tabbar .plus .icon,
+  .status-bar {
+    transition: none;
+  }
 }
 
 .icon {
@@ -397,7 +497,8 @@ h2 {
 
 .list {
   background: var(--card);
-  border-radius: 14px;
+  border-radius: 22px;
+  box-shadow: var(--lift);
   overflow: hidden;
   margin-top: 22px;
 }
@@ -564,18 +665,20 @@ h2 {
   animation: fade 0.25s ease-out;
 }
 
+/* NFR-UI-006: the sheet floats with a gap to the edges, fully rounded, like the tab bar. */
 .sheet {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-width: 600px;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  max-width: 584px;
   margin: 0 auto;
-  max-height: 90%;
+  max-height: 88%;
   overflow-y: auto;
   background: var(--bg);
-  border-radius: 22px 22px 0 0;
-  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 34px;
+  box-shadow: 0 20px 60px #0005;
+  padding: 18px 18px 22px;
   z-index: 31;
   animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -844,7 +947,7 @@ label.row > span:first-child:not(.avatar, .grow) {
 
 @keyframes rise {
   from {
-    transform: translateY(100%);
+    transform: translateY(calc(100% + 60px));
   }
 }
 
@@ -1384,23 +1487,30 @@ textarea.field {
   margin-top: 30px;
 }
 
-/* FR-STATUS-001: the book being read, floating above the tab bar as in the mockup. */
+/*
+ * FR-STATUS-001: the book being read, a bubble of its own above the tab bar (NFR-UI-005).
+ * Scrolling down tucks it away with the tab bar.
+ */
 .status-bar {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: calc(66px + env(safe-area-inset-bottom));
+  left: 24px;
+  right: 24px;
+  bottom: calc(var(--dock) + 78px);
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 12px;
+  padding: 7px 14px 7px 8px;
   text-align: left;
-  background: var(--bar);
-  backdrop-filter: blur(24px) saturate(1.8);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  border-radius: 16px;
-  box-shadow: 0 4px 18px #0003;
+  color: var(--text);
+  border-radius: 22px;
   view-transition-name: status-bar;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s, visibility 0.35s;
+}
+
+.collapsed .status-bar {
+  transform: translateY(16px) scale(0.94);
+  opacity: 0;
+  visibility: hidden;
 }
 
 .status-bar .cover.small {
@@ -1436,7 +1546,7 @@ textarea.field {
 
 /* Room for the status bar at the end of each screen. */
 .app.with-status main {
-  padding-bottom: calc(170px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--dock) + 160px);
 }
 
 /* The in-app confirmation, an action sheet as on the iPhone. */
@@ -1608,13 +1718,13 @@ main:has(.map-screen) {
   background: var(--card);
   /* Above the map's own controls. */
   z-index: 3;
-  left: 10px;
-  right: 10px;
-  bottom: calc(132px + env(safe-area-inset-bottom));
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--dock) + 146px);
   max-height: 40%;
   overflow-y: auto;
   margin: 0;
-  border-radius: 14px;
+  border-radius: 22px;
   box-shadow: 0 4px 18px #0004;
 }
 
@@ -1686,7 +1796,7 @@ main:has(.map-screen) {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(140px + env(safe-area-inset-bottom));
+  bottom: calc(var(--dock) + 154px);
   text-align: center;
   background: var(--bar);
   border-radius: 12px;

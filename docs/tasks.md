@@ -24,7 +24,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T12 | Board timeline, group filter, status bar | FR-BOARD-001, FR-BOARD-003, FR-GROUP-004, FR-STATUS-001 | T11 | done |
 | T13 | Reactions and who reacted | FR-BOARD-002, FR-BOARD-004, FR-BOARD-005 | T12 | done |
 | T14 | Uberspace deployment: service, web backend, domain, mail, database dumps with restore test. Confirm encryption (NFR-SEC-017) and that the app port is not reachable directly | NFR-PLAT-001, NFR-SEC-009, NFR-SEC-014, NFR-COST-001 | T06 | done |
-| T26 | Floating tab bar with round add button that shrinks on scroll; floating sheets, rounder cards (docs/design/mockup-floating.html) | NFR-UI-005, NFR-UI-006 | T25 | todo |
+| T26 | Floating tab bar with round add button that shrinks on scroll; floating sheets, rounder cards (docs/design/mockup-floating.html) | NFR-UI-005, NFR-UI-006 | T25 | done |
 | T15 | Release check: load test, security review, iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T21, T13, T14, T26 | todo |
 
 ## M2: January 2027
