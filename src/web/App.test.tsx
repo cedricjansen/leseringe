@@ -23,7 +23,13 @@ const registry: WebRegistry = [
   { name: 'map', screens: [{ tab: 'map', component: () => <p>map screen</p> }] },
   { name: 'books', screens: [{ tab: 'add', component: () => <p>add screen</p> }] },
   { name: 'groups', screens: [{ tab: 'group', component: GroupWithMember }] },
-  { name: 'profile', screens: [], meSection: () => <p>profile section</p> },
+  {
+    name: 'profile',
+    screens: [],
+    meSection: () => <p>profile section</p>,
+    settingsSection: () => <p>account section</p>,
+    settingsEnd: () => <button type="button">Sign out</button>,
+  },
 ];
 const ALL = ['board', 'map', 'books', 'groups', 'profile'];
 const VERSION = '1.2.0-abcdef0';
@@ -35,6 +41,9 @@ function renderApp(modules: string[] = ALL, languages: string[] = ['en-GB'], mod
     <App registry={modulesInUse} catalog={catalog} version={VERSION} splashMs={0} preferredLanguages={languages} loadSession={signedIn} saveLanguage={async () => undefined} loadInfo={async () => ({ version: VERSION, modules })} />,
   );
 }
+
+/** FR-ACC-007: Settings opens from the gear on the Me screen. */
+const openSettings = async (label = 'Settings') => fireEvent.click(await screen.findByRole('button', { name: label }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -139,12 +148,22 @@ describe('NFR-UI-001: a calm start', () => {
   });
 });
 
-describe('NFR-REL-002: the version is shown at the bottom of the Me screen', () => {
-  it('shows the built version below the module sections', async () => {
+describe('FR-ACC-007, NFR-UI-014, NFR-REL-002: Me is the profile; Settings holds the rest, the version last', () => {
+  it('shows the profile on Me and, behind the gear, account, language, sign out and the version in this order', async () => {
     window.history.replaceState(null, '', '/me');
     renderApp();
-    const version = await screen.findByText(`Version ${VERSION}`);
-    expect(screen.getByText('profile section').compareDocumentPosition(version) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await screen.findByText('profile section')).toBeTruthy();
+    expect(screen.queryByText('account section')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
+    await openSettings();
+    expect(screen.queryByText('profile section')).toBeNull();
+    const order = [screen.getByText('account section'), screen.getByRole('combobox', { name: 'Language' }), screen.getByRole('button', { name: 'Sign out' }), screen.getByText(`Version ${VERSION}`)];
+    for (let i = 1; i < order.length; i++) {
+      expect((order[i - 1] as Node).compareDocumentPosition(order[i] as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // Back to Me.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Me' }));
+    expect(await screen.findByText('profile section')).toBeTruthy();
   });
 });
 
@@ -152,6 +171,7 @@ describe('NFR-REL-002: the version links to its source', () => {
   it('opens the commit it was built from in the public repository', async () => {
     window.history.replaceState(null, '', '/me');
     renderApp();
+    await openSettings();
     const link = await screen.findByRole('link', { name: `Version ${VERSION}: show the source code of this version` });
     expect(link.getAttribute('href')).toBe('https://github.com/cedricjansen/leseringe/commit/abcdef0');
     expect(link.getAttribute('target')).toBe('_blank');
@@ -169,8 +189,9 @@ describe('NFR-I18N-002: German and English, switchable', () => {
   it('switches language on the Me screen and remembers the choice', async () => {
     window.history.replaceState(null, '', '/me');
     const first = renderApp();
+    await openSettings();
     fireEvent.change(await screen.findByRole('combobox', { name: 'Language' }), { target: { value: 'de' } });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ich');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Einstellungen');
     expect((screen.getByRole('combobox', { name: 'Sprache' }) as HTMLSelectElement).value).toBe('de');
     // A small flag shows the choice.
     expect(document.querySelector('.language-picker img')?.getAttribute('src')).toBe('/flags/de.svg');
@@ -224,6 +245,7 @@ describe('FR-AUTH-002: nobody sees the app without signing in', () => {
       />,
     );
     expect(await screen.findByRole('heading', { name: 'Ich' })).toBeTruthy();
+    await openSettings('Einstellungen');
     fireEvent.change(screen.getByRole('combobox', { name: 'Sprache' }), { target: { value: 'en' } });
     expect(saved).toEqual(['en']);
   });

@@ -8,7 +8,8 @@ import { photosWebModule } from './modules/photos/index.ts';
 
 /**
  * Screens of every module built into the app. To add one: create its folder under
- * modules/ and add one line here. The order is the order of their sections on the Me screen:
- * one's photo and name, then the profile, as in the mockup.
+ * modules/ and add one line here. The order is the order of their sections on the Me screen
+ * (one's photo and name, then the profile, as in the mockup) and on the Settings screen
+ * (the account, then notifications).
  */
-export const webRegistry: WebRegistry = [photosWebModule, booksWebModule, authWebModule, notificationsWebModule, groupsWebModule, mapWebModule];
+export const webRegistry: WebRegistry = [authWebModule, booksWebModule, photosWebModule, notificationsWebModule, groupsWebModule, mapWebModule];

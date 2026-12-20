@@ -1,8 +1,9 @@
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useI18n } from './i18n.ts';
+import { GearGlyph, RowIcon } from './icons.tsx';
 import { LanguagePicker } from './LanguagePicker.tsx';
-import { MePagesContext } from './session.ts';
-import { RowIcon } from './icons.tsx';
+import { NavBar } from './NavBar.tsx';
+import { MePagesContext, useMePages } from './session.ts';
 import { transition } from './transition.ts';
 
 /** The commit a version was built from, in the public repository (NFR-REL-001: x.y.z-hash). */
@@ -11,34 +12,54 @@ export function commitUrl(repository: string, version: string): string {
   return hash ? `${repository}/commit/${hash}` : repository;
 }
 
-/** NFR-I18N-002, NFR-REL-002: the shell's part of the Me screen: language and version. */
-export function MeScreen({
-  sections,
-  version,
-  repository,
-}: {
+interface SettingsProps {
   readonly sections: readonly ComponentType[];
+  readonly end: readonly ComponentType[];
   readonly version: string;
   readonly repository: string;
-}) {
+}
+
+/**
+ * FR-ACC-007: the Me screen is the profile overview (the modules' Me sections); everything to
+ * set up is on a Settings screen behind the gear at the top. Pages opened from either slide in
+ * over it and go back one at a time, as on the iPhone.
+ */
+export function MeScreen({ sections, settings }: { readonly sections: readonly ComponentType[]; readonly settings: SettingsProps }) {
   const { t } = useI18n();
-  // A settings page opened from a section slides in over the Me screen, as on the iPhone.
-  const [page, setPage] = useState<ReactNode>(null);
+  const [stack, setStack] = useState<readonly ReactNode[]>([]);
   const pages = useMemo(
     () => ({
-      open: (next: ReactNode) => transition('forward', () => setPage(next)),
-      close: () => transition('back', () => setPage(null)),
+      open: (next: ReactNode) => transition('forward', () => setStack((s) => [...s, next])),
+      close: () => transition('back', () => setStack((s) => s.slice(0, -1))),
     }),
     [],
   );
+  const page = stack.at(-1);
   if (page) return <MePagesContext.Provider value={pages}>{page}</MePagesContext.Provider>;
   return (
-    <>
-      <MePagesContext.Provider value={pages}>
-        {sections.map((Section, index) => (
-          <Section key={index} />
-        ))}
-      </MePagesContext.Provider>
+    <MePagesContext.Provider value={pages}>
+      <div className="screen-actions">
+        <button type="button" className="nav-action glass round" aria-label={t('me.settings')} onClick={() => pages.open(<SettingsPage {...settings} />)}>
+          <GearGlyph size={20} />
+        </button>
+      </div>
+      {sections.map((Section, index) => (
+        <Section key={index} />
+      ))}
+    </MePagesContext.Provider>
+  );
+}
+
+/** FR-ACC-007, NFR-UI-014, NFR-I18N-002, NFR-REL-002: account, notifications, language, then the destructive actions, and the version. */
+function SettingsPage({ sections, end, version, repository }: SettingsProps) {
+  const { t } = useI18n();
+  const pages = useMePages();
+  return (
+    <div className="settings">
+      <NavBar back={{ label: t('tab.me'), onClick: pages.close }} title={t('me.settings')} />
+      {sections.map((Section, index) => (
+        <Section key={index} />
+      ))}
       <div className="list">
         <div className="row">
           <RowIcon name="language" />
@@ -46,11 +67,14 @@ export function MeScreen({
           <LanguagePicker />
         </div>
       </div>
+      {end.map((Section, index) => (
+        <Section key={index} />
+      ))}
       <p className="sub version">
         <a href={commitUrl(repository, version)} target="_blank" rel="noopener noreferrer" aria-label={t('me.versionLink', { version })}>
           {t('me.version', { version })}
         </a>
       </p>
-    </>
+    </div>
   );
 }

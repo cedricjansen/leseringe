@@ -17,9 +17,10 @@ test('NFR-UI-007: the navigation layer shares one glass material; content does n
   await expect(blur(page.locator('.card').first())).resolves.toBe('none');
   await expect(blur(page.locator('.list').first())).resolves.toBe('none');
 
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Password' }).click();
-  await expect(blur(page.getByRole('button', { name: 'Back to Me' }))).resolves.toContain('blur');
-  await page.getByRole('button', { name: 'Back to Me' }).click();
+  await expect(blur(page.getByRole('button', { name: 'Back to Settings' }))).resolves.toContain('blur');
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
 
   const book = await startBook(page, { title: 'Glass Sheet Book', ring: 'asia' });
   await finishBook(page, book);

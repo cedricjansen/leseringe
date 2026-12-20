@@ -36,5 +36,6 @@
   "emoji.group.objects": "Gegenstände",
   "emoji.group.symbols": "Symbole",
   "emoji.group.flags": "Flaggen",
-  "tab.addIdle": "Hinzufügen, nächstes Buch aussuchen"
+  "tab.addIdle": "Hinzufügen, nächstes Buch aussuchen",
+  "me.settings": "Einstellungen"
 }

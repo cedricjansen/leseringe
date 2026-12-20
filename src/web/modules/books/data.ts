@@ -22,13 +22,20 @@ export async function loadProfile(userId: string, season: number | null): Promis
 
 /** NFR-UI-003: a group's ring dots, asked once per group for a short while; all members' badges share it. */
 const DOTS_FOR_MS = 30_000;
-const dots = new Map<string, { at: number; rings: Promise<Readonly<Record<string, readonly string[]>>> }>();
-export function groupRings(groupId: string): Promise<Readonly<Record<string, readonly string[]>>> {
+/** NFR-UI-003, FR-PROF-004: each member's filled rings this season, and books finished. */
+export interface GroupSeason {
+  readonly season: number | null;
+  readonly rings: Readonly<Record<string, readonly string[]>>;
+  readonly finished: Readonly<Record<string, number>>;
+}
+const NONE: GroupSeason = { season: null, rings: {}, finished: {} };
+const dots = new Map<string, { at: number; rings: Promise<GroupSeason> }>();
+export function groupSeason(groupId: string): Promise<GroupSeason> {
   const known = dots.get(groupId);
   if (known && Date.now() - known.at < DOTS_FOR_MS) return known.rings;
-  const rings = api<{ rings: Record<string, string[]> }>('GET', `books/groups/${encodeURIComponent(groupId)}/rings`).then(
-    (result) => (result.ok ? result.data.rings : {}),
-    () => ({}),
+  const rings = api<GroupSeason>('GET', `books/groups/${encodeURIComponent(groupId)}/rings`).then(
+    (result) => (result.ok ? result.data : NONE),
+    () => NONE,
   );
   dots.set(groupId, { at: Date.now(), rings });
   return rings;

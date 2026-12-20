@@ -9,16 +9,17 @@ const picture = () =>
     .png()
     .toBuffer();
 
-test('FR-PROF-002, NFR-SEC-010: a profile photo on the Me screen, the board and the map', async ({ page }) => {
+test('FR-PROF-002, FR-ACC-006, NFR-SEC-010: a profile photo set in "Edit profile", shown on Me, the board and the map', async ({ page }) => {
   await signUp(page, 'Ada');
   await startBook(page, { title: 'Der Schwarm', ring: 'europe', country: 'DE' });
   await page.goto('/me');
-  const card = page.locator('.photo-card');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const card = page.getByRole('dialog', { name: 'Edit profile' });
   // Without a photo: the initial.
   await expect(card.locator('span.avatar')).toHaveText('A');
   await card.getByLabel('Add photo').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: await picture() });
-  // First placed in the circle: a finger drag moves the picture.
-  const editor = page.getByRole('dialog');
+  // First placed in the circle, right in the sheet: a finger drag moves the picture.
+  const editor = card.locator('.photo-crop');
   const view = editor.getByRole('img', { name: 'Your photo in its circle' });
   await expect(view).toBeVisible();
   // Hovering waits until the sheet has finished rising.
@@ -43,6 +44,8 @@ test('FR-PROF-002, NFR-SEC-010: a profile photo on the Me screen, the board and 
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(320);
   await expect(card.getByText('Change photo')).toBeVisible();
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.profile-head img.avatar')).toBeVisible();
 
   // Shown wherever the person appears.
   await page.getByRole('button', { name: 'Activity' }).tap();
@@ -52,29 +55,29 @@ test('FR-PROF-002, NFR-SEC-010: a profile photo on the Me screen, the board and 
 
   // Removed: the initial again.
   await page.goto('/me');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
   await card.getByRole('button', { name: 'Remove photo' }).tap();
   await confirmSheet(page, 'Remove photo');
   await expect(card.locator('span.avatar')).toHaveText('A');
+  await card.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.profile-head span.avatar')).toHaveText('A');
 });
 
 test('FR-PROF-002: a file that is no picture is refused with a clear message', async ({ page }) => {
   await signUp(page, 'Ada');
   await page.goto('/me');
-  await page.locator('.photo-card').getByLabel('Add photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await page.getByRole('dialog', { name: 'Edit profile' }).getByLabel('Add photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await expect(page.getByRole('alert')).toContainText('This picture could not be read.');
 });
 
-test('FR-ACC-003: the name is changed right next to the photo, and everywhere at once', async ({ page }) => {
+test('FR-ACC-003, FR-ACC-006: an empty name cannot be saved', async ({ page }) => {
   await signUp(page, 'Ada');
   await page.goto('/me');
-  const name = page.locator('.photo-card').getByLabel('Your name');
-  await expect(name).toHaveValue('Ada');
-  await name.fill('Ada Lovelace');
-  await name.press('Enter');
-  await expect(page.locator('.photo-card').getByRole('status')).toHaveText('Name saved.');
-  // The account settings below show it too.
-  await expect(page.getByLabel('Display name')).toHaveValue('Ada Lovelace');
-  await name.fill('   ');
-  await name.press('Enter');
-  await expect(name).toHaveValue('Ada Lovelace');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit profile' });
+  await sheet.getByLabel('Display name').fill('   ');
+  await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: 'Ada', exact: true })).toBeVisible();
 });

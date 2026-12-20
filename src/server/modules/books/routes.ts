@@ -5,7 +5,7 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
-import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
 import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -307,7 +307,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     },
   );
 
-  // NFR-UI-003: the filled rings of a group's members this season, as dots in lists.
+  // NFR-UI-003, FR-PROF-004: the filled rings of a group's members this season, as dots in
+  // lists, and how many books each finished, for the group's season together.
   scope.get(
     '/groups/:groupId/rings',
     { config: { permission: { group: 'member', param: 'groupId' }, audit: false }, schema: { params: z.strictObject({ groupId: id }) } },
@@ -315,7 +316,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const { groupId } = request.params as { groupId: string };
       const members = (await listMemberships(ctx.db, groupId)).filter((m) => m.state === 'active').map((m) => m.userId);
       const rings = await filledRings(ctx.db, members, currentSeason());
-      return { season: currentSeason(), rings: Object.fromEntries(rings) };
+      const finished = await finishedCounts(ctx.db, members, currentSeason());
+      return { season: currentSeason(), rings: Object.fromEntries(rings), finished: Object.fromEntries(finished) };
     },
   );
 

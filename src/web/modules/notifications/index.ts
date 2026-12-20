@@ -5,5 +5,5 @@ import { NotificationSection } from './NotificationSection.tsx';
 export const notificationsWebModule: WebModule = {
   name: 'notifications',
   screens: [],
-  meSection: NotificationSection,
+  settingsSection: NotificationSection,
 };

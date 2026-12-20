@@ -180,6 +180,22 @@ export async function filledRings(db: Queryable, userIds: readonly string[], sea
   return filled;
 }
 
+/** FR-PROF-004: how many books each user finished in a season. */
+export async function finishedCounts(db: Queryable, userIds: readonly string[], season: number): Promise<Map<string, number>> {
+  const ids = userIds.filter(isUuid);
+  const counts = new Map<string, number>(ids.map((id) => [id, 0]));
+  if (ids.length === 0) return counts;
+  const { rows } = await db.query<{ user_id: string; n: number }>(
+    `SELECT user_id, count(*)::int AS n FROM books
+      WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
+        AND GREATEST(2027, EXTRACT(YEAR FROM finished_at AT TIME ZONE 'Europe/Berlin')::int) = $2
+      GROUP BY user_id`,
+    [ids, season],
+  );
+  for (const row of rows) counts.set(row.user_id, row.n);
+  return counts;
+}
+
 /** FR-PROF-001: books being read, and the books finished in a season, newest first. */
 export async function profileBooks(db: Queryable, userId: string, season: number): Promise<{ reading: Book[]; finished: Book[] }> {
   if (!isUuid(userId)) return { reading: [], finished: [] };

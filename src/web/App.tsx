@@ -9,7 +9,7 @@ import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
 import { SubpageContext } from './core/NavBar.tsx';
-import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
+import { GroupSwitcherContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabId, type WebRegistry } from './core/module.ts';
 
@@ -122,6 +122,10 @@ export function App({
   const tabs = visibleTabs(screens);
   const tab = tabFromPath(path, tabs);
   const meSections = registry.flatMap((m) => (m.meSection && enabled.includes(m.name) ? [m.meSection] : []));
+  const settingsSections = registry.flatMap((m) => (m.settingsSection && enabled.includes(m.name) ? [m.settingsSection] : []));
+  const settingsEnd = registry.flatMap((m) => (m.settingsEnd && enabled.includes(m.name) ? [m.settingsEnd] : []));
+  const photoPart = registry.find((m) => m.profilePhoto && enabled.includes(m.name))?.profilePhoto;
+  const profilePhoto = useMemo(() => (photoPart ? { Photo: photoPart } : null), [photoPart]);
   const SignIn = registry.find((m) => m.signIn && enabled.includes(m.name))?.signIn;
   const person = registry.find((m) => m.person && enabled.includes(m.name))?.person ?? null;
   const Switcher = registry.find((m) => m.groupSwitcher && enabled.includes(m.name))?.groupSwitcher;
@@ -209,7 +213,13 @@ export function App({
               {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
               {/* NFR-UX-005: inside the app only on Activity, never on Add, Group, Map or Me. */}
               {!subpage && tab === 'activity' && <InstallBanner />}
-              {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
+              {Screen ? (
+                <Screen />
+              ) : (
+                <ProfilePhotoContext.Provider value={profilePhoto}>
+                  <MeScreen sections={meSections} settings={{ sections: settingsSections, end: settingsEnd, version, repository }} />
+                </ProfilePhotoContext.Provider>
+              )}
             </div>
           </SubpageContext.Provider>
           </GroupSwitcherContext.Provider>

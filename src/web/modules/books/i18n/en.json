@@ -57,5 +57,14 @@
   "readingRow": "Reading now: {title}, {ring} ring. Finish",
   "finishShort": "Finish",
   "startBook": "Start a book",
-  "next.none": "Books your groups finish show up here."
+  "next.none": "Books your groups finish show up here.",
+  "stats.finished": "Finished",
+  "stats.rings": "Rings",
+  "stats.ringsValue": "{count}/5",
+  "stats.rating": "Avg rating",
+  "group.finished": "{count} finished",
+  "group.finishedOne": "1 finished",
+  "group.together": "Season {season} together",
+  "group.summary": "{count} of 5 rings filled by the group · {books} books finished",
+  "group.summaryOne": "{count} of 5 rings filled by the group · 1 book finished"
 }

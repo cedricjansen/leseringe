@@ -212,14 +212,14 @@ describe('FR-PROF-001, FR-GROUP-003: profiles show rings, current and finished b
     expect((await call('GET', `/profile/${mate}?season=2026`, me)).statusCode).toBe(400);
   });
 
-  it('NFR-UI-003: the dots of a group\'s members, for members only', async () => {
+  it('NFR-UI-003, FR-PROF-004: the dots and finished books of a group\'s members, for members only', async () => {
     const me = await person();
     const mate = await person();
     const groupId = await sameGroup(me, mate);
     const book = await start(mate, 'Dot', 'asia');
     await finish(mate, book.id);
     const dots = await call('GET', `/groups/${groupId}/rings`, me);
-    expect(dots.json()).toEqual({ season: currentSeason(), rings: { [me]: [], [mate]: ['asia'] } });
+    expect(dots.json()).toEqual({ season: currentSeason(), rings: { [me]: [], [mate]: ['asia'] }, finished: { [me]: 0, [mate]: 1 } });
     expect((await call('GET', `/groups/${groupId}/rings`, await person())).statusCode).toBe(404);
   });
 });

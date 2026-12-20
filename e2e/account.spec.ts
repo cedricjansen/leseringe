@@ -1,29 +1,43 @@
-import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, confirmSheet, groupLink, signUp, startBook } from './helpers.ts';
+import { expect, test } from '@playwright/test';
+import { PASSWORD, confirmSheet, groupLink, openSettings, signUp, startBook } from './helpers.ts';
 
-async function openMe(page: Page) {
-  await page.goto('/me');
-  await expect(page.getByText('Account', { exact: true })).toBeVisible();
-}
-
-test('FR-ACC-002: signing out ends the session and shows the sign-in screen', async ({ page }) => {
+test('FR-ACC-002, NFR-UI-014: signing out asks first, ends the session and shows the sign-in screen', async ({ page }) => {
   await signUp(page);
-  await openMe(page);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await openSettings(page);
+  // NFR-UI-014: red text without an icon, last in Settings.
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+  await expect(signOut).toHaveCSS('color', 'rgb(255, 59, 48)');
+  await expect(signOut.locator('.row-icon')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete account' }).locator('.row-icon')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Password/ }).locator('.row-icon')).toHaveCount(1);
+  await signOut.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('Account', { exact: true })).toBeVisible();
+  await signOut.click();
+  await confirmSheet(page, 'Sign out');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(((await (await page.request.get('/api/auth/session')).json()) as { user: unknown }).user).toBeNull();
 });
 
-test('FR-ACC-003: the display name changes everywhere at once', async ({ page }) => {
+test('FR-ACC-003, FR-ACC-006: the display name is changed in "Edit profile" and shows everywhere at once', async ({ page }) => {
   await signUp(page, 'Ida');
-  await openMe(page);
-  const name = page.getByLabel('Display name');
-  await expect(name).toHaveValue('Ida');
-  await name.fill('Ida Maria');
-  await name.press('Enter');
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.goto('/me');
+  await expect(page.getByRole('heading', { name: 'Ida', exact: true })).toBeVisible();
+  // Cancel leaves it unchanged.
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit profile' });
+  await sheet.getByLabel('Display name').fill('Somebody else');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: 'Ida', exact: true })).toBeVisible();
+  // Save keeps it.
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await expect(sheet.getByLabel('Display name')).toHaveValue('Ida');
+  await sheet.getByLabel('Display name').fill('Ida Maria');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ida Maria' })).toBeVisible();
   await page.goto('/group');
   await page.getByLabel('Group name').fill('Family');
   await page.getByRole('button', { name: 'Create' }).click();
@@ -32,7 +46,7 @@ test('FR-ACC-003: the display name changes everywhere at once', async ({ page })
 
 test('FR-ACC-004: changing the password needs the current one', async ({ page, browser }) => {
   const email = await signUp(page);
-  await openMe(page);
+  await openSettings(page);
   await page.getByRole('button', { name: 'Password' }).click();
   await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible();
   await page.getByLabel('Current password').fill('not my password');
@@ -51,7 +65,7 @@ test('FR-ACC-004: changing the password needs the current one', async ({ page, b
   expect((await other.request.post(`${origin}/api/auth/sign-in`, { headers, data: { email, password: 'a brand new passphrase' } })).status()).toBe(200);
   await other.context().close();
   // This device stays signed in.
-  await page.getByRole('button', { name: 'Back to Me' }).click();
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
@@ -62,7 +76,7 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
     options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
   await signUp(page);
-  await openMe(page);
+  await openSettings(page);
   await page.getByRole('button', { name: /^Passkeys/ }).click();
   await page.getByRole('button', { name: 'Add passkey' }).click();
   await expect(page.getByText('Passkey added. You can now sign in with Face ID.')).toBeVisible();
@@ -72,8 +86,9 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
   await confirmSheet(page, 'Remove');
   await expect(page.getByText(/^Added /)).toHaveCount(0);
   // A removed passkey no longer works.
-  await page.getByRole('button', { name: 'Back to Me' }).click();
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await confirmSheet(page, 'Sign out');
   await page.getByRole('button', { name: 'Use Face ID (passkey)' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
 });
@@ -81,7 +96,7 @@ test('FR-ACC-005: add a passkey, see it, and remove it', async ({ page }) => {
 test('FR-ACC-001: deleting one\'s account, after asking, signs out for good', async ({ page }) => {
   const email = await signUp(page, 'Ida');
   await startBook(page, { title: 'Der Schwarm', ring: 'europe' });
-  await openMe(page);
+  await openSettings(page);
   await page.getByRole('button', { name: 'Delete account' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.');
   await confirmSheet(page, 'Delete account');
@@ -95,7 +110,7 @@ test('FR-ACC-001: not while one is the only admin of a group with members', asyn
   const link = await groupLink(page, 'Family');
   const ben = await browser.newPage();
   await signUp(ben, 'Ben', link);
-  await openMe(page);
+  await openSettings(page);
   await page.getByRole('button', { name: 'Delete account' }).click();
   await confirmSheet(page, 'Delete account');
   await expect(page.getByRole('alert')).toContainText('First make someone else admin of: Family.');
