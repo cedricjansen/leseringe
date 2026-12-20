@@ -2210,77 +2210,52 @@ main:has(.map-screen) {
   top: calc(16px + env(safe-area-inset-top));
 }
 
-/* NFR-UX-002: adding the app to the home screen: one compact strip. */
+/* NFR-UX-002, NFR-UX-005: adding the app to the home screen: one compact row, at most 64 points. */
 .install {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 4px 10px 12px;
+  gap: 10px;
+  max-height: 64px;
+  padding: 6px 2px 6px 10px;
 }
 
 .install-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   flex: none;
 }
 
+.install b {
+  display: block;
+  font-size: 15px;
+  line-height: 18px;
+}
+
 .install p {
-  margin: 2px 0 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .install .link {
   padding: 0;
-  margin-top: 2px;
-}
-
-.install-steps {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
   font-size: 14px;
-  counter-reset: step;
-}
-
-.install-steps li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.install-steps li::before {
-  counter-increment: step;
-  content: counter(step) ".";
-  color: var(--sub);
-}
-
-.install-glyph {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  color: var(--tint);
 }
 
 .install-close {
   flex: none;
-  align-self: flex-start;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: none;
   background: none;
   color: var(--sub);
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
-}
-
-/* On the sign-in page: first, with a coloured edge. */
-.install.prominent {
-  border: 2px solid var(--tint);
-  margin: 4px 0 16px;
 }
 
 /* FR-PROF-002: placing a photo in its circle. */
@@ -2477,4 +2452,55 @@ img.cover {
   top: 60%;
   width: 18%;
   height: 12%;
+}
+
+/* NFR-UX-008: the invitation as actions, the link only on request. */
+.row.fresh-link {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-url {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.invite-status:empty {
+  display: none;
+}
+
+.qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.qr {
+  width: min(260px, 70vw);
+  height: auto;
+  border-radius: 12px;
+}
+
+/* NFR-UX-004: an empty screen says what to do next, with the action right there. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.empty-state .primary {
+  width: auto;
+  padding: 0 24px;
 }

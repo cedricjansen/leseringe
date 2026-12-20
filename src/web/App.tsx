@@ -193,8 +193,9 @@ export function App({
   } else if (!signedIn && SignIn) {
     content = (
       <>
-        <InstallBanner prominent />
         <SignIn invitation={pendingInvitation()} google={session.google === true} onSignedIn={onSignedIn} />
+        {/* NFR-UX-005: below the form, so signing in comes first. */}
+        <InstallBanner onSignIn />
       </>
     );
   } else {
@@ -206,7 +207,8 @@ export function App({
           <SubpageContext.Provider value={enterSubpage}>
             <div className="enter" key={tab}>
               {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
-              {!subpage && tab !== 'map' && <InstallBanner />}
+              {/* NFR-UX-005: inside the app only on Activity, never on Add, Group, Map or Me. */}
+              {!subpage && tab === 'activity' && <InstallBanner />}
               {Screen ? <Screen /> : <MeScreen sections={meSections} version={version} repository={repository} />}
             </div>
           </SubpageContext.Provider>

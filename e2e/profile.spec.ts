@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { confirmSheet, finishBook, signUp, startBook } from './helpers.ts';
+import { confirmSheet, finishBook, inviteLink, signUp, startBook } from './helpers.ts';
 
 test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001: finish a book with stars and a review; its ring fills', async ({ page }) => {
   await signUp(page);
@@ -68,7 +68,7 @@ test('FR-PROF-001, NFR-UI-003: group members show their dots and open their prof
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
-  const link = (await page.getByLabel('New invitation link').textContent()) ?? '';
+  const link = await inviteLink(page);
 
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
   await ben.goto('/');
