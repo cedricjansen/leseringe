@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { finishBook, signUp, startBook } from './helpers.ts';
 
-test('FR-BOARD-008: a milestone is a full-width band in the ring\'s colour, with reactions and comments', async ({ page }) => {
+test('FR-BOARD-008: a milestone is a full-width band in the ring\'s colour, with reactions but no comments', async ({ page }) => {
   await signUp(page, 'Ada');
   await finishBook(page, await startBook(page, { title: 'Momo', ring: 'europe' }), { rating: 5 });
   await page.goto('/activity');
@@ -22,18 +22,10 @@ test('FR-BOARD-008: a milestone is a full-width band in the ring\'s colour, with
   // The shine sweeps over the whole band, its reactions included.
   const shine = await band.locator('.shine').boundingBox();
   expect(shine?.height).toBeCloseTo(box.height, 0);
-  // The comment bubble sits in the middle of its button, in line with the reaction button.
-  const bubble = band.getByRole('button', { name: 'Comments: 0' });
-  const sides = await bubble.evaluate((el) => {
-    const b = el.getBoundingClientRect();
-    const i = el.querySelector('svg')?.getBoundingClientRect();
-    const r = el.parentElement?.querySelector('.reacts')?.getBoundingClientRect();
-    return i && r ? { left: i.left - b.left, right: b.right - i.right, top: b.top - r.top, height: b.height - r.height } : null;
-  });
-  expect(sides).toEqual({ left: sides?.right, right: sides?.left, top: 0, height: 0 });
-  await band.getByRole('button', { name: 'Comments: 0' }).click();
-  await band.getByRole('textbox', { name: 'Write a comment' }).fill('Well done!');
-  await band.getByRole('button', { name: 'Send' }).click();
-  await expect(band.locator('.comment-body')).toHaveText('Well done!');
-  await expect(band.getByRole('button', { name: 'Comments: 1' })).toBeVisible();
+  // Reactions, but no comments (owner's decision).
+  await expect(band.getByRole('button', { name: /^Comments/ })).toHaveCount(0);
+  await band.getByRole('button', { name: 'Add reaction' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add reaction' });
+  await sheet.getByRole('group', { name: 'Common reactions' }).getByText('👏').click();
+  await expect(band.getByRole('button', { name: '👏 1: You' })).toHaveAttribute('aria-pressed', 'true');
 });

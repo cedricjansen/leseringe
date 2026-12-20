@@ -1,8 +1,6 @@
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
-import { EntryActions } from './Comments.tsx';
-import type { Person } from './mentions.ts';
-import type { Reaction } from './Reactions.tsx';
+import { Reactions, type Reaction } from './Reactions.tsx';
 import type { Book } from './types.ts';
 
 /** The rings on the medal: one, three in a row, or the five as on the logo. */
@@ -15,7 +13,7 @@ const MEDALS: Readonly<Record<number, { readonly box: string; readonly rings: re
 /**
  * FR-BOARD-008: a milestone as an achievement across the whole width of Activity, in the ring's
  * colour (all five colours for all five rings): a medal that pops in, a shine that sweeps over
- * it once, and reactions and comments like any entry.
+ * it once, and reactions.
  */
 export function MilestoneCard({
   kind,
@@ -24,8 +22,6 @@ export function MilestoneCard({
   book,
   at,
   reactions,
-  comments,
-  onPerson,
 }: {
   readonly kind: 'ring' | 'rings';
   /** The first ring (1) or the third (3); all five are `kind` "rings". */
@@ -34,8 +30,6 @@ export function MilestoneCard({
   readonly book: Book;
   readonly at: string;
   readonly reactions: readonly Reaction[];
-  readonly comments: number;
-  readonly onPerson?: ((person: Person) => void) | undefined;
 }) {
   const { t, language } = useI18n();
   const ring = t(`books.ring.${book.ring}`);
@@ -70,7 +64,10 @@ export function MilestoneCard({
           </p>
         </div>
       </div>
-      <EntryActions bookId={book.id} kind={kind} reactions={reactions} comments={comments} {...(onPerson ? { onPerson } : {})} />
+      {/* Reactions, but no comments (owner's decision). */}
+      <div className="entry-actions">
+        <Reactions path={`books/${book.id}/reactions/${kind}`} reactions={reactions} />
+      </div>
     </article>
   );
 }

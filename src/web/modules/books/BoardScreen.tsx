@@ -204,7 +204,7 @@ export function BoardScreen() {
                     </p>
                   )}
                   {event.kind === 'ring' || event.kind === 'rings' ? (
-                    <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} comments={event.comments} onPerson={onPerson} />
+                    <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} />
                   ) : (
                   <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
                     {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
