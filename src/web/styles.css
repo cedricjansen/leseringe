@@ -2901,3 +2901,16 @@ dl.facts dd {
 .list.shops svg {
   color: var(--sub);
 }
+
+/* FR-PAGE-002: the description's lines while the details load. */
+.details-loading .book-about {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.details-loading .chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}

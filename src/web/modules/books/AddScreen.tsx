@@ -6,7 +6,7 @@ import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
-import { booksChanged, loadRegions, onNextOffered, takeNext } from './data.ts';
+import { booksChanged, loadRegions, takeNext } from './data.ts';
 import { InfoGlyph } from '../../core/icons.tsx';
 import { openBook } from '../../core/navigate.ts';
 import { RingPicker } from './Rings.tsx';
@@ -135,17 +135,6 @@ export function AddScreen() {
       setStep('details');
     });
   const back = () => transition('back', () => setStep('search'));
-
-  // FR-PAGE-006: "Read this too" on a book's page opened over this screen.
-  useEffect(
-    () =>
-      onNextOffered(() => {
-        const offered = takeNext();
-        if (offered) choose({ title: offered.title, author: offered.author, coverUrl: offered.coverUrl, isbn: offered.isbn ?? null, own: false });
-      }),
-    // choose only sets state; listening once is enough.
-    [],
-  );
 
   const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
 

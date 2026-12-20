@@ -136,7 +136,8 @@ export function App({
 
   const BookPage = registry.find((m) => m.bookPage && enabled.includes(m.name))?.bookPage;
   const [pathname = '/', search = ''] = path.split(/(?=\?)/);
-  const book = BookPage ? bookFromLocation(pathname, search) : null;
+  // One reference per address, so the page does not ask for its book again on every redraw.
+  const book = useMemo(() => (BookPage ? bookFromLocation(pathname ?? '/', search ?? '') : null), [BookPage, pathname, search]);
   const bookKey = book ? path : null;
 
   const open = (next: TabId) => {

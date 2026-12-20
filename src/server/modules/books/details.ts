@@ -109,7 +109,7 @@ const OPEN_LIBRARY_LANGUAGES: Record<string, string> = { eng: 'en', ger: 'de', f
 
 /**
  * FR-PAGE-002: the details of a book, by ISBN, else by title and author. Empty if nothing is
- * found; `failed` when neither service could be asked, so the answer is not kept.
+ * found; `failed` when a service could not be asked, so the answer is not kept.
  */
 export async function fetchDetails(book: { isbn: string | null; title: string; author: string | null }, fetch: Fetch): Promise<{ details: BookDetails; failed: boolean }> {
   const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
@@ -133,7 +133,8 @@ export async function fetchDetails(book: { isbn: string | null; title: string; a
   ]);
   // Google Books first; Open Library fills the gaps. The year is the first publication's.
   const details = defined({ ...fromOpenLibrary, ...fromGoogle, year: fromOpenLibrary?.year ?? fromGoogle?.year, isbn: book.isbn ?? fromGoogle?.isbn });
-  return { details, failed: failures === 2 };
+  // Kept only when both services answered; after a failure the next visit asks again.
+  return { details, failed: failures > 0 };
 }
 
 /** The cache key of a book: its ISBN, else its cleaned title and author (FR-PAGE-007). */
