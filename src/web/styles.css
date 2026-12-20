@@ -1677,10 +1677,10 @@ main:has(.map-screen) {
   pointer-events: none;
 }
 
+/* Only the standard property: the build adds Safari's prefix; written both, it kept only the prefix. */
 .map-over .group-pill {
   background: var(--bar);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 2px 10px #0002;
 }
 
@@ -1692,7 +1692,6 @@ main:has(.map-screen) {
   flex-direction: column;
   background: var(--bar);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border-radius: 12px;
   box-shadow: 0 2px 10px #0003;
   overflow: hidden;
