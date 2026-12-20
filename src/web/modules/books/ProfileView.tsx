@@ -26,7 +26,7 @@ export function ProfileView({
   /** FR-STATUS-003: shown in place of "Reading now" while nothing is being read. */
   readonly whenNotReading?: ReactNode;
 }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const [season, setSeason] = useState<number | null>(null);
   // NFR-UX-009: a pull to refresh asks again.
   const refresh = useRefresh();
@@ -95,7 +95,7 @@ export function ProfileView({
           </div>
           <div>
             <dt className="sub">{t('books.stats.rating')}</dt>
-            <dd>{average === null ? '–' : average.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</dd>
+            <dd>{average === null ? '–' : average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</dd>
           </div>
         </dl>
         <Rings filled={profile.rings} pop={profile.season === profile.seasons[0] ? pop : null} />

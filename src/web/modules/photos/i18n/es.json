@@ -1,0 +1,15 @@
+{
+  "add": "Agregar foto",
+  "change": "Cambiar foto",
+  "remove": "Quitar foto",
+  "removeQuestion": "¿Quitar tu foto de perfil? Se mostrará tu inicial.",
+  "saving": "Guardando…",
+  "unreadable": "No se pudo leer esta imagen. Elige una foto (JPEG, PNG, HEIC o WebP).",
+  "tooMany": "Demasiadas fotos nuevas por ahora. Inténtalo más tarde.",
+  "failed": "No se pudo guardar la foto. Inténtalo de nuevo.",
+  "cropTitle": "Mover y hacer zoom",
+  "cropHint": "Arrastra la imagen a su lugar; haz zoom con dos dedos o con el control.",
+  "cropLabel": "Tu foto en su círculo",
+  "zoom": "Zoom",
+  "use": "Usar foto"
+}

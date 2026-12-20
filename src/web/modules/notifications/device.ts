@@ -73,7 +73,8 @@ export async function turnOn(publicKey: string, language: string): Promise<TurnO
     const result = await api('POST', 'notifications/devices', {
       endpoint: subscription.endpoint,
       keys: { p256dh: json.keys?.['p256dh'] ?? '', auth: json.keys?.['auth'] ?? '' },
-      language: language === 'de' ? 'de' : 'en',
+      // NFR-I18N-003: the device's notifications in the app's language.
+      language: language === 'de' || language === 'es' ? language : 'en',
     });
     return result.ok ? 'on' : 'failed';
   } catch {

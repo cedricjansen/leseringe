@@ -31,12 +31,12 @@ export function MilestoneCard({
   readonly at: string;
   readonly reactions: readonly Reaction[];
 }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const ring = t(`books.ring.${book.ring}`);
   const season = String(book.season ?? new Date(at).getFullYear());
   const count = kind === 'rings' ? 5 : place === 3 ? 3 : 1;
   const medal = MEDALS[count] ?? MEDALS[1] ?? { box: '0 0 100 100', rings: [] };
-  const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(at));
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(at));
   const title =
     kind === 'rings'
       ? t('books.milestone.rings', { name: user.displayName })

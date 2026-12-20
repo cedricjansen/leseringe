@@ -40,6 +40,17 @@ const TEXTS = {
     test: 'Notifications are on',
     testBody: 'This device will tell you what your groups are reading.',
   },
+  es: {
+    started: '{name} empezó a leer',
+    finished: '{name} terminó un libro',
+    reaction: '{name} reaccionó con {emoji}',
+    reactionBody: 'a “{title}”',
+    comment: '{name} comentó en “{title}”',
+    reply: '{name} te respondió en “{title}”',
+    mention: '{name} te mencionó en “{title}”',
+    test: 'Las notificaciones están activadas',
+    testBody: 'Este dispositivo te contará lo que leen tus grupos.',
+  },
   de: {
     started: '{name} liest ein neues Buch',
     finished: '{name} hat ein Buch beendet',

@@ -50,7 +50,7 @@ const searchKey = (query: string) => query.toLocaleLowerCase().replace(/\s+/gu, 
  * wanted, a country, and start reading. As in the mockup's add sheet.
  */
 export function AddScreen() {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   // FR-STATUS-003: a book suggested on the Me screen arrives filled in.
   const [suggested] = useState(takeNext);
   const [step, setStep] = useState<'search' | 'details'>(suggested ? 'details' : 'search');
@@ -139,7 +139,7 @@ export function AddScreen() {
     });
   const back = () => transition('back', () => setStep('search'));
 
-  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
+  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, locale) : []), [regions, locale]);
 
   async function start(event: FormEvent) {
     event.preventDefault();

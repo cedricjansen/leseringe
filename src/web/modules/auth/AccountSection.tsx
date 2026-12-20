@@ -319,14 +319,14 @@ function PasswordPage() {
 
 /** FR-ACC-005: see, add and remove passkeys; the last way to sign in stays. */
 function PasskeysPage() {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const { ask, dialog } = useConfirm();
   const pages = useMePages();
   const { account, reload } = useAccount();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const date = (iso: string) => new Date(iso).toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
   async function add() {
     if (busy) return;

@@ -12,9 +12,9 @@ export function flagOf(code: string): string {
   return String.fromCodePoint(...[...code].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
 }
 
-function namer(language: string): (code: string) => string {
+function namer(locale: string): (code: string) => string {
   try {
-    const names = new Intl.DisplayNames([language], { type: 'region' });
+    const names = new Intl.DisplayNames([locale], { type: 'region' });
     return (code) => names.of(code) ?? code;
   } catch {
     return (code) => code;
@@ -22,12 +22,12 @@ function namer(language: string): (code: string) => string {
 }
 
 /** Countries of the given rings, by name in the reader's language, sorted within each ring. */
-export function countryOptions(rings: readonly string[], countries: Readonly<Record<string, readonly string[]>>, language: string): CountryOption[] {
-  const name = namer(language);
+export function countryOptions(rings: readonly string[], countries: Readonly<Record<string, readonly string[]>>, locale: string): CountryOption[] {
+  const name = namer(locale);
   return rings.flatMap((ring) =>
     (countries[ring] ?? [])
       .map((code) => ({ ring, code, name: name(code), flag: flagOf(code) }))
-      .sort((a, b) => a.name.localeCompare(b.name, language)),
+      .sort((a, b) => a.name.localeCompare(b.name, locale)),
   );
 }
 

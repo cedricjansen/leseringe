@@ -35,8 +35,8 @@ export interface BoardEvent {
 }
 
 /** FR-BOARD-003: entries grouped by month, in the reader's language. */
-export function byMonth(events: readonly BoardEvent[], language: string): { month: string; events: BoardEvent[] }[] {
-  const format = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' });
+export function byMonth(events: readonly BoardEvent[], locale: string): { month: string; events: BoardEvent[] }[] {
+  const format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
   const months: { month: string; events: BoardEvent[] }[] = [];
   for (const event of events) {
     const month = format.format(new Date(event.at));
@@ -52,7 +52,7 @@ export function byMonth(events: readonly BoardEvent[], language: string): { mont
  * group, or all groups, started and finished, newest first. Older entries load on scroll.
  */
 export function BoardScreen() {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const groups = useGroupSwitcher();
   const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
   const [events, setEvents] = useState<readonly BoardEvent[] | null>(null);
@@ -131,8 +131,8 @@ export function BoardScreen() {
     });
   }, []);
 
-  const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' });
-  const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
 
   // FR-COMMENT-008: a mentioned person's profile opens over Activity; Back returns to the same place.
   const views = usePersonViews();
@@ -190,7 +190,7 @@ export function BoardScreen() {
       )}
       {events && events.length > 0 && (
         <div className="tl">
-          {byMonth(events, language).map(({ month, events: inMonth }) => (
+          {byMonth(events, locale).map(({ month, events: inMonth }) => (
             <section key={month} aria-label={month}>
               <h2>{month}</h2>
               {inMonth.map((event) => {

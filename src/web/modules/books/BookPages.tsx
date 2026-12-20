@@ -125,7 +125,7 @@ export function FinishPage({ book, ringFilled }: { readonly book: Book; readonly
 
 /** FR-BOOK-008: edit, un-finish or delete one's own book. */
 export function EditPage({ book }: { readonly book: Book }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const pages = useMePages();
   const { ask, dialog } = useConfirm();
   const [title, setTitle] = useState(book.title);
@@ -146,7 +146,7 @@ export function EditPage({ book }: { readonly book: Book }) {
       current = false;
     };
   }, []);
-  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, language) : []), [regions, language]);
+  const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, locale) : []), [regions, locale]);
 
   const run = async (call: () => Promise<{ ok: boolean } | null>) => {
     if (busy) return;

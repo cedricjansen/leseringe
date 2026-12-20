@@ -10,8 +10,9 @@ export interface Subscription {
   readonly language: Language;
 }
 
-export type Language = 'en' | 'de';
-export const LANGUAGES: readonly Language[] = ['en', 'de'];
+/** NFR-I18N-003: the languages a device's notifications are written in. */
+export type Language = 'en' | 'de' | 'es';
+export const LANGUAGES: readonly Language[] = ['en', 'de', 'es'];
 
 /** FR-NOTIF-001: what a person is told about. */
 export interface NotificationSettings {

@@ -690,7 +690,7 @@ interface ActiveLink {
 
 /** FR-RBAC-005: the admin creates links, shares them, sees who joined, and revokes them. */
 function InvitationLinks({ groupId }: { readonly groupId: string }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const { ask, dialog } = useConfirm();
   const [links, setLinks] = useState<readonly ActiveLink[]>([]);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -720,7 +720,7 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
     if (list) setLinks(list);
   };
 
-  const date = (iso: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(iso));
+  const date = (iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 
   // One link per group: a new one replaces the current one, which then stops working.
   const current = links[0];

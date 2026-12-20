@@ -41,9 +41,9 @@ function readColours(): MapColours {
 }
 
 /** A country's name in the reader's language. */
-function countryName(code: string, language: string): string {
+function countryName(code: string, locale: string): string {
   try {
-    return new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code;
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -63,7 +63,7 @@ function throughApp(url: string): { url: string } {
  * clusters. Tapping a pin or cluster lists its books.
  */
 export default function MapScreen() {
-  const { t, language } = useI18n();
+  const { t, language, locale } = useI18n();
   const { user: me } = useSession();
   const groups = useGroupSwitcher();
   const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
@@ -88,17 +88,17 @@ export default function MapScreen() {
   // load, and its "load" event comes only once.)
   const ready = useRef(false);
   const photos = usePhotoVersions();
-  const labels = useRef({ t, language, photos });
+  const labels = useRef({ t, language, locale, photos });
   useEffect(() => {
     const changedPhotos = labels.current.photos !== photos;
-    labels.current = { t, language, photos };
+    labels.current = { t, language, locale, photos };
     // FR-PROF-002: a new photo shows on the pins at once: they are drawn afresh.
     if (changedPhotos && map.current) {
       for (const marker of markers.current.values()) marker.remove();
       markers.current.clear();
       map.current.triggerRepaint();
     }
-  }, [t, language, photos]);
+  }, [t, language, locale, photos]);
 
   useEffect(() => onBooksChanged(() => setChanges((n) => n + 1)), []);
 
@@ -321,7 +321,7 @@ export default function MapScreen() {
         setMoveError(null);
       } else {
         marker.setLngLat([...(placed.current ?? placeOf(pin))] as [number, number]);
-        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.language) }));
+        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.locale) }));
       }
     };
     const onTap = (event: { lngLat: { lng: number; lat: number } }) => {
@@ -331,7 +331,7 @@ export default function MapScreen() {
         marker.setLngLat([...at] as [number, number]);
         setMoveError(null);
       } else {
-        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.language) }));
+        setMoveError(labels.current.t('map.outside', { country: countryName(pin.book.country ?? '', labels.current.locale) }));
       }
     };
     marker.on('drag', onDrag);
@@ -382,7 +382,7 @@ export default function MapScreen() {
         : await api<{ pin: LonLat | null }>('DELETE', `books/${move.pin.book.id}/pin`);
     setSaving(false);
     if (!result.ok) {
-      setMoveError(t(result.data.error === 'outside_country' ? 'map.outside' : 'map.moveFailed', { country: countryName(move.pin.book.country ?? '', language) }));
+      setMoveError(t(result.data.error === 'outside_country' ? 'map.outside' : 'map.moveFailed', { country: countryName(move.pin.book.country ?? '', locale) }));
       return;
     }
     const id = move.pin.book.id;
@@ -410,7 +410,7 @@ export default function MapScreen() {
     else instance.zoomOut();
   };
 
-  const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' });
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
   return (
     <div className="map-screen">
@@ -469,7 +469,7 @@ export default function MapScreen() {
       )}
       {move && (
         <div className="map-books map-move" role="region" aria-label={t('map.moveLabel')}>
-          <p>{t('map.moveHint', { title: move.pin.book.title, country: countryName(move.pin.book.country ?? '', language) })}</p>
+          <p>{t('map.moveHint', { title: move.pin.book.title, country: countryName(move.pin.book.country ?? '', locale) })}</p>
           {moveError && (
             <p className="error" role="alert">
               {moveError}

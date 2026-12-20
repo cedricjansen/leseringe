@@ -61,9 +61,9 @@ function source(book: BookRef, what: 'page' | 'details', group: string): string 
 }
 
 /** Text in the language of the app: a language's or a country's name. */
-function named(language: string, type: 'language' | 'region', code: string): string {
+function named(locale: string, type: 'language' | 'region', code: string): string {
   try {
-    return new Intl.DisplayNames([language], { type }).of(code) ?? code;
+    return new Intl.DisplayNames([locale], { type }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -74,7 +74,7 @@ function named(language: string, type: 'language' | 'region', code: string): str
  * the chosen group (FR-GROUP-004), who reads or read it, and "Read this too".
  */
 export function BookPage({ book, back }: BookPageProps) {
-  const { t, language } = useI18n();
+  const { t, language, locale } = useI18n();
   const { user } = useSession();
   const groups = useGroupSwitcher();
   const person = usePersonViews();
@@ -131,13 +131,13 @@ export function BookPage({ book, back }: BookPageProps) {
     );
   }
 
-  const average = page?.rating ? page.rating.average.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+  const average = page?.rating ? page.rating.average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const facts: [string, string][] = details
     ? [
         ...(details.publisher ? [[t('books.page.publisher'), details.publisher] as [string, string]] : []),
         ...(details.year ? [[t('books.page.year'), String(details.year)] as [string, string]] : []),
-        ...(details.pages ? [[t('books.page.pages'), details.pages.toLocaleString(language)] as [string, string]] : []),
-        ...(details.language ? [[t('books.page.language'), named(language, 'language', details.language)] as [string, string]] : []),
+        ...(details.pages ? [[t('books.page.pages'), details.pages.toLocaleString(locale)] as [string, string]] : []),
+        ...(details.language ? [[t('books.page.language'), named(locale, 'language', details.language)] as [string, string]] : []),
         ...((page?.isbn ?? details.isbn) ? [[t('books.page.isbn'), (page?.isbn ?? details.isbn) as string] as [string, string]] : []),
       ]
     : [];
@@ -203,7 +203,7 @@ export function BookPage({ book, back }: BookPageProps) {
                         {[
                           t(reader.status === 'started' ? 'books.page.reading' : 'books.page.finished'),
                           t(`books.ring.${reader.ring}`),
-                          reader.country ? `${flagOf(reader.country)} ${named(language, 'region', reader.country)}` : null,
+                          reader.country ? `${flagOf(reader.country)} ${named(locale, 'region', reader.country)}` : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
