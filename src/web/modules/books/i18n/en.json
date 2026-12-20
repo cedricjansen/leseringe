@@ -118,5 +118,10 @@
   "comments.someone": "someone",
   "comments.mentionList": "Mention someone",
   "newActivity": "new activity",
-  "newSince": "New since your last visit"
+  "newSince": "New since your last visit",
+  "milestone.badge": "Achievement",
+  "milestone.ring": "{name} filled the {ring} ring",
+  "milestone.ringSub": "First {ring} book of {season}: {title}",
+  "milestone.rings": "{name} filled all five rings!",
+  "milestone.ringsSub": "Season {season} complete with {title}"
 }

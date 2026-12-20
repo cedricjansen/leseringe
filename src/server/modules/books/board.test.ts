@@ -34,7 +34,7 @@ afterAll(async () => {
 });
 
 const person = async (name: string) => (await createUser(database.pool, { displayName: name })).id;
-const call = (method: 'GET' | 'POST', url: string, user: string | null, payload?: object) =>
+const call = (method: 'GET' | 'POST' | 'PUT', url: string, user: string | null, payload?: object) =>
   app.inject({ method, url: `/api/books${url}`, headers: { ...sameOrigin, ...(user ? { 'x-test-user': user } : {}) }, ...(payload ? { payload } : {}) });
 async function group(admin: string, ...members: string[]) {
   const { group: made } = await createGroup(database.pool, { name: 'Readers', visibility: 'private', creatorId: admin });
@@ -42,10 +42,10 @@ async function group(admin: string, ...members: string[]) {
   return made.id;
 }
 /** A book started and maybe finished at given times. */
-async function book(user: string, title: string, startedAt: string, finishedAt?: string) {
+async function book(user: string, title: string, startedAt: string, finishedAt?: string, ring = 'asia') {
   const { rows } = await database.pool.query<{ id: string }>(
-    `INSERT INTO books (user_id, title, ring, status, started_at, finished_at) VALUES ($1, $2, 'asia', $3, $4, $5) RETURNING id`,
-    [user, title, finishedAt ? 'finished' : 'started', startedAt, finishedAt ?? null],
+    `INSERT INTO books (user_id, title, ring, status, started_at, finished_at) VALUES ($1, $2, $6, $3, $4, $5) RETURNING id`,
+    [user, title, finishedAt ? 'finished' : 'started', startedAt, finishedAt ?? null, ring],
   );
   return rows[0]?.id ?? '';
 }
@@ -64,7 +64,8 @@ describe('FR-BOARD-003: a timeline, newest first; starting and finishing are sep
     await book(ada, 'Old', '2027-01-05T10:00:00Z', '2027-02-01T10:00:00Z');
     await book(ben, 'New', '2027-03-01T10:00:00Z');
     const result = await board(ada, `?group=${groupId}`);
-    expect(lines(result)).toEqual(['Ben:New:started', 'Ada:Old:finished', 'Ada:Old:started']);
+    // FR-BOARD-008: Ada's first Asia book of the season is a milestone too, shown above its finish.
+    expect(lines(result)).toEqual(['Ben:New:started', 'Ada:Old:ring', 'Ada:Old:finished', 'Ada:Old:started']);
     expect(result.events[0]?.at).toBe('2027-03-01T10:00:00.000000Z');
     expect(result.next).toBeNull();
   });
@@ -157,5 +158,29 @@ describe('FR-MAP-002, FR-GROUP-004, FR-GROUP-003: the map\'s pins for one group 
     expect(await pins(stranger)).toEqual(['Stranger:Secret:started']);
     expect((await call('GET', `/map?group=${first}`, stranger)).statusCode).toBe(404);
     expect((await call('GET', '/map', null)).statusCode).toBe(401);
+  });
+});
+
+describe('FR-BOARD-008: milestones', () => {
+  it('the first book of each ring in a season, and the one filling all five; gone when the finish goes', async () => {
+    const ada = await person('Ada');
+    const rings = ['europe', 'africa', 'americas', 'asia', 'oceania'];
+    const ids: string[] = [];
+    for (const [index, ring] of rings.entries()) {
+      ids.push(await book(ada, `B${String(index)}`, `2027-0${String(index + 1)}-01T10:00:00Z`, `2027-0${String(index + 1)}-02T10:00:00Z`, ring));
+    }
+    // A second Europe book is no milestone; a 2028 book starts the next season's rings.
+    await book(ada, 'Again', '2027-07-01T10:00:00Z', '2027-07-02T10:00:00Z', 'europe');
+    await book(ada, 'Next', '2028-01-01T10:00:00Z', '2028-01-05T10:00:00Z', 'europe');
+    const milestones = (b: Board) => lines(b).filter((l) => l.endsWith(':ring') || l.endsWith(':rings'));
+    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B4:rings', 'Ada:B4:ring', 'Ada:B3:ring', 'Ada:B2:ring', 'Ada:B1:ring', 'Ada:B0:ring']);
+
+    // Reactions and comments work on a milestone while it exists.
+    const fifth = ids[4] ?? '';
+    expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(200);
+    expect((await call('PUT', `/${ids[0] ?? ''}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
+    await database.pool.query(`UPDATE books SET ring = 'asia' WHERE id = $1`, [fifth]);
+    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B3:ring', 'Ada:B2:ring', 'Ada:B1:ring', 'Ada:B0:ring']);
+    expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
   });
 });

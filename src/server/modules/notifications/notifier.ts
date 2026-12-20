@@ -4,7 +4,7 @@ import { findUser } from '../auth/index.ts';
 import { peopleOf } from '../groups/index.ts';
 import { devicesFor, devicesOf, forgetEndpoint, type Subscription, type Topic } from './db/notifications.ts';
 import type { Sender } from './push.ts';
-import { messageOf, type NotificationEvent } from './texts.ts';
+import { messageOf, type EntryKind, type NotificationEvent } from './texts.ts';
 
 /** What other modules tell this one; each call returns at once, sending happens afterwards. */
 export interface Notifier {
@@ -13,7 +13,7 @@ export interface Notifier {
   /** FR-NOTIF-001: someone finished a book; their groups hear of it. */
   finished(actorId: string, book: { readonly id: string; readonly title: string }): void;
   /** Someone reacted to an entry; its owner hears of it. */
-  reacted(actorId: string, ownerId: string, entry: { readonly bookId: string; readonly kind: 'started' | 'finished'; readonly title: string }, emoji: string): void;
+  reacted(actorId: string, ownerId: string, entry: { readonly bookId: string; readonly kind: EntryKind; readonly title: string }, emoji: string): void;
   /**
    * FR-COMMENT-005, FR-COMMENT-008: someone wrote a comment. Those newly mentioned hear "mentioned
    * you"; the author of the comment it answers "replied to you"; the entry's owner "commented".
@@ -21,7 +21,7 @@ export interface Notifier {
    */
   commented(
     actorId: string,
-    entry: { readonly bookId: string; readonly kind: 'started' | 'finished'; readonly title: string; readonly owner: string },
+    entry: { readonly bookId: string; readonly kind: EntryKind; readonly title: string; readonly owner: string },
     comment: { readonly id: string; readonly body: string; readonly answers: string | null; readonly mentioned: readonly string[]; readonly edit?: boolean },
   ): void;
 }

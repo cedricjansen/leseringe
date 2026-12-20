@@ -6,9 +6,18 @@ import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
  * a tap at its centre would not reach, because something floats over it.
  */
 async function coveredAtEnd(page: Page): Promise<string[]> {
-  await page.locator('#main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
-  // Let the bars settle after the scroll (they fold or come back).
-  await page.waitForTimeout(500);
+  // To the very end: reaching it may load older entries (FR-BOARD-001), so again until nothing more comes.
+  let height = -1;
+  for (let tries = 0; tries < 6; tries++) {
+    const now = await page.locator('#main').evaluate((main) => {
+      main.scrollTo(0, main.scrollHeight);
+      return main.scrollHeight;
+    });
+    // Let the bars settle after the scroll (they fold or come back), and older entries arrive.
+    await page.waitForTimeout(500);
+    if (now === height) break;
+    height = now;
+  }
   return page.evaluate(() => {
     const main = document.getElementById('main');
     if (!main) return ['no main'];

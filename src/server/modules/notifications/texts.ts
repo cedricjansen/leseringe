@@ -10,16 +10,19 @@ export interface Message {
   readonly url: string;
 }
 
+/** What an Activity entry is about: a start, a finish or a milestone (FR-BOARD-008). */
+export type EntryKind = 'started' | 'finished' | 'ring' | 'rings';
+
 export type NotificationEvent =
   | { readonly kind: 'started' | 'finished'; readonly name: string; readonly bookId: string; readonly title: string }
-  | { readonly kind: 'reaction'; readonly name: string; readonly bookId: string; readonly title: string; readonly emoji: string; readonly entry: 'started' | 'finished' }
+  | { readonly kind: 'reaction'; readonly name: string; readonly bookId: string; readonly title: string; readonly emoji: string; readonly entry: EntryKind }
   | {
       /** FR-COMMENT-005, FR-COMMENT-008: a comment on one's entry, a reply to one, or a mention. */
       readonly kind: 'comment' | 'reply' | 'mention';
       readonly name: string;
       readonly bookId: string;
       readonly title: string;
-      readonly entry: 'started' | 'finished';
+      readonly entry: EntryKind;
       /** The comment's start, mentions written as "@Name". */
       readonly text: string;
     }
