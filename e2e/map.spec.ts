@@ -117,3 +117,43 @@ test('FR-MAP-003: the group switcher and zoom buttons over the map are frosted, 
     expect(await page.locator(selector).evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
   }
 });
+
+test('FR-MAP-002, FR-PAGE-001: a book finished from the map shows as finished, and its page from the map scrolls', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await startBook(page, { title: 'Der Schwarm', ring: 'europe', country: 'DE' });
+  await page.goto('/map');
+  // Finished from the map's own "Reading now" row.
+  await page.getByRole('button', { name: /^Reading now: Der Schwarm/ }).click();
+  await page.getByRole('button', { name: 'Mark as finished' }).click();
+  // FR-RING-002: finishing shows the profile; back on the map, the pin knows the book is finished.
+  await expect(page.getByRole('heading', { level: 1, name: 'Me' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Map' }).click();
+  await page.getByRole('button', { name: 'Ada finished Der Schwarm' }).dispatchEvent('click');
+  const books = page.getByRole('region', { name: 'Books here' });
+  await expect(books).toContainText('Ada · finished');
+
+  // FR-PAGE-001: the book's page from the map scrolls like any page.
+  await books.getByRole('button', { name: 'Book page: Der Schwarm' }).click();
+  await expect(page.getByText('You finished this')).toBeVisible();
+  const main = page.locator('main');
+  await expect.poll(() => main.evaluate((m) => getComputedStyle(m).overflowY)).not.toBe('hidden');
+  await page.getByRole('button', { name: 'Back to Map' }).click();
+  await expect(page.getByRole('region', { name: "World map with everyone's books" })).toBeVisible();
+  await expect.poll(() => main.evaluate((m) => getComputedStyle(m).overflowY)).toBe('hidden');
+});
+
+test('FR-MAP-002: a book finished meanwhile shows as finished after a refresh, its pin and the open list too', async ({ page }) => {
+  await signUp(page, 'Ada');
+  const faust = await startBook(page, { title: 'Faust', ring: 'europe', country: 'DE' });
+  await page.goto('/map');
+  await page.getByRole('button', { name: 'Ada is reading Faust' }).dispatchEvent('click');
+  const books = page.getByRole('region', { name: 'Books here' });
+  await expect(books).toContainText('Ada · started');
+  // Finished elsewhere (another device); a pull to refresh asks again (NFR-UX-009).
+  await finishBook(page, faust);
+  await page.evaluate(() => window.dispatchEvent(new Event('leseringe:refresh')));
+  await expect(page.getByRole('button', { name: 'Ada finished Faust' })).toHaveClass(/\bdone\b/);
+  await expect(books).toContainText('Ada · finished');
+  await page.getByRole('button', { name: 'Ada finished Faust' }).dispatchEvent('click');
+  await expect(books).toContainText('Ada · finished');
+});

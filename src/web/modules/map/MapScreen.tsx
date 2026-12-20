@@ -137,7 +137,12 @@ export default function MapScreen() {
       const properties = feature.properties as Record<string, unknown>;
       const [lon = 0, lat = 0] = (feature.geometry as { coordinates: number[] }).coordinates;
       const clusterId = typeof properties['cluster_id'] === 'number' ? properties['cluster_id'] : null;
-      const key = clusterId === null ? `p${String(properties['book'])}` : `c${String(clusterId)}`;
+      // A pin is drawn afresh when its book changes state (started, finished), a cluster when its
+      // books change: the key names what the marker shows (FR-MAP-002, FR-MAP-004).
+      const key =
+        clusterId === null
+          ? `p${String(properties['book'])}:${String(properties['done'])}`
+          : `c${String(clusterId)}:${String(properties['point_count'])}:${RINGS.map((ring) => String(properties[ring] ?? 0)).join(',')}`;
       if (keep.has(key)) continue;
       keep.add(key);
       // A pin already drawn follows its place: it may just have been moved (FR-MAP-006).
@@ -170,9 +175,11 @@ export default function MapScreen() {
           label: text(done ? 'map.pinFinished' : 'map.pinStarted', { name: pin.user.displayName, title: pin.book.title }),
           photo: photoUrl(pin.user.id, versions),
         });
+        const bookId = pin.book.id;
         element.addEventListener('click', (event) => {
           event.stopPropagation();
-          setShown([pin]);
+          // The book as it is now, not as it was when the pin was drawn.
+          setShown([byBook.current.get(bookId) ?? pin]);
         });
       }
       markers.current.set(key, new Marker({ element }).setLngLat([lon, lat]).addTo(instance));
@@ -235,6 +242,12 @@ export default function MapScreen() {
     const instance = map.current;
     if (!instance || !pins) return undefined;
     byBook.current = new Map(pins.map((pin) => [pin.book.id, pin]));
+    // The open list follows: a book just finished shows as finished, a deleted one goes.
+    setShown((current) => {
+      if (!current) return current;
+      const fresh = current.map((pin) => byBook.current.get(pin.book.id)).filter((pin): pin is MapPin => pin !== undefined);
+      return fresh.length > 0 ? fresh : null;
+    });
     const data = pinFeatures(pins);
     const place = () => {
       const source = instance.getSource('pins') as GeoJSONSource | undefined;

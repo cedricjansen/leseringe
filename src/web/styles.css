@@ -364,8 +364,9 @@ h2 {
   z-index: 10;
 }
 
-.app:has(.map-screen)::before,
-.app:has(.map-screen)::after {
+/* Only while the map shows: a book page opened over it scrolls as any page (FR-PAGE-001). */
+.app:has(.beneath:not([hidden]) > .map-screen)::before,
+.app:has(.beneath:not([hidden]) > .map-screen)::after {
   display: none;
 }
 
@@ -2001,7 +2002,7 @@ textarea.field {
 }
 
 /* The Map tab (T16): the map fills the screen behind the bars (FR-MAP-003). */
-main:has(.map-screen) {
+main:has(.beneath:not([hidden]) > .map-screen) {
   padding: 0;
   overflow: hidden;
 }
