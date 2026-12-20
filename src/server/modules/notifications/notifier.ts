@@ -14,7 +14,21 @@ export interface Notifier {
   finished(actorId: string, book: { readonly id: string; readonly title: string }): void;
   /** Someone reacted to an entry; its owner hears of it. */
   reacted(actorId: string, ownerId: string, entry: { readonly bookId: string; readonly kind: 'started' | 'finished'; readonly title: string }, emoji: string): void;
+  /**
+   * FR-COMMENT-005, FR-COMMENT-008: someone wrote a comment. Those newly mentioned hear "mentioned
+   * you"; the author of the comment it answers "replied to you"; the entry's owner "commented".
+   * Each person hears once, the first that applies. An edit tells only the newly mentioned.
+   */
+  commented(
+    actorId: string,
+    entry: { readonly bookId: string; readonly kind: 'started' | 'finished'; readonly title: string; readonly owner: string },
+    comment: { readonly id: string; readonly body: string; readonly answers: string | null; readonly mentioned: readonly string[]; readonly edit?: boolean },
+  ): void;
 }
+
+/** How much of a comment a notification shows. */
+const EXCERPT = 100;
+const MENTION = /<@([0-9a-f-]{36})>/gi;
 
 /** The same news is sent once within this time: e.g. a book finished, un-finished and finished again. */
 export const REPEAT_MS = 60 * 60_000;
@@ -35,7 +49,7 @@ export async function deliver(db: Queryable, log: Logger, send: Sender, devices:
   return results.filter(([, result]) => result === 'sent').length;
 }
 
-export function createNotifier({ db, log, send, now = Date.now }: NotifierOptions): Notifier & { idle(): Promise<void>; test(userId: string): Promise<number> } {
+export function createNotifier({ db, log, send: sender, now = Date.now }: NotifierOptions): Notifier & { idle(): Promise<void>; test(userId: string): Promise<number> } {
   const recent = new Map<string, number>();
   const pending = new Set<Promise<void>>();
 
@@ -63,7 +77,7 @@ export function createNotifier({ db, log, send, now = Date.now }: NotifierOption
       if (devices.length === 0) return;
       const actor = await findUser(db, actorId);
       if (!actor) return;
-      await deliver(db, log, send, devices, event(actor.displayName));
+      await deliver(db, log, sender, devices, event(actor.displayName));
     });
   };
 
@@ -80,7 +94,35 @@ export function createNotifier({ db, log, send, now = Date.now }: NotifierOption
         (name) => ({ kind: 'reaction', name, bookId: entry.bookId, title: entry.title, emoji, entry: entry.kind }),
         actorId,
       ),
-    test: async (userId) => deliver(db, log, send, await devicesOf(db, userId), { kind: 'test' }),
+    commented: (actorId, entry, comment) => {
+      if (!fresh(`comment-${comment.id}${comment.edit ? `-${comment.body.length}-${comment.mentioned.join()}` : ''}`)) return;
+      later(async () => {
+        const actor = await findUser(db, actorId);
+        if (!actor) return;
+        // The comment's start, its mentions written with names.
+        const names = new Map<string, string>();
+        for (const id of comment.mentioned) {
+          const person = await findUser(db, id);
+          if (person) names.set(id.toLowerCase(), person.displayName);
+        }
+        const plain = comment.body.replace(MENTION, (_, id: string) => `@${names.get(id.toLowerCase()) ?? '…'}`).replace(/\s+/g, ' ');
+        const chars = Array.from(plain);
+        const text = chars.length > EXCERPT ? `${chars.slice(0, EXCERPT - 1).join('').trimEnd()}…` : plain;
+        const told = new Set<string>([actorId]);
+        const notify = async (people: readonly string[], topic: Topic, kind: 'comment' | 'reply' | 'mention') => {
+          const now = people.filter((p) => !told.has(p));
+          for (const person of now) told.add(person);
+          if (now.length === 0) return;
+          const devices = await devicesFor(db, now, topic);
+          if (devices.length > 0) await deliver(db, log, sender, devices, { kind, name: actor.displayName, bookId: entry.bookId, title: entry.title, entry: entry.kind, text });
+        };
+        await notify(comment.mentioned, 'mentions', 'mention');
+        if (comment.edit) return;
+        if (comment.answers) await notify([comment.answers], 'comments', 'reply');
+        await notify([entry.owner], 'comments', 'comment');
+      });
+    },
+    test: async (userId) => deliver(db, log, sender, await devicesOf(db, userId), { kind: 'test' }),
     /** Waits for messages still being sent (tests, shutdown). */
     idle: async () => {
       while (pending.size > 0) await Promise.all([...pending]);

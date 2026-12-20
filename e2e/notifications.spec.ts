@@ -55,11 +55,14 @@ test('FR-NOTIF-001: notifications are switched on per device, and each kind can 
   await expect(page.getByRole('switch', { name: 'Reactions to my posts' })).toHaveCount(0);
   await device.click();
   await expect(device).toBeChecked();
-  for (const name of ['Reactions to my posts', 'Someone finished a book', 'Someone started a book']) {
+  // FR-COMMENT-005, FR-COMMENT-008: comments and mentions are switchable too.
+  for (const name of ['Reactions to my posts', 'Comments and replies to me', 'Mentions of me', 'Someone finished a book', 'Someone started a book']) {
     await expect(page.getByRole('switch', { name })).toBeChecked();
   }
   await page.getByRole('switch', { name: 'Someone started a book' }).click();
   await expect(page.getByRole('switch', { name: 'Someone started a book' })).not.toBeChecked();
+  await page.waitForResponse((r) => r.url().endsWith('/api/notifications/settings'));
+  await page.getByRole('switch', { name: 'Mentions of me' }).click();
   await page.waitForResponse((r) => r.url().endsWith('/api/notifications/settings'));
 
   // Both are kept: the device is still on after a reload, and the choice too.
@@ -67,6 +70,8 @@ test('FR-NOTIF-001: notifications are switched on per device, and each kind can 
   await expect(device).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Someone started a book' })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: 'Someone finished a book' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Mentions of me' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Comments and replies to me' })).toBeChecked();
 
   await device.click();
   await expect(device).not.toBeChecked();

@@ -47,14 +47,19 @@ export async function mentionable(db: Queryable, owner: string, writer: string):
   return rows.map((row) => ({ id: row.id, displayName: row.display_name }));
 }
 
-/** FR-COMMENT-008: keeps a comment's mentions in step with its text, only of people allowed. */
-export async function saveMentions(db: Queryable, commentId: string, body: string, allowed: readonly string[]): Promise<void> {
+/**
+ * FR-COMMENT-008: keeps a comment's mentions in step with its text, only of people allowed.
+ * Returns those mentioned now who were not before (to be told, FR-COMMENT-005).
+ */
+export async function saveMentions(db: Queryable, commentId: string, body: string, allowed: readonly string[]): Promise<string[]> {
   const may = new Set(allowed.map((a) => a.toLowerCase()));
   const ids = mentionedIn(body).filter((m) => may.has(m));
-  await db.query(`DELETE FROM comment_mentions WHERE comment_id = $1`, [commentId]);
+  const before = await db.query<{ user_id: string }>(`DELETE FROM comment_mentions WHERE comment_id = $1 RETURNING user_id`, [commentId]);
   if (ids.length > 0) {
     await db.query(`INSERT INTO comment_mentions (comment_id, user_id) SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, [commentId, ids]);
   }
+  const had = new Set(before.rows.map((r) => r.user_id.toLowerCase()));
+  return ids.filter((id) => !had.has(id));
 }
 
 const EXCERPT = 80;

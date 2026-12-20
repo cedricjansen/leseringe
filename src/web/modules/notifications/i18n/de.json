@@ -10,5 +10,7 @@
   "failed": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
   "tooMany": "Genug Tests für jetzt. Bitte später noch einmal.",
   "homeScreenFirst": "Auf iPhone und iPad füge die App zuerst zum Home-Bildschirm hinzu und öffne sie von dort; dann lassen sich Benachrichtigungen hier einschalten.",
-  "unsupported": "Dieser Browser kann keine Benachrichtigungen zeigen."
+  "unsupported": "Dieser Browser kann keine Benachrichtigungen zeigen.",
+  "comments": "Kommentare und Antworten an mich",
+  "mentions": "Erwähnungen von mir"
 }

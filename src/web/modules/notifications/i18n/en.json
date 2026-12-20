@@ -10,5 +10,7 @@
   "failed": "That did not work. Please try again.",
   "tooMany": "Enough tests for now. Please try again later.",
   "homeScreenFirst": "On iPhone and iPad, add the app to your home screen first and open it from there; then notifications can be switched on here.",
-  "unsupported": "This browser cannot show notifications."
+  "unsupported": "This browser cannot show notifications.",
+  "comments": "Comments and replies to me",
+  "mentions": "Mentions of me"
 }

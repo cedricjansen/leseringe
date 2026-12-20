@@ -554,16 +554,25 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const entry = await reactable(me(request), bookId, kind);
       if (!entry) return reply.code(404).send(notFound);
       // A reply answers a comment the writer can see.
+      let answeredAuthor: string | null = null;
       if (answers !== undefined) {
         const answered = await commentOf(ctx.db, answers);
         if (!answered || answered.bookId !== bookId || answered.kind !== kind || !(await sharesGroup(ctx.db, me(request), answered.author))) {
           return reply.code(404).send(notFound);
         }
+        // A deleted comment's author is not told of replies to it.
+        if (!answered.deleted) answeredAuthor = answered.author;
       }
       const made = await addComment(ctx.db, { bookId, kind, userId: me(request), body, parentId: answers ?? null });
       if (made === 'no_parent') return reply.code(404).send(notFound);
       // FR-COMMENT-008: only people who may see the entry and the comment are mentioned.
-      await saveMentions(ctx.db, made, body, (await mentionable(ctx.db, entry.owner, me(request))).map((p) => p.id));
+      const mentioned = await saveMentions(ctx.db, made, body, (await mentionable(ctx.db, entry.owner, me(request))).map((p) => p.id));
+      // FR-COMMENT-005, FR-COMMENT-008: the mentioned, the answered and the entry's owner hear of it.
+      ctx.services.notifier?.commented(
+        me(request),
+        { bookId, kind, title: entry.title, owner: entry.owner },
+        { id: made, body, answers: answeredAuthor, mentioned },
+      );
       return reply.code(201).send({ id: made, comments: await thread(me(request), { bookId, kind, owner: entry.owner }) });
     },
   );
@@ -585,7 +594,16 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const comment = await visibleComment(me(request), commentId);
       if (!comment) return reply.code(404).send(notFound);
       if (!(await editComment(ctx.db, commentId, me(request), body))) return reply.code(403).send({ error: 'forbidden' });
-      await saveMentions(ctx.db, commentId, body, (await mentionable(ctx.db, comment.owner, me(request))).map((p) => p.id));
+      const added = await saveMentions(ctx.db, commentId, body, (await mentionable(ctx.db, comment.owner, me(request))).map((p) => p.id));
+      // FR-COMMENT-008: those mentioned by the edit are told; nobody else hears of an edit.
+      const edited = added.length > 0 ? await entryOf(ctx.db, comment.bookId, comment.kind) : undefined;
+      if (edited) {
+        ctx.services.notifier?.commented(
+          me(request),
+          { bookId: comment.bookId, kind: comment.kind, title: edited.title, owner: comment.owner },
+          { id: commentId, body, answers: null, mentioned: added, edit: true },
+        );
+      }
       return { comments: await thread(me(request), { bookId: comment.bookId, kind: comment.kind, owner: comment.owner }) };
     },
   );
