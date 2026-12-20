@@ -116,5 +116,7 @@
   "comments.started": "hat es angefangen",
   "comments.finished": "hat es beendet",
   "comments.someone": "jemand",
-  "comments.mentionList": "Jemanden erwähnen"
+  "comments.mentionList": "Jemanden erwähnen",
+  "newActivity": "neue Aktivität",
+  "newSince": "Neu seit deinem letzten Besuch"
 }

@@ -57,6 +57,12 @@ export interface StatusBarProps {
 
 export type StatusState = 'loading' | 'reading' | 'idle';
 
+/** FR-BOARD-007: tabs with a dot, and what it says ("new activity"). */
+export type TabDots = Partial<Record<ModuleTab, string>>;
+export interface TabDotsProps {
+  readonly onDots: (dots: TabDots) => void;
+}
+
 /** FR-PAGE-001: what the shell gives a book's page. */
 export interface BookPageProps {
   readonly book: BookRef;
@@ -88,6 +94,11 @@ export interface WebModule {
   readonly bookPage?: ComponentType<BookPageProps>;
   /** FR-PROF-002: whose profile photos exist, for every Avatar in the app. */
   readonly photos?: PhotoStore;
+  /**
+   * FR-BOARD-007: an invisible watcher, while someone is signed in, that names the tabs which
+   * show a dot, each with what the dot says to screen readers.
+   */
+  readonly tabDots?: ComponentType<TabDotsProps>;
   /** A sign-in module's screen, shown while nobody is signed in (NFR-EXT-002). */
   readonly signIn?: ComponentType<SignInProps>;
 }

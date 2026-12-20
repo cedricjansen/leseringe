@@ -3200,3 +3200,39 @@ ul.mention-list button:active {
   border-color: var(--tint);
   outline: none;
 }
+
+/* FR-BOARD-007: a tab with something new, and where the new entries start on Activity. */
+.tabbar button.new-dot {
+  position: relative;
+}
+
+.tabbar button.new-dot::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 8px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--glass-solid);
+}
+
+.new-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+  color: var(--tint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.new-divider::before,
+.new-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--tint);
+  opacity: 0.45;
+}

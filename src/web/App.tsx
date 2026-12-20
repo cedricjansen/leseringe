@@ -1,6 +1,6 @@
 import { pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
 import { useCollapseOnScroll } from './core/collapse.ts';
@@ -13,7 +13,7 @@ import { bookFromLocation } from './core/navigate.ts';
 import { PullIndicator, usePullToRefresh } from './core/PullToRefresh.tsx';
 import { GroupSwitcherContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
-import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabId, type WebRegistry } from './core/module.ts';
+import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabDots, type TabDotsProps, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
   readonly registry: WebRegistry;
@@ -134,6 +134,13 @@ export function App({
   const groupSwitcher = useMemo(() => (Switcher ? { Switcher } : null), [Switcher]);
   const StatusBar = registry.find((m) => m.statusBar && enabled.includes(m.name))?.statusBar;
   const photos = registry.find((m) => m.photos && enabled.includes(m.name))?.photos ?? null;
+  // FR-BOARD-007: the modules' watchers name the tabs with a dot.
+  const dotWatchers = registry.flatMap((m) => (m.tabDots && enabled.includes(m.name) ? [{ name: m.name, Watcher: m.tabDots }] : []));
+  const [dots, setDots] = useState<Readonly<Record<string, TabDots>>>({});
+  const dotsOf = useCallback((name: string, next: TabDots) => {
+    setDots((current) => (JSON.stringify(current[name] ?? {}) === JSON.stringify(next) ? current : { ...current, [name]: next }));
+  }, []);
+  const dotOn = (id: TabId): string | undefined => (id === 'me' ? undefined : Object.values(dots).find((d) => d[id])?.[id]);
 
   const BookPage = registry.find((m) => m.bookPage && enabled.includes(m.name))?.bookPage;
   const [pathname = '/', search = ''] = path.split(/(?=\?)/);
@@ -274,6 +281,7 @@ export function App({
       >
         <PullIndicator pull={pulled.pull} phase={pulled.phase} />
         <main id="main">{content}</main>
+        {ready && signedIn && dotWatchers.map(({ name, Watcher }) => <DotWatcher key={name} name={name} Watcher={Watcher} dotsOf={dotsOf} />)}
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>
             <StatusBar openTab={open} onState={setStatus} />
@@ -291,10 +299,21 @@ export function App({
               <button
                 key={id}
                 type="button"
-                className={[id === tab ? 'on' : '', id === 'add' ? 'plus' : '', id === 'add' && idle && signedIn ? 'next-dot' : ''].filter(Boolean).join(' ') || undefined}
+                className={
+                  [id === tab ? 'on' : '', id === 'add' ? 'plus' : '', id === 'add' && idle && signedIn ? 'next-dot' : '', signedIn && id !== tab && dotOn(id) ? 'new-dot' : '']
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 aria-current={id === tab ? 'page' : undefined}
                 // FR-STATUS-003: the dot on Add says there is no book being read.
-                aria-label={id === 'add' && idle && signedIn ? t('tab.addIdle') : undefined}
+                // FR-BOARD-007: a module's dot, e.g. new activity, is named after the tab.
+                aria-label={
+                  id === 'add' && idle && signedIn
+                    ? t('tab.addIdle')
+                    : signedIn && id !== tab && dotOn(id)
+                      ? `${t(`tab.${id}`)}, ${dotOn(id) ?? ''}`
+                      : undefined
+                }
                 // FR-STATUS-002: the one tab left of a folded bar opens it again.
                 onClick={() => (collapsed && id === tab ? expand() : open(id))}
               >
@@ -307,4 +326,18 @@ export function App({
       </div>
     </I18nContext.Provider>
   );
+}
+
+/** FR-BOARD-007: one module's dot watcher, with a steady callback so it reports only on change. */
+function DotWatcher({
+  name,
+  Watcher,
+  dotsOf,
+}: {
+  readonly name: string;
+  readonly Watcher: ComponentType<TabDotsProps>;
+  readonly dotsOf: (name: string, dots: TabDots) => void;
+}) {
+  const onDots = useCallback((next: TabDots) => dotsOf(name, next), [name, dotsOf]);
+  return <Watcher onDots={onDots} />;
 }

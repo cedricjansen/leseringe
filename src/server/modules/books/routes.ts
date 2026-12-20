@@ -6,6 +6,7 @@ import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
 import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { hasUnseen, markSeen } from './db/seen.ts';
 import {
   addComment,
   addCommentReaction,
@@ -434,6 +435,14 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       return { pins: await mapBooks(ctx.db, await peopleOf(ctx.db, me(request), group === 'all' ? null : group)) };
     },
   );
+
+  // FR-BOARD-007: Activity was opened; answers when it was opened before, for the "new" divider.
+  // Not audited: it happens on every visit and changes nothing but this mark.
+  scope.post('/board/seen', { config: { permission: 'signedIn', audit: false }, schema: { body: z.strictObject({}) } }, async (request) => ({ before: await markSeen(ctx.db, me(request)) }));
+  // FR-BOARD-007: whether the Activity tab shows its dot.
+  scope.get('/board/unseen', { config: { permission: 'signedIn', audit: false } }, async (request) => ({
+    unseen: await hasUnseen(ctx.db, me(request), await peopleOf(ctx.db, me(request), null)),
+  }));
 
   const BOARD_PAGE = 20;
   scope.get(
