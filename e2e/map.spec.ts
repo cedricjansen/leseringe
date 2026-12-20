@@ -107,3 +107,13 @@ test('FR-MAP-006: one\'s own pin moves only within the book\'s country', async (
   await expect(page.getByRole('region', { name: 'Move the pin' })).toHaveCount(0);
   expect(await where()).toBeNull();
 });
+
+test('FR-MAP-003: the group switcher and zoom buttons over the map are frosted, so the map shows through blurred', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Book Club');
+  await page.goto('/map');
+  await expect(page.getByRole('region', { name: "World map with everyone's books" })).toBeVisible();
+  for (const selector of ['.map-over .group-pill', '.map-zoom']) {
+    expect(await page.locator(selector).evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+  }
+});
