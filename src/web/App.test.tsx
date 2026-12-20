@@ -57,6 +57,41 @@ describe('NFR-UI-002: bottom tab bar', () => {
     expect(screen.getByText('board screen')).toBeTruthy();
   });
 
+  it('NFR-UI-005: Add is the round button; a highlight follows the current tab', async () => {
+    renderApp();
+    const nav = await screen.findByRole('navigation', { name: 'Screens' });
+    expect(screen.getByRole('button', { name: 'Add' }).classList.contains('plus')).toBe(true);
+    const highlight = nav.querySelector<HTMLElement>('.tab-highlight');
+    expect(highlight?.style.getPropertyValue('--count')).toBe('5');
+    expect(highlight?.style.getPropertyValue('--index')).toBe('0');
+    fireEvent.click(screen.getByRole('button', { name: 'Group' }));
+    expect(highlight?.style.getPropertyValue('--index')).toBe('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(highlight?.classList.contains('hidden')).toBe(true);
+  });
+
+  it('NFR-UI-005: scrolling down tucks the bar in, scrolling up and a new screen bring it back', async () => {
+    const { container } = renderApp();
+    await screen.findByText('board screen');
+    const main = document.getElementById('main') as HTMLElement;
+    const app = container.querySelector('.app') as HTMLElement;
+    const scrollTo = (y: number) => {
+      main.scrollTop = y;
+      fireEvent.scroll(main);
+    };
+    scrollTo(300);
+    expect(app.classList.contains('collapsed')).toBe(true);
+    scrollTo(200);
+    expect(app.classList.contains('collapsed')).toBe(false);
+    scrollTo(400);
+    expect(app.classList.contains('collapsed')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+    expect(app.classList.contains('collapsed')).toBe(false);
+    // Coming back to a screen left with the bar tucked in shows it again.
+    fireEvent.click(screen.getByRole('button', { name: 'Activity' }));
+    expect(app.classList.contains('collapsed')).toBe(false);
+  });
+
   it('offers to try again when the server cannot be reached', async () => {
     let fail = true;
     render(

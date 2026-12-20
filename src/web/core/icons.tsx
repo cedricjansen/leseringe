@@ -9,10 +9,13 @@ const PATHS: Record<TabId, string> = {
   me: 'M16 8a4 4 0 11-8 0 4 4 0 018 0zM4 21c0-9 16-9 16 0',
 };
 
+/** NFR-UI-005: Add sits in the bar as a filled round button, so its icon is the plus alone. */
+const PLUS = 'M12 5v14M5 12h14';
+
 export function TabIcon({ tab }: { readonly tab: TabId }) {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={PATHS[tab]} />
+      <path d={tab === 'add' ? PLUS : PATHS[tab]} />
     </svg>
   );
 }

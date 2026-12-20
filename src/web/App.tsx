@@ -1,8 +1,9 @@
 import { pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
+import { useCollapseOnScroll } from './core/collapse.ts';
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
@@ -158,6 +159,8 @@ export function App({
   );
 
   const Screen = screens.find((s) => s.tab === tab)?.component;
+  // NFR-UI-005: scrolling down tucks the tab bar in; a new screen brings it back.
+  const collapsed = useCollapseOnScroll('main', tab);
 
   let content;
   if (!ready) {
@@ -201,7 +204,7 @@ export function App({
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}`}>
+      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}`}>
         <main id="main">{content}</main>
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>
@@ -210,10 +213,22 @@ export function App({
         )}
         {ready && (signedIn || !SignIn) && (
           <nav className="tabbar" aria-label={t('nav.label')}>
+            {/* NFR-UI-005: one highlight that slides behind the current tab; Add has its own round button. */}
+            <span
+              className={`tab-highlight${tab === 'add' ? ' hidden' : ''}`}
+              style={{ '--count': tabs.length, '--index': Math.max(0, tabs.indexOf(tab)) } as CSSProperties}
+              aria-hidden="true"
+            />
             {tabs.map((id) => (
-              <button key={id} type="button" className={id === tab ? 'on' : undefined} aria-current={id === tab ? 'page' : undefined} onClick={() => open(id)}>
+              <button
+                key={id}
+                type="button"
+                className={[id === tab ? 'on' : '', id === 'add' ? 'plus' : ''].filter(Boolean).join(' ') || undefined}
+                aria-current={id === tab ? 'page' : undefined}
+                onClick={() => open(id)}
+              >
                 <TabIcon tab={id} />
-                {t(`tab.${id}`)}
+                <span className="tab-label">{t(`tab.${id}`)}</span>
               </button>
             ))}
           </nav>
