@@ -3039,6 +3039,8 @@ blockquote.answers {
 
 .composer-row .field {
   flex: 1;
+  /* The field takes the row; it may shrink below its text's width. */
+  min-width: 0;
   min-height: 40px;
   margin: 0;
   resize: none;
@@ -3048,6 +3050,13 @@ blockquote.answers {
 .primary.small {
   min-height: 40px;
   padding: 0 14px;
+}
+
+/* .primary is full width elsewhere; in the comment row, Send is only as wide as its word. */
+.composer-row .primary {
+  flex: none;
+  width: auto;
+  margin: 0;
 }
 
 .replying {
