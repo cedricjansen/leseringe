@@ -203,3 +203,51 @@ describe('FR-COMMENT-003: the book page gathers the threads', () => {
     expect(page.json<{ page: { readers: { comments: unknown }[] } }>().page.readers[0]?.comments).toEqual({ started: 1, finished: 1 });
   });
 });
+
+describe('FR-COMMENT-008: @mentions', () => {
+  type Mentioned = { comments: { body: string; mentions: { id: string; displayName: string }[]; answers: { excerpt: string } | null }[] };
+  const peopleFor = async (user: string, bookId: string) =>
+    app.inject({ method: 'GET', url: `/api/books/${bookId}/comments/finished/people`, headers: as(user) });
+
+  it('offers only people who can see the entry and the comment, not the writer', async () => {
+    const [ada, ben, cleo, dora, stranger] = [await person('Ada'), await person('Ben'), await person('Cleo'), await person('Dora'), await person('Stranger')];
+    await group(ada, ben, cleo);
+    // Dora shares a group with Ben (the owner) but not with Ada (the writer).
+    await group(ben, dora);
+    const book = await read(ben, 'Mentioned', null, 5);
+    const offered = (await peopleFor(ada, book)).json<{ people: { displayName: string }[] }>().people.map((p) => p.displayName);
+    expect(offered).toEqual(['Ben', 'Cleo']);
+    expect((await peopleFor(stranger, book)).statusCode).toBe(404);
+  });
+
+  it('stored by user ID, shown with today\'s name; text that merely looks like a mention is not one', async () => {
+    const [ada, ben, cleo, dora] = [await person('Ada'), await person('Ben'), await person('Cleo'), await person('Dora')];
+    await group(ada, ben, cleo);
+    await group(ben, dora);
+    const book = await read(ben, 'Tokens', null, 5);
+    const made = await comment(ada, book, `Ask <@${cleo}> and <@${dora}>, also @Ben`);
+    expect(made.statusCode).toBe(201);
+    let shown = (await threadFor(ada, book)).json<Mentioned>().comments[0];
+    // Dora may not be mentioned by Ada (she cannot see Ada's comment); "@Ben" is plain text.
+    expect(shown?.mentions).toEqual([{ id: cleo, displayName: 'Cleo' }]);
+    await database.pool.query(`UPDATE users SET display_name = 'Cleo M.' WHERE id = $1`, [cleo]);
+    shown = (await threadFor(ada, book)).json<Mentioned>().comments[0];
+    expect(shown?.mentions).toEqual([{ id: cleo, displayName: 'Cleo M.' }]);
+    const { rows } = await database.pool.query(`SELECT user_id FROM comment_mentions`);
+    expect(rows.map((r: { user_id: string }) => r.user_id)).toContain(cleo);
+    expect(rows.map((r: { user_id: string }) => r.user_id)).not.toContain(dora);
+  });
+
+  it('an edit changes the mentions; a reply\'s quote names the mentioned', async () => {
+    const [ada, ben, cleo] = [await person('Ada'), await person('Ben'), await person('Cleo')];
+    await group(ada, ben, cleo);
+    const book = await read(ben, 'Edited', null, 5);
+    const id = (await comment(ada, book, `Hi <@${cleo}>`)).json<{ id: string }>().id;
+    await comment(ben, book, 'Sure', id);
+    const quoted = (await threadFor(ben, book)).json<Mentioned>().comments[1];
+    expect(quoted?.answers?.excerpt).toBe('Hi @Cleo');
+    await app.inject({ method: 'PUT', url: `/api/books/comments/${id}`, headers: as(ada), payload: { body: `Hi <@${ben}>` } });
+    const edited = (await threadFor(ada, book)).json<Mentioned>().comments[0];
+    expect(edited?.mentions).toEqual([{ id: ben, displayName: 'Ben' }]);
+  });
+});

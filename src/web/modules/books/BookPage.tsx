@@ -241,7 +241,7 @@ export function BookPage({ book, back }: BookPageProps) {
                           what: t(`books.comments.${kind}`),
                         })}
                       </p>
-                      <Thread bookId={reader.bookId} kind={kind} all />
+                      <Thread bookId={reader.bookId} kind={kind} all {...(person ? { onPerson: setOpened } : {})} />
                     </div>
                   )),
               )}

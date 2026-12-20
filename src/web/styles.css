@@ -3136,3 +3136,67 @@ blockquote.answers {
     transition: none;
   }
 }
+
+/* FR-COMMENT-008: mentions, highlighted, and the people offered after "@". */
+.mention {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--tint);
+  background: none;
+}
+
+.mention-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.mention-field .field {
+  width: 100%;
+}
+
+ul.mention-list {
+  margin: 0 0 6px;
+  padding: 4px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--card, #fff);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+ul.mention-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: left;
+  font: inherit;
+  background: none;
+}
+
+ul.mention-list button:active {
+  background: var(--fill, rgba(120, 120, 128, 0.12));
+}
+
+
+/* The comment fields are speech bubbles like the comments, so they show on white cards too. */
+.composer-row .field,
+.comment-edit .field {
+  background: var(--fill);
+  border: 1px solid var(--sep);
+  border-radius: 20px;
+  padding: 9px 14px;
+  /* 16px or more, or iOS zooms in when the field gets focus. */
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.composer-row .field:focus,
+.comment-edit .field:focus {
+  border-color: var(--tint);
+  outline: none;
+}

@@ -6,7 +6,19 @@ import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
 import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
-import { addComment, addCommentReaction, adminOver, commentCounts, commentOf, deleteComment, editComment, removeCommentReaction, threadOf } from './db/comments.ts';
+import {
+  addComment,
+  addCommentReaction,
+  adminOver,
+  commentCounts,
+  commentOf,
+  deleteComment,
+  editComment,
+  mentionable,
+  removeCommentReaction,
+  saveMentions,
+  threadOf,
+} from './db/comments.ts';
 import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -523,6 +535,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     if (!entry) return reply.code(404).send(notFound);
     return { comments: await thread(me(request), { bookId, kind, owner: entry.owner }) };
   });
+  // FR-COMMENT-008: whom the viewer may mention on this entry, offered after "@".
+  scope.get('/:bookId/comments/:kind/people', { config: { permission: 'signedIn', audit: false }, schema: { params: reactionParams } }, async (request, reply) => {
+    const { bookId, kind } = request.params as { bookId: string; kind: EntryKind };
+    const entry = await reactable(me(request), bookId, kind);
+    if (!entry) return reply.code(404).send(notFound);
+    return { people: await mentionable(ctx.db, entry.owner, me(request)) };
+  });
   scope.post(
     '/:bookId/comments/:kind',
     {
@@ -543,6 +562,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       }
       const made = await addComment(ctx.db, { bookId, kind, userId: me(request), body, parentId: answers ?? null });
       if (made === 'no_parent') return reply.code(404).send(notFound);
+      // FR-COMMENT-008: only people who may see the entry and the comment are mentioned.
+      await saveMentions(ctx.db, made, body, (await mentionable(ctx.db, entry.owner, me(request))).map((p) => p.id));
       return reply.code(201).send({ id: made, comments: await thread(me(request), { bookId, kind, owner: entry.owner }) });
     },
   );
@@ -564,6 +585,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const comment = await visibleComment(me(request), commentId);
       if (!comment) return reply.code(404).send(notFound);
       if (!(await editComment(ctx.db, commentId, me(request), body))) return reply.code(403).send({ error: 'forbidden' });
+      await saveMentions(ctx.db, commentId, body, (await mentionable(ctx.db, comment.owner, me(request))).map((p) => p.id));
       return { comments: await thread(me(request), { bookId: comment.bookId, kind: comment.kind, owner: comment.owner }) };
     },
   );

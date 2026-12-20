@@ -114,5 +114,7 @@
   "comments.error": "The comments could not be loaded.",
   "comments.onEntry": "{name} · {what}",
   "comments.started": "started it",
-  "comments.finished": "finished it"
+  "comments.finished": "finished it",
+  "comments.someone": "someone",
+  "comments.mentionList": "Mention someone"
 }
