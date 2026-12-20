@@ -32,7 +32,12 @@ Nothing of this has been seen on a real iPhone yet; the browser tests run on Chr
 
 Report anything odd; fixes go on `fix/...` branches.
 
-## 2. T15: release check (next task in `docs/tasks.md`)
+## 2. T15: release check (after the revamp, T27 to T40)
+
+The owner decided on 20 December 2026 that the revamp and its new features (requirements in
+`docs/requirements/06-revamp.md`, look in `docs/design/mockup-revamp.html`) come before the release
+check, so M1 moves past 1 January 2027.
+
 
 NFR-PERF-001, NFR-SEC-020, NFR-UX-001. Claude prepares and runs what can run from here:
 
