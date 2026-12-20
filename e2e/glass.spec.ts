@@ -2,6 +2,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { finishBook, signUp, startBook } from './helpers.ts';
 
 const blur = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).backdropFilter);
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('not on screen');
+  return box;
+}
 const scrollMain = (page: Page, to: 'end' | 'start') =>
   page.locator('#main').evaluate((main, where) => main.scrollTo(0, where === 'end' ? main.scrollHeight : 0), to);
 
@@ -43,12 +48,12 @@ test('NFR-UI-008: screens below the tabs have a floating bar with back button an
   // The tab's own title steps back, so the page has one title.
   await expect(page.getByRole('heading', { name: 'Me', exact: true })).toHaveCount(0);
   const back = bar.getByRole('button', { name: 'Back to Me' });
-  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await boxOf(back)).height).toBeGreaterThanOrEqual(44);
   // Edit book saves from the top, never from under another bar.
   const save = bar.getByRole('button', { name: 'Save' });
   await scrollMain(page, 'end');
   for (const control of [back, save]) {
-    const box = (await control.boundingBox())!;
+    const box = await boxOf(control);
     expect(box.y).toBeLessThan(80);
     await expect(control).toBeInViewport();
   }
@@ -76,7 +81,7 @@ test('NFR-UI-013: a pressed control gives a little, but not with reduced motion'
   await page.goto('/me');
   const tab = page.getByRole('navigation').getByRole('button', { name: 'Map' });
   const scaleWhilePressed = async () => {
-    const box = (await tab.boundingBox())!;
+    const box = await boxOf(tab);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     const scale = await tab.evaluate((el) => getComputedStyle(el).scale);
