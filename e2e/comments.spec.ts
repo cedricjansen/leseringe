@@ -16,6 +16,12 @@ test('FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT
   const field = entry.getByRole('textbox', { name: 'Write a comment' });
   await expect(field).toBeVisible();
   await expect(field).not.toBeFocused();
+  // The field takes the row; Send stays as wide as its word (it once took the whole row).
+  const fieldBox = await field.boundingBox();
+  const sendBox = await entry.getByRole('button', { name: 'Send' }).boundingBox();
+  if (!fieldBox || !sendBox) throw new Error('not laid out');
+  expect(fieldBox.width).toBeGreaterThan(sendBox.width * 2);
+  expect(sendBox.width).toBeLessThan(120);
   await field.fill('Was it worth it?\nhttps://example.com');
   await entry.getByRole('button', { name: 'Send' }).click();
   await expect(entry.locator('.comment-body')).toHaveText('Was it worth it?\nhttps://example.com');
