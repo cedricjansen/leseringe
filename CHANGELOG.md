@@ -2,6 +2,40 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.2.0 (2026-12-20)
+
+### Features
+
+- Spanish (Mexico) as a third language: every screen, mails and notifications, Mexican dates and numbers (T40)
+- milestone entries: a ring's first book of the season and all five rings, as full-width achievement bands (T44)
+- "New since your last visit" on Activity, and a dot on its tab while others have news (T43)
+- notifications for comments on one's entries, replies and mentions, each switchable (T36)
+- @mentions in comments: people offered after @, stored by user ID, highlighted, opening the profile (T42)
+- pull to refresh: the rings draw in as the screen is pulled, a short nudge, the screens reload their data (T48)
+- comments on Activity entries, opened in place, with replies, reactions, edit and delete, gathered on the book page (T35)
+- shop links on the book page: Amazon in the user's store, Thalia, Hugendubel, genialokal.de, Google Books (T34)
+- the appearance switch shows sun, half circle and moon (T33)
+- a page for every book with the group's stars, reviews and readers, Read this too, and a Light · Auto · Dark setting (T33)
+- Me as profile overview with Edit profile, a Settings screen, red sign-out and delete rows, the group's season together (T32)
+- new password entered twice with show/hide, a live 12-character tick and a mismatch hint (T31)
+- compact home-screen banner on sign-in and Activity only, invitation as Share/Copy/QR, nothing floats over a control (T30)
+- "Reading now" attached to the tab bar, "What's next?" when nothing is read, sideways emoji picker (T29)
+- lighter Activity, list style, row icons and an emoji picker in place of the text field (T28)
+- glass navigation bar on screens below the tabs, one glass material, edge fade and press effect (T27)
+- floating tab bar and modern sheets and cards (T26)
+
+### Fixes
+
+- map pins follow a book's state, and a book page opened from the map scrolls
+- milestones take reactions but no comments
+- achievements only for the first ring, the third and all five, and about the rings only, not the book
+- the comment bubble sits in the middle of its button, in line with reactions; a milestone's shine covers the whole band
+- the comment field takes the row again; Send is only as wide as its word
+- book page: room above the subjects; a long name behind shows as "Back" (T33)
+- book details load once and stay, with skeleton shapes meanwhile; no "Read this too" (T33)
+- seven common reactions on one line, no books emoji; profile test expects "What's next?" (T29)
+- blur behind the map's group switcher and zoom buttons in every browser
+
 ## 1.1.0 (2026-12-14)
 
 ### Features
