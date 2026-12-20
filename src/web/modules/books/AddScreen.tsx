@@ -6,7 +6,7 @@ import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
-import { booksChanged, loadRegions } from './data.ts';
+import { booksChanged, loadRegions, takeNext } from './data.ts';
 import { RingPicker } from './Rings.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
 import type { Book, Regions } from './types.ts';
@@ -38,12 +38,16 @@ const searchKey = (query: string) => query.toLocaleLowerCase().replace(/\s+/gu, 
  */
 export function AddScreen() {
   const { t, language } = useI18n();
-  const [step, setStep] = useState<'search' | 'details'>('search');
+  // FR-STATUS-003: a book suggested on the Me screen arrives filled in.
+  const [suggested] = useState(takeNext);
+  const [step, setStep] = useState<'search' | 'details'>(suggested ? 'details' : 'search');
   const [query, setQuery] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [searching, setSearching] = useState(false);
   const answers = useRef(new Map<string, Answer>());
-  const [draft, setDraft] = useState<{ title: string; author: string; coverUrl: string | null; own: boolean }>({ title: '', author: '', coverUrl: null, own: true });
+  const [draft, setDraft] = useState<{ title: string; author: string; coverUrl: string | null; own: boolean }>(
+    suggested ? { ...suggested, own: false } : { title: '', author: '', coverUrl: null, own: true },
+  );
   const [ring, setRing] = useState<string | null>(null);
   const [country, setCountry] = useState<CountryChoice | null>(null);
   const [regions, setRegions] = useState<Regions | null>(null);

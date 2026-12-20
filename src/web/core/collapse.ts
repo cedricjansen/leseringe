@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 /** Scrolling less than this does not change anything, so a finger's jitter does not flicker the bar. */
 const STEP = 8;
@@ -15,8 +15,12 @@ export function nextCollapsed(previous: number, current: number): boolean | null
   return current > previous;
 }
 
-/** Follows the scrolling of the element with this id; `reset` brings the bars back when it changes. */
-export function useCollapseOnScroll(id: string, reset: unknown): boolean {
+/**
+ * Follows the scrolling of the element with this id; `reset` brings the bars back when it changes.
+ * `expand` brings them back on request, e.g. when the one tab left of a folded bar is tapped
+ * (FR-STATUS-002); the next scroll down tucks them in again.
+ */
+export function useCollapseOnScroll(id: string, reset: unknown): { readonly collapsed: boolean; readonly expand: () => void } {
   // Kept with this visit of the screen, so each new visit starts with the bars shown.
   const visit = useMemo(() => ({ reset }), [reset]);
   const [state, setState] = useState<{ readonly for: object; readonly collapsed: boolean }>({ for: visit, collapsed: false });
@@ -35,5 +39,6 @@ export function useCollapseOnScroll(id: string, reset: unknown): boolean {
     return () => element.removeEventListener('scroll', onScroll);
   }, [id, visit]);
 
-  return state.for === visit && state.collapsed;
+  const expand = useCallback(() => setState({ for: visit, collapsed: false }), [visit]);
+  return { collapsed: state.for === visit && state.collapsed, expand };
 }

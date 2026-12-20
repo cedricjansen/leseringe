@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
-import type { TabId } from '../../core/module.ts';
+import type { StatusBarProps } from '../../core/module.ts';
 import { useSession } from '../../core/session.ts';
 import { Sheet } from '../../core/Sheet.tsx';
 import { BookCover } from './BookCover.tsx';
@@ -15,10 +15,11 @@ export function newestStarted(books: readonly Book[]): Book | null {
 }
 
 /**
- * FR-STATUS-001: above the tab bar, the book the user is reading. Tapping it opens "finish";
- * with no book it offers to add one.
+ * FR-STATUS-001, FR-STATUS-002: the book the user is reading, as a row attached to the tab bar
+ * like a mini player; tapping it opens "finish". FR-STATUS-003: with no book nothing floats; the
+ * shell marks Add instead, told through `onState`.
  */
-export function StatusBar({ openTab }: { readonly openTab: (tab: TabId) => void }) {
+export function StatusBar({ openTab, onState }: StatusBarProps) {
   const { t } = useI18n();
   const { user } = useSession();
   const [book, setBook] = useState<Book | null | undefined>(undefined);
@@ -36,13 +37,12 @@ export function StatusBar({ openTab }: { readonly openTab: (tab: TabId) => void 
     };
   }, [changes]);
 
-  if (book === undefined) return null;
+  useEffect(() => {
+    onState?.(book === undefined ? 'loading' : book ? 'reading' : 'idle');
+  }, [book, onState]);
 
   const open = async () => {
-    if (!book) {
-      openTab('add');
-      return;
-    }
+    if (!book) return;
     // Whether finishing fills a ring decides if it swells on the profile (FR-RING-002).
     const profile = await loadProfile(user.id, null);
     setFinishing({ book, ringFilled: profile?.season === profile?.seasons[0] && (profile?.rings.includes(book.ring) ?? false) });
@@ -50,20 +50,24 @@ export function StatusBar({ openTab }: { readonly openTab: (tab: TabId) => void 
 
   return (
     <>
-      <button type="button" className="status-bar" onClick={() => void open()}>
-        {book ? (
-          <>
-            <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
-            <span className="grow">
-              <span className="sub">{t('books.readingNow')}</span>
-              <b className="one">{book.title}</b>
-            </span>
-            <span className={`status-ring status-${book.ring}`} aria-label={t(`books.ring.${book.ring}`)} role="img" />
-          </>
-        ) : (
-          <span className="grow link">{t('books.idle')}</span>
-        )}
-      </button>
+      {book && (
+        <button
+          type="button"
+          className={`status-bar status-${book.ring}`}
+          aria-label={t('books.readingRow', { title: book.title, ring: t(`books.ring.${book.ring}`) })}
+          onClick={() => void open()}
+        >
+          {/* The ring shows as the cover's spine in its colour; the label names it. */}
+          <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+          <span className="grow">
+            <span className="sub">{t('books.readingNow')}</span>
+            <b className="one">{book.title}</b>
+          </span>
+          <span className="status-finish" aria-hidden="true">
+            {t('books.finishShort')}
+          </span>
+        </button>
+      )}
       {finishing && (
         <Sheet title={t('books.finish')} onClose={() => setFinishing(null)}>
           <FinishForm

@@ -5,7 +5,7 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
-import { boardEvents, booksOf, mapBooks, deleteBook, parseCursor, editBook, filledRings, finishBook, ownBook, placePin, profileBooks, startBook, unfinishBook } from './db/books.ts';
+import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
 import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
@@ -166,6 +166,11 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   // FR-BOOK-005: all of one's books; several may be started at once.
   scope.get('/mine', { config: { permission: 'signedIn', audit: false } }, async (request) => ({ books: await booksOf(ctx.db, me(request)) }));
+
+  // FR-STATUS-003: what people sharing a group with the user finished, for "What's next?".
+  scope.get('/suggestions', { config: { permission: 'signedIn', audit: false } }, async (request) => ({
+    suggestions: await suggestions(ctx.db, me(request), await peopleOf(ctx.db, me(request), null)),
+  }));
 
   const bookParams = z.strictObject({ bookId: id });
   const notFound = { error: 'not_found' };

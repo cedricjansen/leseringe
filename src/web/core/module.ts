@@ -46,6 +46,14 @@ export interface GroupSwitcherProps {
   readonly allowAll: boolean;
 }
 
+/** FR-STATUS-002, FR-STATUS-003: what the shell gives the status row. */
+export interface StatusBarProps {
+  readonly openTab: (tab: TabId) => void;
+  readonly onState?: (state: StatusState) => void;
+}
+
+export type StatusState = 'loading' | 'reading' | 'idle';
+
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
@@ -53,8 +61,11 @@ export interface WebModule {
   readonly meSection?: ComponentType;
   /** The group switcher at the top of screens that show one group or all (NFR-UI-002). */
   readonly groupSwitcher?: ComponentType<GroupSwitcherProps>;
-  /** A bar above the tab bar, e.g. the book being read (FR-STATUS-001). */
-  readonly statusBar?: ComponentType<{ readonly openTab: (tab: TabId) => void }>;
+  /**
+   * A row attached to the tab bar, e.g. the book being read (FR-STATUS-002). It reports whether
+   * it shows something ("reading"), or nothing because there is nothing to show ("idle").
+   */
+  readonly statusBar?: ComponentType<StatusBarProps>;
   /** Views of a person for other modules' screens. */
   readonly person?: PersonViews;
   /** FR-PROF-002: whose profile photos exist, for every Avatar in the app. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { BookCover } from './BookCover.tsx';
 import { loadProfile } from './data.ts';
@@ -16,11 +16,14 @@ export function ProfileView({
   pop = null,
   onOpen,
   onLoaded,
+  whenNotReading,
 }: {
   readonly userId: string;
   readonly pop?: string | null;
   readonly onOpen?: (book: Book) => void;
   readonly onLoaded?: (profile: Profile) => void;
+  /** FR-STATUS-003: shown in place of "Reading now" while nothing is being read. */
+  readonly whenNotReading?: ReactNode;
 }) {
   const { t } = useI18n();
   const [season, setSeason] = useState<number | null>(null);
@@ -89,8 +92,14 @@ export function ProfileView({
           )}
         </div>
       </div>
-      <p className="section-title">{t('books.readingNow')}</p>
-      <BookList books={profile.reading} onOpen={onOpen} />
+      {profile.reading.length === 0 && whenNotReading ? (
+        whenNotReading
+      ) : (
+        <>
+          <p className="section-title">{t('books.readingNow')}</p>
+          <BookList books={profile.reading} onOpen={onOpen} />
+        </>
+      )}
       <p className="section-title">{t('books.finishedBooks')}</p>
       <BookList books={profile.finished} onOpen={onOpen} />
     </>

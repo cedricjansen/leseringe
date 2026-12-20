@@ -60,3 +60,19 @@ export function onBooksChanged(listener: () => void): () => void {
   window.addEventListener(CHANGED, listener);
   return () => window.removeEventListener(CHANGED, listener);
 }
+
+/** FR-STATUS-003: a suggested book handed to the Add screen, which opens with it filled in. */
+export interface NextBook {
+  readonly title: string;
+  readonly author: string;
+  readonly coverUrl: string | null;
+}
+let nextBook: NextBook | null = null;
+export const offerNext = (book: NextBook) => {
+  nextBook = book;
+};
+export function takeNext(): NextBook | null {
+  const book = nextBook;
+  nextBook = null;
+  return book;
+}

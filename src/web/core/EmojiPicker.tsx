@@ -39,27 +39,18 @@ export async function loadEmojis(language: string): Promise<PickerEmoji[]> {
   return (await response.json()) as PickerEmoji[];
 }
 
-/** FR-BOARD-006: emojis whose name or search words contain every word typed, in list order. */
-export function searchEmojis(emojis: readonly PickerEmoji[], query: string): PickerEmoji[] {
-  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  return emojis.filter((emoji) => {
-    const text = [emoji.label, ...(emoji.tags ?? [])].join(' ').toLocaleLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-}
-
 /**
- * FR-BOARD-006: choosing a reaction: the common ones first, then every emoji by group, with a
- * search by name. Nothing is typed as an emoji; the search field only finds them, and it is not
- * focused on opening, so no keyboard covers the sheet.
+ * FR-BOARD-006: choosing a reaction: the common ones first, then every emoji by group in a grid
+ * that scrolls sideways, like the iPhone's emoji keyboard. There is no text field, so no
+ * keyboard comes up; the group buttons jump to a group and show which one is in view.
  */
 export function EmojiPicker({ onPick, onClose }: { readonly onPick: (emoji: string) => void; readonly onClose: () => void }) {
   const { t, language } = useI18n();
   const [emojis, setEmojis] = useState<PickerEmoji[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [query, setQuery] = useState('');
+  const [current, setCurrent] = useState<string>(EMOJI_GROUPS[0].key);
   const grid = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,10 +64,12 @@ export function EmojiPicker({ onPick, onClose }: { readonly onPick: (emoji: stri
   }, [language]);
 
   const groups = useMemo(
-    () => EMOJI_GROUPS.map((g) => ({ ...g, emojis: (emojis ?? []).filter((e) => e.group === g.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) })),
+    () =>
+      EMOJI_GROUPS.map((g) => ({ ...g, emojis: (emojis ?? []).filter((e) => e.group === g.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) })).filter(
+        (g) => g.emojis.length > 0,
+      ),
     [emojis],
   );
-  const found = useMemo(() => (emojis && query.trim() ? searchEmojis(emojis, query) : null), [emojis, query]);
   const button = (emoji: PickerEmoji | string) => {
     const unicode = typeof emoji === 'string' ? emoji : emoji.unicode;
     const label = typeof emoji === 'string' ? (emojis?.find((e) => e.unicode === emoji)?.label ?? emoji) : emoji.label;
@@ -86,50 +79,46 @@ export function EmojiPicker({ onPick, onClose }: { readonly onPick: (emoji: stri
       </button>
     );
   };
+  const sections = () => Array.from(grid.current?.querySelectorAll<HTMLElement>('[data-group]') ?? []);
   const jump = (key: string) => {
-    const section = grid.current?.querySelector<HTMLElement>(`[data-group="${key}"]`);
-    if (section && grid.current) grid.current.scrollTo({ top: section.offsetTop - grid.current.offsetTop, behavior: 'smooth' });
+    const section = sections().find((el) => el.dataset['group'] === key);
+    if (section && grid.current) grid.current.scrollTo({ left: section.offsetLeft - grid.current.offsetLeft, behavior: 'smooth' });
   };
+  // The group in view is the last one that starts left of the middle.
+  const follow = () => {
+    const box = grid.current;
+    if (!box) return;
+    const middle = box.scrollLeft + box.clientWidth / 2 + box.offsetLeft;
+    const inView = sections().filter((el) => el.offsetLeft <= middle).at(-1);
+    if (inView?.dataset['group']) setCurrent(inView.dataset['group']);
+  };
+
+  // The button of the group in view stays in sight in its own row.
+  useEffect(() => {
+    chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [current]);
 
   return (
     <Sheet title={t('emoji.title')} onClose={onClose}>
       <div className="emoji-grid quick" role="group" aria-label={t('emoji.common')}>
         {COMMON_REACTIONS.map(button)}
       </div>
-      <input
-        className="field emoji-search"
-        type="search"
-        aria-label={t('emoji.search')}
-        placeholder={t('emoji.search')}
-        autoComplete="off"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {!found && (
-        <div className="emoji-groups" role="group" aria-label={t('emoji.groups')}>
-          {EMOJI_GROUPS.map((g) => (
-            <button key={g.key} type="button" className="chip" onClick={() => jump(g.key)}>
-              {t(`emoji.group.${g.key}`)}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="emoji-scroll" ref={grid}>
-        {failed && <p className="sub">{t('emoji.failed')}</p>}
-        {!failed && emojis === null && <p className="sub">{t('emoji.loading')}</p>}
-        {found && (found.length > 0 ? <div className="emoji-grid" role="group" aria-label={t('emoji.results')}>
-            {found.map(button)}
-          </div> : <p className="sub">{t('emoji.none')}</p>)}
-        {!found &&
-          groups.map(
-            (g) =>
-              g.emojis.length > 0 && (
-                <section key={g.key} data-group={g.key} aria-label={t(`emoji.group.${g.key}`)}>
-                  <p className="section-title">{t(`emoji.group.${g.key}`)}</p>
-                  <div className="emoji-grid">{g.emojis.map(button)}</div>
-                </section>
-              ),
-          )}
+      <div className="emoji-groups" role="group" aria-label={t('emoji.groups')} ref={chips}>
+        {groups.map((g) => (
+          <button key={g.key} type="button" className="chip" aria-pressed={current === g.key} onClick={() => jump(g.key)}>
+            {t(`emoji.group.${g.key}`)}
+          </button>
+        ))}
+      </div>
+      {failed && <p className="sub">{t('emoji.failed')}</p>}
+      {!failed && emojis === null && <p className="sub">{t('emoji.loading')}</p>}
+      <div className="emoji-scroll" ref={grid} onScroll={follow}>
+        {groups.map((g) => (
+          <section key={g.key} data-group={g.key} aria-label={t(`emoji.group.${g.key}`)}>
+            <p className="section-title">{t(`emoji.group.${g.key}`)}</p>
+            <div className="emoji-pages">{g.emojis.map(button)}</div>
+          </section>
+        ))}
       </div>
     </Sheet>
   );

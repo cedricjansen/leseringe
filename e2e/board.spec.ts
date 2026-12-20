@@ -63,16 +63,18 @@ test('FR-GROUP-004: one group or all my groups; each entry once; the choice is r
   await ben.context().close();
 });
 
-test('FR-STATUS-001: the status bar offers a book, shows the newest one being read, and opens "finish"', async ({ page }) => {
+test('FR-STATUS-001, FR-STATUS-003: with no book Add is marked; the row shows the newest book and opens "finish"', async ({ page }) => {
   await signUp(page);
   await page.goto('/activity');
-  await page.getByRole('button', { name: 'Pick your next book' }).click();
+  // Nothing being read: nothing floats, the round Add button carries a dot instead.
+  await expect(page.locator('.status-bar')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add, pick your next book' }).click();
   await expect(page).toHaveURL(/\/add$/);
 
   await startBook(page, { title: 'Older', ring: 'europe' });
   await startBook(page, { title: 'Newest', ring: 'oceania' });
   await page.reload();
-  const bar = page.getByRole('button', { name: /Reading now Newest/ });
+  const bar = page.getByRole('button', { name: 'Reading now: Newest, Oceania ring. Finish' });
   await expect(bar).toBeVisible();
   await bar.click();
   const sheet = page.getByRole('dialog', { name: 'Mark as finished' });
@@ -81,7 +83,8 @@ test('FR-STATUS-001: the status bar offers a book, shows the newest one being re
   // On to the profile, with the ring filled; the bar moves on to the other book.
   await expect(page).toHaveURL(/\/me$/);
   await expect(page.getByRole('img', { name: '1 of 5 rings filled' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Reading now Older/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Reading now: Older/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
 });
 
 test('FR-BOARD-003: older entries load on scroll', async ({ page }) => {
@@ -94,4 +97,27 @@ test('FR-BOARD-003: older entries load on scroll', async ({ page }) => {
   await page.locator('.tl-end').scrollIntoViewIfNeeded();
   await expect(entries).toHaveCount(25);
   await expect(page.getByRole('main').locator('b', { hasText: /^Book 0$/ })).toBeVisible();
+});
+
+test('FR-STATUS-003: "What\'s next?" on Me offers what the group finished and opens Add with it', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Readers');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', link);
+  await finishBook(ben, await startBook(ben, { title: 'Momo', author: 'Michael Ende', ring: 'europe' }), { rating: 5 });
+  await finishBook(ben, await startBook(ben, { title: 'Pachinko', ring: 'asia' }), { rating: 3 });
+
+  await page.goto('/me');
+  const next = page.getByRole('region', { name: "What's next?" });
+  await expect(next.getByRole('button')).toHaveText([/Momo/, /Pachinko/, 'Find a book']);
+  await expect(page.getByRole('main').getByText('Reading now')).toHaveCount(0);
+  await next.getByRole('button', { name: /Momo/ }).click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole('main').locator('b', { hasText: 'Momo' })).toBeVisible();
+  await expect(page.getByText('Michael Ende')).toBeVisible();
+  await page.getByRole('radio', { name: 'Europe' }).click();
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page.getByRole('button', { name: /^Reading now: Momo/ })).toBeVisible();
+  await ben.context().close();
 });

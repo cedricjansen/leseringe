@@ -11,7 +11,7 @@ import { InstallBanner } from './core/InstallBanner.tsx';
 import { SubpageContext } from './core/NavBar.tsx';
 import { GroupSwitcherContext, PersonContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
-import { enabledScreens, tabFromPath, visibleTabs, type TabId, type WebRegistry } from './core/module.ts';
+import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
   readonly registry: WebRegistry;
@@ -169,7 +169,11 @@ export function App({
 
   const Screen = screens.find((s) => s.tab === tab)?.component;
   // NFR-UI-005: scrolling down tucks the tab bar in; a new screen brings it back.
-  const collapsed = useCollapseOnScroll('main', tab);
+  const { collapsed, expand } = useCollapseOnScroll('main', tab);
+  // FR-STATUS-002, FR-STATUS-003: whether a book is being read decides the row above the tab bar.
+  const [status, setStatus] = useState<StatusState>('loading');
+  const reading = Boolean(StatusBar) && status === 'reading';
+  const idle = Boolean(StatusBar) && status === 'idle';
 
   let content;
   if (!ready) {
@@ -215,11 +219,11 @@ export function App({
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className={`app${ready && signedIn && StatusBar ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}${subpage ? ' with-navbar' : ''}`}>
+      <div className={`app${ready && signedIn && reading ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}${subpage ? ' with-navbar' : ''}`}>
         <main id="main">{content}</main>
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>
-            <StatusBar openTab={open} />
+            <StatusBar openTab={open} onState={setStatus} />
           </SessionContext.Provider>
         )}
         {ready && (signedIn || !SignIn) && (
@@ -234,9 +238,12 @@ export function App({
               <button
                 key={id}
                 type="button"
-                className={[id === tab ? 'on' : '', id === 'add' ? 'plus' : ''].filter(Boolean).join(' ') || undefined}
+                className={[id === tab ? 'on' : '', id === 'add' ? 'plus' : '', id === 'add' && idle && signedIn ? 'next-dot' : ''].filter(Boolean).join(' ') || undefined}
                 aria-current={id === tab ? 'page' : undefined}
-                onClick={() => open(id)}
+                // FR-STATUS-003: the dot on Add says there is no book being read.
+                aria-label={id === 'add' && idle && signedIn ? t('tab.addIdle') : undefined}
+                // FR-STATUS-002: the one tab left of a folded bar opens it again.
+                onClick={() => (collapsed && id === tab ? expand() : open(id))}
               >
                 <TabIcon tab={id} />
                 <span className="tab-label">{t(`tab.${id}`)}</span>
