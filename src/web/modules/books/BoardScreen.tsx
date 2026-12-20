@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { NavBar } from '../../core/NavBar.tsx';
-import { useGroupSwitcher, usePersonViews } from '../../core/session.ts';
+import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
+import { useRefresh } from '../../core/refresh.ts';
+import { firstNew, openActivity } from './seen.ts';
 import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
@@ -58,6 +60,19 @@ export function BoardScreen() {
   const asked = useRef(0);
 
   useEffect(() => onBooksChanged(() => setChanges((n) => n + 1)), []);
+
+  // FR-BOARD-007: opening Activity (and pulling it fresh) marks it seen; the visit's start says
+  // where "New since your last visit" goes.
+  const { user } = useSession();
+  const refresh = useRefresh();
+  const [since, setSince] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void openActivity().then((before) => live && setSince(before));
+    return () => {
+      live = false;
+    };
+  }, [refresh]);
 
   const page = useCallback(
     (after: string | null) =>
@@ -128,6 +143,7 @@ export function BoardScreen() {
     if (main) main.scrollTop = opened ? 0 : place;
   }, [opened, place]);
   const onPerson = views ? openPerson : undefined;
+  const newest = events ? firstNew(events, since, user.id) : null;
 
   return (
     <>
@@ -177,7 +193,13 @@ export function BoardScreen() {
                 const at = new Date(event.at);
                 const { book } = event;
                 return (
-                  <article key={event.id} className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
+                  <Fragment key={event.id}>
+                  {event.id === newest && (
+                    <p className="new-divider" role="separator" aria-label={t('books.newSince')}>
+                      {t('books.newSince')}
+                    </p>
+                  )}
+                  <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
                     {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
                     <div className="who">
                       <Avatar user={event.user} />
@@ -234,6 +256,7 @@ export function BoardScreen() {
                       </div>
                     )}
                   </article>
+                  </Fragment>
                 );
               })}
             </section>
