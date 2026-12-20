@@ -61,14 +61,12 @@ function SettingsPage({ sections, end, version, repository }: SettingsProps) {
       {sections.map((Section, index) => (
         <Section key={index} />
       ))}
-      {/* NFR-UI-015: the three choices side by side, the width of the list. */}
-      <p className="section-title">{t('me.appearance')}</p>
       <div className="list">
-        <div className="row theme-row">
+        <div className="row">
+          <RowIcon name="appearance" />
+          <span className="grow">{t('me.appearance')}</span>
           <ThemeSwitch />
         </div>
-      </div>
-      <div className="list">
         <div className="row">
           <RowIcon name="language" />
           <span className="grow">{t('me.language')}</span>

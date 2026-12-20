@@ -12,8 +12,9 @@ test('FR-BOARD-002, FR-BOARD-005, FR-BOARD-006, FR-BOARD-004: react with any emo
 
   await page.goto('/activity');
   const finished = page.getByRole('article').filter({ hasText: 'Ben finished' });
-  // Only "add reaction" before anyone reacts.
-  await expect(finished.getByRole('button')).toHaveCount(1);
+  // Only "add reaction" before anyone reacts (besides the title, which opens the book's page).
+  await expect(finished.getByRole('button')).toHaveText(['Pachinko', '']);
+  await expect(finished.getByRole('button', { name: /reaction|Ada|You|Ben/ })).toHaveCount(1);
   await finished.getByRole('button', { name: 'Add reaction' }).tap();
   const sheet = page.getByRole('dialog', { name: 'Add reaction' });
   await sheet.getByRole('group', { name: 'Common reactions' }).getByText('👏').tap();

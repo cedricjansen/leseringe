@@ -89,7 +89,11 @@ test('NFR-UI-015: Light · Auto · Dark in Settings, kept on the device', async 
   await signUp(page);
   await openSettings(page);
   const appearance = page.getByRole('radiogroup', { name: 'Appearance' });
-  await expect(appearance.getByRole('radio')).toHaveText(['Light', 'Auto', 'Dark']);
+  // Symbols only: sun, half circle, moon; their names are for screen readers.
+  await expect(appearance.getByRole('radio')).toHaveText(['', '', '']);
+  await expect(appearance.getByRole('radio').nth(0)).toHaveAccessibleName('Light');
+  await expect(appearance.getByRole('radio').nth(1)).toHaveAccessibleName('Auto');
+  await expect(appearance.getByRole('radio').nth(2)).toHaveAccessibleName('Dark');
   await expect(appearance.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true');
 
   await appearance.getByRole('radio', { name: 'Dark' }).click();

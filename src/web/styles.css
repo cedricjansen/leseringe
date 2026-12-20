@@ -2739,14 +2739,17 @@ img.cover {
 
 /* NFR-UI-015: the appearance switch sits at the end of its Settings row. */
 .segmented.theme-switch {
-  flex: 1;
+  flex: none;
+  width: 150px;
   margin: 0;
 }
 
 .segmented.theme-switch button {
+  display: grid;
+  place-items: center;
   min-height: 32px;
-  padding: 5px 8px;
-  font-size: 14px;
+  padding: 4px;
+  color: var(--text);
 }
 
 /* FR-PAGE-001, FR-PAGE-002: a book's page: the cover leads, then the group's view of the book. */

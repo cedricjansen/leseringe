@@ -26,10 +26,10 @@ describe('NFR-UI-015: Light · Auto · Dark', () => {
         <ThemeSwitch />
       </I18nContext.Provider>,
     );
-  const options = () => screen.getAllByRole('radio').map((r) => r.textContent);
+  const options = () => screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'));
   const colours = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content'));
 
-  it('offers Light, Auto, Dark with Auto in the middle and chosen by default, following the device', () => {
+  it('offers sun (Light), Auto, moon (Dark) as symbols, with Auto in the middle and chosen by default, following the device', () => {
     show();
     expect(options()).toEqual(['Light', 'Auto', 'Dark']);
     expect(screen.getByRole('radio', { name: 'Auto' })).toHaveProperty('ariaChecked', 'true');

@@ -27,6 +27,7 @@ const ROW_ICONS = {
   password: ['M13 10a4 4 0 11-8 0 4 4 0 018 0zM13 10h8M18 10v3M21 10v2', '#8e8e93'],
   passkeys: ['M12 11v4M8 10a4 4 0 018 0v3a8 8 0 01-1.5 4.5M5 14v-4a7 7 0 0114 0v2', '#34c759'],
   notifications: ['M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0', '#ff3b30'],
+  appearance: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0zM12 3v18', '#5856d6'],
   language: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '#007aff'],
   signOut: ['M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10', '#8e8e93'],
   delete: ['M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', '#ff3b30'],
