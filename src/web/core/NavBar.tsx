@@ -15,6 +15,9 @@ export const SubpageContext = createContext<(() => () => void) | null>(null);
  */
 export const CoveredContext = createContext(false);
 
+/** Longer names of the screen behind show as "Back". */
+const BACK_LABEL_MAX = 12;
+
 export interface NavBarProps {
   /** Where the back button leads, named after the screen it returns to. */
   readonly back: { readonly label: string; readonly onClick: () => void };
@@ -40,7 +43,8 @@ export function NavBar({ back, title, actions }: NavBarProps) {
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
-        <span className="one">{back.label}</span>
+        {/* As on iOS: a long name of the screen behind becomes just "Back"; screen readers hear it all. */}
+        <span className="one">{Array.from(back.label).length > BACK_LABEL_MAX ? t('nav.backShort') : back.label}</span>
       </button>
       <h1 className="nav-title one">{title}</h1>
       <span className="nav-actions">{actions}</span>

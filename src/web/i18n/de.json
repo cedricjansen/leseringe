@@ -42,5 +42,6 @@
   "me.theme.light": "Hell",
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dunkel",
-  "me.theme.autoHint": "Auto: wie auf diesem Gerät eingestellt"
+  "me.theme.autoHint": "Auto: wie auf diesem Gerät eingestellt",
+  "nav.backShort": "Zurück"
 }
