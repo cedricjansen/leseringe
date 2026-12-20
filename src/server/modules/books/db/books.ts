@@ -233,6 +233,8 @@ export interface BoardEvent {
   readonly at: string;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
+  /** FR-BOARD-008: a milestone's ring count: 1 (first ring), 3, or 5 (all five). */
+  readonly place?: number;
 }
 
 /** Where the next page of the board starts: the last entry's exact time, kind and book. */
@@ -254,6 +256,7 @@ export function parseCursor(text: string): BoardCursor | undefined {
 
 interface BoardRow extends BookRow {
   kind: BoardKind;
+  place: number | null;
   at_text: string;
   user_id: string;
   display_name: string;
@@ -275,15 +278,15 @@ export async function boardEvents(
   const { rows } = await db.query<BoardRow>(
     `WITH ${MILESTONES_OF_PEOPLE},
      events AS (
-       SELECT id AS book_id, 'started' AS kind, started_at AS at FROM books WHERE user_id = ANY($1::uuid[])
+       SELECT id AS book_id, 'started' AS kind, started_at AS at, NULL::int AS place FROM books WHERE user_id = ANY($1::uuid[])
        UNION ALL
-       SELECT id, 'finished', finished_at FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
+       SELECT id, 'finished', finished_at, NULL FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
        UNION ALL
-       SELECT id, 'ring', finished_at FROM ring_firsts
+       SELECT id, 'ring', finished_at, place FROM ring_milestones
        UNION ALL
-       SELECT id, 'rings', finished_at FROM rings_all
+       SELECT id, 'rings', finished_at, 5 FROM rings_all
      )
-     SELECT e.kind, to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_text,
+     SELECT e.kind, e.place, to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_text,
             b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn,
             u.id AS user_id, u.display_name
        FROM events e JOIN books b ON b.id = e.book_id JOIN users u ON u.id = b.user_id
@@ -300,6 +303,7 @@ export async function boardEvents(
     at: row.at_text,
     user: { id: row.user_id, displayName: row.display_name },
     book: toBook(row),
+    ...(row.place === null ? {} : { place: row.place }),
   }));
   const last = page.at(-1);
   return { events, next: rows.length > limit && last ? formatCursor({ at: last.at_text, kind: last.kind, bookId: last.id }) : null };

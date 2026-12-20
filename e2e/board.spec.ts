@@ -15,7 +15,7 @@ test('FR-BOARD-001, FR-BOARD-003, NFR-UI-011: the group\'s activity as a timelin
   // Starts and finishes; Ben's first Asia book is also a milestone (FR-BOARD-008), a band of its own.
   const entries = page.locator('article.ev');
   await expect(entries).toHaveCount(3);
-  await expect(page.getByRole('article', { name: 'Ben filled the Asia ring' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Ben filled their first ring' })).toBeVisible();
   // Newest first; starting and finishing are separate entries, under the month.
   await expect(entries.nth(0)).toContainText('Ben started');
   await expect(entries.nth(0)).toContainText('Americanah');

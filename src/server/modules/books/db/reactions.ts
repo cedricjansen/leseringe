@@ -26,7 +26,7 @@ export async function entryOf(db: Queryable, bookId: string, kind: EntryKind): P
       WHERE id = $1
         AND CASE $2 WHEN 'started' THEN true
                     WHEN 'finished' THEN status = 'finished'
-                    WHEN 'ring' THEN EXISTS (SELECT 1 FROM ring_firsts WHERE id = $1)
+                    WHEN 'ring' THEN EXISTS (SELECT 1 FROM ring_milestones WHERE id = $1)
                     ELSE EXISTS (SELECT 1 FROM rings_all WHERE id = $1) END`,
     [bookId, kind],
   );

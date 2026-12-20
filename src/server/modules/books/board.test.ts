@@ -162,7 +162,7 @@ describe('FR-MAP-002, FR-GROUP-004, FR-GROUP-003: the map\'s pins for one group 
 });
 
 describe('FR-BOARD-008: milestones', () => {
-  it('the first book of each ring in a season, and the one filling all five; gone when the finish goes', async () => {
+  it('the first ring of a season, the third, and all five; gone when the finish goes', async () => {
     const ada = await person('Ada');
     const rings = ['europe', 'africa', 'americas', 'asia', 'oceania'];
     const ids: string[] = [];
@@ -173,14 +173,16 @@ describe('FR-BOARD-008: milestones', () => {
     await book(ada, 'Again', '2027-07-01T10:00:00Z', '2027-07-02T10:00:00Z', 'europe');
     await book(ada, 'Next', '2028-01-01T10:00:00Z', '2028-01-05T10:00:00Z', 'europe');
     const milestones = (b: Board) => lines(b).filter((l) => l.endsWith(':ring') || l.endsWith(':rings'));
-    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B4:rings', 'Ada:B4:ring', 'Ada:B3:ring', 'Ada:B2:ring', 'Ada:B1:ring', 'Ada:B0:ring']);
+    // Owner's rule: the first ring, the third and all five; not the second and fourth.
+    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B4:rings', 'Ada:B2:ring', 'Ada:B0:ring']);
+    expect((await call('PUT', `/${ids[1] ?? ''}/reactions/ring`, ada, { emoji: '🎉' })).statusCode).toBe(404);
 
     // Reactions and comments work on a milestone while it exists.
     const fifth = ids[4] ?? '';
     expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(200);
     expect((await call('PUT', `/${ids[0] ?? ''}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
     await database.pool.query(`UPDATE books SET ring = 'asia' WHERE id = $1`, [fifth]);
-    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B3:ring', 'Ada:B2:ring', 'Ada:B1:ring', 'Ada:B0:ring']);
+    expect(milestones(await board(ada))).toEqual(['Ada:Next:ring', 'Ada:B2:ring', 'Ada:B0:ring']);
     expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
   });
 });

@@ -5,9 +5,11 @@ test('FR-BOARD-008: a milestone is a full-width band in the ring\'s colour, with
   await signUp(page, 'Ada');
   await finishBook(page, await startBook(page, { title: 'Momo', ring: 'europe' }), { rating: 5 });
   await page.goto('/activity');
-  const band = page.getByRole('article', { name: 'Ada filled the Europe ring' });
+  const band = page.getByRole('article', { name: 'Ada filled their first ring' });
   await expect(band).toBeVisible();
-  await expect(band).toContainText('First Europe book of 2027: Momo');
+  // About the rings only: which ring and the season, not the book.
+  await expect(band).toContainText('Europe · Season 2027');
+  await expect(band).not.toContainText('Momo');
 
   // It breaks the pattern: square, and as wide as the screen.
   const box = await band.boundingBox();

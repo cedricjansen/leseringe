@@ -1,19 +1,16 @@
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
-import { openBook } from '../../core/navigate.ts';
 import { EntryActions } from './Comments.tsx';
 import type { Person } from './mentions.ts';
 import type { Reaction } from './Reactions.tsx';
 import type { Book } from './types.ts';
 
-/** The five rings as on the logo, for the "all five" medal. */
-const FIVE = [
-  [45, 45],
-  [125, 45],
-  [205, 45],
-  [85, 75],
-  [165, 75],
-] as const;
+/** The rings on the medal: one, three in a row, or the five as on the logo. */
+const MEDALS: Readonly<Record<number, { readonly box: string; readonly rings: readonly (readonly [number, number])[] }>> = {
+  1: { box: '0 0 100 100', rings: [[50, 50]] },
+  3: { box: '0 0 250 100', rings: [[45, 50], [125, 50], [205, 50]] },
+  5: { box: '0 0 250 118', rings: [[45, 45], [125, 45], [205, 45], [85, 75], [165, 75]] },
+};
 
 /**
  * FR-BOARD-008: a milestone as an achievement across the whole width of Activity, in the ring's
@@ -22,6 +19,7 @@ const FIVE = [
  */
 export function MilestoneCard({
   kind,
+  place,
   user,
   book,
   at,
@@ -30,6 +28,8 @@ export function MilestoneCard({
   onPerson,
 }: {
   readonly kind: 'ring' | 'rings';
+  /** The first ring (1) or the third (3); all five are `kind` "rings". */
+  readonly place: number;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
   readonly at: string;
@@ -40,35 +40,33 @@ export function MilestoneCard({
   const { t, language } = useI18n();
   const ring = t(`books.ring.${book.ring}`);
   const season = String(book.season ?? new Date(at).getFullYear());
+  const count = kind === 'rings' ? 5 : place === 3 ? 3 : 1;
+  const medal = MEDALS[count] ?? MEDALS[1] ?? { box: '0 0 100 100', rings: [] };
   const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(at));
-  const title = kind === 'rings' ? t('books.milestone.rings', { name: user.displayName }) : t('books.milestone.ring', { name: user.displayName, ring });
+  const title =
+    kind === 'rings'
+      ? t('books.milestone.rings', { name: user.displayName })
+      : t(place === 3 ? 'books.milestone.third' : 'books.milestone.first', { name: user.displayName, ring });
   return (
     <article className={`milestone ${kind === 'rings' ? 'all-rings' : `ev-${book.ring}`}`} aria-label={title}>
       <span className="shine" aria-hidden="true" />
       <div className="milestone-top">
-        <span className="medal" aria-hidden="true">
-          {kind === 'rings' ? (
-            <svg viewBox="0 0 250 118">
-              {FIVE.map(([x, y]) => (
-                <circle key={`${String(x)}-${String(y)}`} cx={x} cy={y} r="34" />
-              ))}
-            </svg>
-          ) : (
-            <svg viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="34" />
-            </svg>
-          )}
+        <span className={`medal medal-${String(count)}`} aria-hidden="true">
+          <svg viewBox={medal.box}>
+            {medal.rings.map(([x, y]) => (
+              <circle key={`${String(x)}-${String(y)}`} cx={x} cy={y} r="34" />
+            ))}
+          </svg>
         </span>
         <div className="grow">
           <p className="milestone-label">
             {t('books.milestone.badge')} · {day}
           </p>
           <h3>{title}</h3>
+          {/* About the rings only, not the book (owner's decision). */}
           <p className="milestone-sub">
             <Avatar user={user} />
-            <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
-              {kind === 'rings' ? t('books.milestone.ringsSub', { season, title: book.title }) : t('books.milestone.ringSub', { ring, season, title: book.title })}
-            </button>
+            <span>{kind === 'rings' ? t('books.milestone.ringsSub', { season }) : t('books.milestone.ringSub', { ring, season })}</span>
           </p>
         </div>
       </div>
