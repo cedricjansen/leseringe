@@ -9,9 +9,13 @@ interface Settings {
   readonly reactions: boolean;
   readonly finished: boolean;
   readonly started: boolean;
+  /** FR-COMMENT-005: comments on one's entries and replies to one's comments. */
+  readonly comments: boolean;
+  /** FR-COMMENT-008: being mentioned. */
+  readonly mentions: boolean;
 }
 type Topic = keyof Settings;
-const TOPICS: readonly Topic[] = ['reactions', 'finished', 'started'];
+const TOPICS: readonly Topic[] = ['reactions', 'comments', 'mentions', 'finished', 'started'];
 
 /**
  * FR-NOTIF-001: notifications on the Me screen. Each device turns them on for itself (the

@@ -84,10 +84,14 @@ export function notificationsModule(options: NotificationsOptions = {}) {
         '/settings',
         {
           config: { permission: 'signedIn', audit: { action: 'notifications.settings' } },
-          schema: { body: z.strictObject({ reactions: z.boolean(), finished: z.boolean(), started: z.boolean() }) },
+          // The comment kinds (T36) may be missing from an app opened before they existed: kept then.
+          schema: {
+            body: z.strictObject({ reactions: z.boolean(), finished: z.boolean(), started: z.boolean(), comments: z.boolean().optional(), mentions: z.boolean().optional() }),
+          },
         },
         async (request) => {
-          const settings = request.body as typeof DEFAULT_SETTINGS;
+          const chosen = request.body as Partial<typeof DEFAULT_SETTINGS>;
+          const settings = { ...(await settingsOf(ctx.db, me(request))), ...chosen };
           await saveSettings(ctx.db, me(request), settings);
           return { settings };
         },
