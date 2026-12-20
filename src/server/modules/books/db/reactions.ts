@@ -1,8 +1,11 @@
+import { MILESTONES, MILESTONES_OF_OWNER, type MilestoneKind } from './milestones.ts';
 import { isUuid } from '../../../core/db/ids.ts';
 import type { Queryable } from '../../../core/db/pool.ts';
 
 /** A board entry: a book's start or its finish. */
-export type EntryKind = 'started' | 'finished';
+/** FR-BOARD-003, FR-BOARD-008: an entry is a start, a finish or a milestone of a book. */
+export type EntryKind = 'started' | 'finished' | MilestoneKind;
+export const ENTRY_KINDS = ['started', 'finished', ...MILESTONES] as const;
 
 /** FR-BOARD-002, FR-BOARD-004: one emoji on an entry, with the people the viewer may see. */
 export interface Reaction {
@@ -16,8 +19,15 @@ export interface Reaction {
 /** The entry's owner and book title, if the entry exists: any book has a start, only a finished book a finish. */
 export async function entryOf(db: Queryable, bookId: string, kind: EntryKind): Promise<{ owner: string; title: string } | undefined> {
   if (!isUuid(bookId)) return undefined;
+  // FR-BOARD-008: a milestone exists while the book still causes it.
   const { rows } = await db.query<{ user_id: string; title: string }>(
-    `SELECT user_id, title FROM books WHERE id = $1 AND ($2 = 'started' OR status = 'finished')`,
+    `WITH ${MILESTONES_OF_OWNER}
+     SELECT user_id, title FROM books
+      WHERE id = $1
+        AND CASE $2 WHEN 'started' THEN true
+                    WHEN 'finished' THEN status = 'finished'
+                    WHEN 'ring' THEN EXISTS (SELECT 1 FROM ring_firsts WHERE id = $1)
+                    ELSE EXISTS (SELECT 1 FROM rings_all WHERE id = $1) END`,
     [bookId, kind],
   );
   const row = rows[0];

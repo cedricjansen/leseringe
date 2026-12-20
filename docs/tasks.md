@@ -38,7 +38,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T42 | @mentions in comments: suggestions after @, stored by user ID, highlighted, notified | FR-COMMENT-008 | T35 | done |
 | T36 | Notifications for comments on one's entries, replies and mentions, switchable | FR-COMMENT-005 | T42, T19 | done |
 | T43 | "New since your last visit" divider and a dot on the Activity tab, seen state per account | FR-BOARD-007 | T28 | done |
-| T44 | Milestone entries: first ring of a season, all five rings | FR-BOARD-008 | T35 | todo |
+| T44 | Milestone entries: first ring of a season, all five rings | FR-BOARD-008 | T35 | done |
 | T45 | Bundled entries: 3 or more of the same kind by one person in a row | FR-BOARD-009 | T43 | todo |
 | T46 | Activity filter chips: All, Finished, Started, Mentions me | FR-BOARD-010 | T42 | todo |
 | T47 | Double-tap an entry for a ❤️ reaction | FR-BOARD-011 | T28 | todo |

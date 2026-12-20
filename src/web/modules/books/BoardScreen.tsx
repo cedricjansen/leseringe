@@ -11,6 +11,7 @@ import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { EntryActions } from './Comments.tsx';
+import { MilestoneCard } from './Milestone.tsx';
 import type { Person } from './mentions.ts';
 import type { Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
@@ -20,7 +21,8 @@ import type { Book } from './types.ts';
 /** FR-BOARD-003: an entry: a book started or finished. */
 export interface BoardEvent {
   readonly id: string;
-  readonly kind: 'started' | 'finished';
+  /** FR-BOARD-008: milestones too, named by the book that caused them. */
+  readonly kind: 'started' | 'finished' | 'ring' | 'rings';
   readonly at: string;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
@@ -199,6 +201,9 @@ export function BoardScreen() {
                       {t('books.newSince')}
                     </p>
                   )}
+                  {event.kind === 'ring' || event.kind === 'rings' ? (
+                    <MilestoneCard kind={event.kind} user={event.user} book={book} at={event.at} reactions={event.reactions} comments={event.comments} onPerson={onPerson} />
+                  ) : (
                   <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
                     {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
                     <div className="who">
@@ -256,6 +261,7 @@ export function BoardScreen() {
                       </div>
                     )}
                   </article>
+                  )}
                   </Fragment>
                 );
               })}

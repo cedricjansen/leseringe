@@ -25,7 +25,8 @@ export interface Comment {
   readonly mentions: readonly Person[];
 }
 
-type Kind = 'started' | 'finished';
+/** FR-BOARD-003, FR-BOARD-008: a start, a finish or a milestone. */
+type Kind = 'started' | 'finished' | 'ring' | 'rings';
 
 /** FR-COMMENT-001: the app's limit, also kept by the server (NFR-SEC-004). */
 export const COMMENT_MAX = 1000;

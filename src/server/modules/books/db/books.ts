@@ -2,6 +2,7 @@ import { isUuid } from '../../../core/db/ids.ts';
 import type { Queryable } from '../../../core/db/pool.ts';
 import type { Ring } from '../regions.ts';
 import { seasonOf } from '../seasons.ts';
+import { MILESTONES_OF_PEOPLE, type MilestoneKind } from './milestones.ts';
 
 export interface Book {
   readonly id: string;
@@ -216,10 +217,19 @@ export async function profileBooks(db: Queryable, userId: string, season: number
   return { reading: books.filter((b) => b.status === 'started'), finished: books.filter((b) => b.status === 'finished') };
 }
 
-/** FR-BOARD-003: an entry of the board: a book started, or finished; two separate entries. */
+/** FR-BOARD-003, FR-BOARD-008: what an entry of the board is about. */
+export type BoardKind = 'started' | 'finished' | MilestoneKind;
+/** The order of entries at the same moment, oldest first: a finish's milestones show above it. */
+const KIND_ORDER = `CASE e.kind WHEN 'started' THEN 0 WHEN 'finished' THEN 1 WHEN 'ring' THEN 2 ELSE 3 END`;
+const kindOrder = (kind: BoardKind) => ({ started: 0, finished: 1, ring: 2, rings: 3 })[kind];
+
+/**
+ * FR-BOARD-003: an entry of the board: a book started, or finished; two separate entries.
+ * FR-BOARD-008: or a milestone, with the book that caused it.
+ */
 export interface BoardEvent {
   readonly id: string;
-  readonly kind: 'started' | 'finished';
+  readonly kind: BoardKind;
   readonly at: string;
   readonly user: { readonly id: string; readonly displayName: string };
   readonly book: Book;
@@ -228,11 +238,11 @@ export interface BoardEvent {
 /** Where the next page of the board starts: the last entry's exact time, kind and book. */
 export interface BoardCursor {
   readonly at: string;
-  readonly kind: 'started' | 'finished';
+  readonly kind: BoardKind;
   readonly bookId: string;
 }
 
-const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_(started|finished)_([0-9a-f-]{36})$/;
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_(started|finished|ring|rings)_([0-9a-f-]{36})$/;
 
 export const formatCursor = (cursor: BoardCursor): string => `${cursor.at}_${cursor.kind}_${cursor.bookId}`;
 
@@ -243,7 +253,7 @@ export function parseCursor(text: string): BoardCursor | undefined {
 }
 
 interface BoardRow extends BookRow {
-  kind: 'started' | 'finished';
+  kind: BoardKind;
   at_text: string;
   user_id: string;
   display_name: string;
@@ -263,20 +273,25 @@ export async function boardEvents(
   const ids = userIds.filter(isUuid);
   if (ids.length === 0) return { events: [], next: null };
   const { rows } = await db.query<BoardRow>(
-    `WITH events AS (
+    `WITH ${MILESTONES_OF_PEOPLE},
+     events AS (
        SELECT id AS book_id, 'started' AS kind, started_at AS at FROM books WHERE user_id = ANY($1::uuid[])
        UNION ALL
        SELECT id, 'finished', finished_at FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
+       UNION ALL
+       SELECT id, 'ring', finished_at FROM ring_firsts
+       UNION ALL
+       SELECT id, 'rings', finished_at FROM rings_all
      )
      SELECT e.kind, to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_text,
             b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn,
             u.id AS user_id, u.display_name
        FROM events e JOIN books b ON b.id = e.book_id JOIN users u ON u.id = b.user_id
       WHERE $2::timestamptz IS NULL
-         OR (e.at, (e.kind = 'finished')::int, e.book_id) < ($2::timestamptz, $3::int, $4::uuid)
-      ORDER BY e.at DESC, (e.kind = 'finished')::int DESC, e.book_id DESC
+         OR (e.at, ${KIND_ORDER}, e.book_id) < ($2::timestamptz, $3::int, $4::uuid)
+      ORDER BY e.at DESC, ${KIND_ORDER} DESC, e.book_id DESC
       LIMIT $5`,
-    [ids, after?.at ?? null, after ? Number(after.kind === 'finished') : null, after?.bookId ?? null, limit + 1],
+    [ids, after?.at ?? null, after ? kindOrder(after.kind) : null, after?.bookId ?? null, limit + 1],
   );
   const page = rows.slice(0, limit);
   const events = page.map((row) => ({

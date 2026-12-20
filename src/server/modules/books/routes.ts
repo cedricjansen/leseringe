@@ -20,7 +20,7 @@ import {
   saveMentions,
   threadOf,
 } from './db/comments.ts';
-import { addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
+import { ENTRY_KINDS, addReaction, entryOf, reactionsOf, removeReaction, type EntryKind } from './db/reactions.ts';
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
@@ -488,7 +488,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   // FR-BOARD-002, FR-BOARD-005: react to an entry with one emoji, or take one's reaction back.
   // Only entries of people sharing a group with the reacting person; others are "not found".
   const MAX_REACTIONS = 20;
-  const reactionParams = z.strictObject({ bookId: id, kind: z.enum(['started', 'finished']) });
+  const reactionParams = z.strictObject({ bookId: id, kind: z.enum(ENTRY_KINDS) });
   const emoji = z.string().max(MAX_EMOJI_LENGTH).refine(isEmoji, 'Not a single emoji.');
   /** The entry, if the viewer may react to it. */
   const reactable = async (viewer: string, bookId: string, kind: EntryKind) => {
