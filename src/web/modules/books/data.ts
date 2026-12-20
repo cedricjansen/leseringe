@@ -1,4 +1,5 @@
 import { api } from '../../core/api.ts';
+import { onRefresh } from '../../core/refresh.ts';
 import type { Profile, Regions } from './types.ts';
 
 /** The countries per ring change only with a new release: asked once. */
@@ -63,9 +64,17 @@ export function booksChanged(): void {
   forgetRings();
   window.dispatchEvent(new Event(CHANGED));
 }
+/** Also on a pull to refresh (NFR-UX-009): the board, status row and map ask again. */
 export function onBooksChanged(listener: () => void): () => void {
   window.addEventListener(CHANGED, listener);
-  return () => window.removeEventListener(CHANGED, listener);
+  const stopRefresh = onRefresh(() => {
+    forgetRings();
+    listener();
+  });
+  return () => {
+    window.removeEventListener(CHANGED, listener);
+    stopRefresh();
+  };
 }
 
 /** FR-STATUS-003: a suggested book handed to the Add screen, which opens with it filled in. */

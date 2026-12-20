@@ -43,5 +43,6 @@
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dark",
   "me.theme.autoHint": "Auto: as set on this device",
-  "nav.backShort": "Back"
+  "nav.backShort": "Back",
+  "app.refreshing": "Reloading"
 }

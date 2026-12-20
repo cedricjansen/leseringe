@@ -10,6 +10,7 @@ import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
 import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
 import { bookFromLocation } from './core/navigate.ts';
+import { PullIndicator, usePullToRefresh } from './core/PullToRefresh.tsx';
 import { GroupSwitcherContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabId, type WebRegistry } from './core/module.ts';
@@ -178,6 +179,8 @@ export function App({
     return () => setSubpages((n) => n - 1);
   }, []);
   const subpage = subpages > 0;
+  // NFR-UX-009: pull down from the top to reload, once signed in.
+  const pulled = usePullToRefresh(ready && signedIn);
 
   // FR-PAGE-001: the screen beneath a book's page keeps its place; Back returns to it.
   const scrollBeneath = useRef(0);
@@ -265,7 +268,11 @@ export function App({
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className={`app${ready && signedIn && reading ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}${subpage ? ' with-navbar' : ''}`}>
+      <div
+        className={`app${ready && signedIn && reading ? ' with-status' : ''}${collapsed ? ' collapsed' : ''}${subpage ? ' with-navbar' : ''}${pulled.phase === 'idle' ? '' : ' pulled'}`}
+        style={{ '--pull': `${String(pulled.pull)}px` } as CSSProperties}
+      >
+        <PullIndicator pull={pulled.pull} phase={pulled.phase} />
         <main id="main">{content}</main>
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>

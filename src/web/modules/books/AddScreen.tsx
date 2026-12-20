@@ -1,3 +1,4 @@
+import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
@@ -65,6 +66,8 @@ export function AddScreen() {
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   const [listed, setListed] = useState(0);
+  // NFR-UX-009: the reading list asks again on a pull.
+  const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -88,7 +91,7 @@ export function AddScreen() {
     return () => {
       current = false;
     };
-  }, [listed]);
+  }, [listed, refresh]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // FR-BOOK-002: searched shortly after typing stops; only the newest answer counts.

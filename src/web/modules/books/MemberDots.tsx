@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../core/i18n.ts';
+import { useRefresh } from '../../core/refresh.ts';
 import { groupSeason, type GroupSeason } from './data.ts';
 import { RingDots, Rings } from './Rings.tsx';
 import { RINGS } from './types.ts';
@@ -7,13 +8,15 @@ import { RINGS } from './types.ts';
 /** Loads the season of a group, shared by every member's badge and the season card. */
 function useGroupSeason(groupId: string): GroupSeason | null {
   const [season, setSeason] = useState<{ readonly for: string; readonly data: GroupSeason } | null>(null);
+  // NFR-UX-009: after a pull, asked again (the cache is cleared with it).
+  const refresh = useRefresh();
   useEffect(() => {
     let current = true;
     void groupSeason(groupId).then((data) => current && setSeason({ for: groupId, data }));
     return () => {
       current = false;
     };
-  }, [groupId]);
+  }, [groupId, refresh]);
   return season?.for === groupId ? season.data : null;
 }
 
