@@ -21,12 +21,15 @@ test('FR-BOARD-002, FR-BOARD-005, FR-BOARD-006, FR-BOARD-004: react with any emo
   const clap = finished.getByRole('button', { name: '👏 1: You' });
   await expect(clap).toHaveAttribute('aria-pressed', 'true');
 
-  // FR-BOARD-006: any emoji is found by its name in the picker; nothing is typed as an emoji.
+  // FR-BOARD-006: any emoji from the picker's groups, which scroll sideways; nothing is typed.
   await finished.getByRole('button', { name: 'Add reaction' }).tap();
+  await expect(sheet.getByRole('textbox')).toHaveCount(0);
+  const grid = sheet.locator('.emoji-scroll');
   await expect(sheet.getByRole('region', { name: 'Smileys' })).toBeVisible();
-  await expect(sheet.getByRole('searchbox', { name: 'Search emoji' })).not.toBeFocused();
-  await sheet.getByRole('searchbox', { name: 'Search emoji' }).fill('unicorn');
-  await sheet.getByRole('group', { name: 'Search results' }).getByText('🦄').tap();
+  expect(await grid.evaluate((el) => el.scrollWidth > el.clientWidth && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await sheet.getByRole('group', { name: 'Emoji groups' }).getByRole('button', { name: 'Animals & nature' }).tap();
+  await expect(sheet.getByRole('group', { name: 'Emoji groups' }).getByRole('button', { name: 'Animals & nature' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('region', { name: 'Animals & nature' }).getByText('🦄').tap();
   await expect(finished.getByRole('button', { name: '🦄 1: You' })).toBeVisible();
 
   // Ben reacts too and sees who reacted by pressing and holding.
@@ -64,10 +67,10 @@ test('FR-BOARD-004: with a mouse, hovering a reaction names who reacted', async 
   await page.goto('/activity');
   const entry = page.getByRole('article').filter({ hasText: 'Ben started' });
   await entry.getByRole('button', { name: 'Add reaction' }).tap();
-  await page.getByRole('dialog', { name: 'Add reaction' }).getByRole('button', { name: '📚' }).tap();
-  const chip = entry.getByRole('button', { name: '📚 1: You' });
+  await page.getByRole('dialog', { name: 'Add reaction' }).getByRole('button', { name: '🔥' }).tap();
+  const chip = entry.getByRole('button', { name: '🔥 1: You' });
   await chip.dispatchEvent('pointerover', { pointerType: 'mouse' });
-  await expect(entry.locator('.tip')).toHaveText('📚 You');
+  await expect(entry.locator('.tip')).toHaveText('🔥 You');
   await chip.dispatchEvent('pointerout', { pointerType: 'mouse' });
   await expect(entry.locator('.tip')).toHaveCount(0);
   await ben.context().close();

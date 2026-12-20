@@ -3,6 +3,7 @@ import { useMePages, useSession } from '../../core/session.ts';
 import { EditPage, FinishPage } from './BookPages.tsx';
 import { takeFilled } from './data.ts';
 import { ProfileView } from './ProfileView.tsx';
+import { WhatsNext } from './WhatsNext.tsx';
 import type { Book } from './types.ts';
 
 /**
@@ -16,7 +17,15 @@ export function MyProfile() {
   const [pop] = useState(takeFilled);
   const [filledNow, setFilledNow] = useState<readonly string[]>([]);
   const open = (book: Book) => pages.open(book.status === 'started' ? <FinishPage book={book} ringFilled={filledNow.includes(book.ring)} /> : <EditPage book={book} />);
-  return <ProfileView userId={user.id} pop={pop} onOpen={open} onLoaded={(profile) => setFilledNow(profile.season === profile.seasons[0] ? profile.rings : [])} />;
+  return (
+    <ProfileView
+      userId={user.id}
+      pop={pop}
+      onOpen={open}
+      onLoaded={(profile) => setFilledNow(profile.season === profile.seasons[0] ? profile.rings : [])}
+      whenNotReading={<WhatsNext />}
+    />
+  );
 }
 
 /** FR-PROF-001: another person's profile, opened from a group (only people sharing one). */

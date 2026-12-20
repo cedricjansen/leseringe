@@ -40,7 +40,6 @@
   "delete": "Buch löschen",
   "confirmDelete": "„{title}“ löschen? Das lässt sich nicht rückgängig machen.",
   "profileError": "Das Profil konnte nicht geladen werden. Bitte versuche es erneut.",
-  "idle": "Wähle dein nächstes Buch",
   "boardEmpty": "Noch nichts. Beginne ein Buch im Tab „Neu“.",
   "boardError": "Die Aktivität konnte nicht geladen werden. Bitte versuche es erneut.",
   "board.startedReading": "liest jetzt",
@@ -50,5 +49,11 @@
   "react.add": "Reagieren",
   "react.you": "Du",
   "react.chip": "{emoji} {count}: {names}",
-  "react.error": "Die Reaktion konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+  "react.error": "Die Reaktion konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+  "next.title": "Was liest du als Nächstes?",
+  "next.find": "Ein Buch finden",
+  "next.readers": "{count} Personen",
+  "next.reader": "1 Person",
+  "readingRow": "Liest gerade: {title}, Ring {ring}. Beenden",
+  "finishShort": "Beenden"
 }

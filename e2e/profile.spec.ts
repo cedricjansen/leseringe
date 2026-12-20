@@ -19,7 +19,8 @@ test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001: finish a book with sta
   const finished = page.getByRole('main').getByRole('button', { name: /Things Fall Apart/ });
   await expect(finished).toContainText('“A classic.”');
   await expect(finished.getByRole('img', { name: '4 stars' })).toBeVisible();
-  await expect(page.getByText('None yet')).toBeVisible();
+  // FR-STATUS-003: nothing being read any more, so Me offers the next book.
+  await expect(page.getByRole('region', { name: "What's next?" })).toBeVisible();
 });
 
 test('FR-BOOK-006: finishing works with neither stars nor review', async ({ page }) => {

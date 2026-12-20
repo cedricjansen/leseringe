@@ -40,7 +40,6 @@
   "delete": "Delete book",
   "confirmDelete": "Delete “{title}”? This cannot be undone.",
   "profileError": "The profile could not be loaded. Please try again.",
-  "idle": "Pick your next book",
   "boardEmpty": "Nothing yet. Start a book on the Add tab.",
   "boardError": "The activity could not be loaded. Please try again.",
   "board.startedReading": "started reading",
@@ -50,5 +49,11 @@
   "react.add": "Add reaction",
   "react.you": "You",
   "react.chip": "{emoji} {count}: {names}",
-  "react.error": "The reaction could not be saved. Please try again."
+  "react.error": "The reaction could not be saved. Please try again.",
+  "next.title": "What's next?",
+  "next.find": "Find a book",
+  "next.readers": "{count} readers",
+  "next.reader": "1 reader",
+  "readingRow": "Reading now: {title}, {ring} ring. Finish",
+  "finishShort": "Finish"
 }

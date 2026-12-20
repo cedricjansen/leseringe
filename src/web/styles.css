@@ -1685,36 +1685,34 @@ textarea.field {
 }
 
 /*
- * FR-STATUS-001: the book being read, a bubble of its own above the tab bar (NFR-UI-005).
- * Scrolling down tucks it away with the tab bar.
+ * FR-STATUS-002: the book being read, a slim row attached to the tab bar like a mini player,
+ * in the same glass. Scrolling down folds the bar to the current tab and the row moves beside it.
  */
 .status-bar {
   position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: calc(var(--dock) + 78px);
+  left: 22px;
+  right: 22px;
+  bottom: calc(var(--dock) + 72px);
+  height: 52px;
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 7px 14px 7px 8px;
+  padding: 0 8px 0 16px;
   text-align: left;
   color: var(--text);
-  border-radius: 22px;
+  border-radius: 26px;
   view-transition-name: status-bar;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s, visibility 0.35s;
+  transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.35s, border-radius 0.35s;
 }
 
-.collapsed .status-bar {
-  transform: translateY(16px) scale(0.94);
-  opacity: 0;
-  visibility: hidden;
-}
-
+/* The ring the book counts for is the cover's spine, in the ring's colour. */
 .status-bar .cover.small {
-  width: 30px;
-  height: 42px;
+  width: 24px;
+  height: 36px;
   font-size: 0;
   padding: 0;
+  box-shadow: inset 4px 0 var(--c), 0 2px 6px #0004;
 }
 
 .status-bar .grow {
@@ -1724,15 +1722,65 @@ textarea.field {
 }
 
 .status-bar .sub {
-  font-size: 12px;
+  font-size: 11px;
 }
 
-.status-ring {
+.status-finish {
   flex: none;
-  width: 20px;
-  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--tint);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Folded: only the current tab stays, as a round button; the row takes the rest of the line. */
+.collapsed.with-status .tabbar {
+  left: 14px;
+  right: calc(100% - 78px);
+  height: 64px;
+}
+
+.collapsed.with-status .tabbar button:not(.on) {
+  flex: 0;
+  min-width: 0;
+  width: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.collapsed.with-status .tab-highlight {
+  width: calc(100% - 12px) !important;
+  transform: none !important;
+}
+
+.collapsed.with-status .status-bar {
+  left: 86px;
+  right: 14px;
+  bottom: var(--dock);
+  height: 64px;
+  border-radius: 32px;
+}
+
+/* FR-STATUS-003: nothing is being read: a dot on Add instead of a row. */
+.tabbar .plus.next-dot::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 12px);
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 4px solid var(--c);
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px var(--glass-solid);
 }
 
 .status-europe { --c: var(--ring-europe); }
@@ -1845,14 +1893,18 @@ textarea.field {
   background: var(--fill);
 }
 
+/* FR-BOARD-006: the common reactions on one line, spread over its width. */
 .emoji-grid.quick {
+  display: flex;
+  justify-content: space-between;
   background: var(--fill);
   border-radius: 18px;
   padding: 4px;
 }
 
-.emoji-search {
-  margin: 10px 0 6px;
+.emoji-grid.quick button {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .emoji-groups {
@@ -1860,26 +1912,61 @@ textarea.field {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 0 4px;
+  padding: 12px 0 4px;
 }
 
 .emoji-groups .chip {
   flex: none;
 }
 
+.emoji-groups .chip[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* FR-BOARD-006: the groups side by side, each a block of columns, scrolled sideways. */
 .emoji-scroll {
-  height: 38vh;
-  overflow-y: auto;
-  margin-top: 4px;
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin: 4px -18px 0;
+  padding: 0 18px 4px;
+  scroll-padding: 0 18px;
 }
 
 .emoji-scroll section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 300px;
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.emoji-pages {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, 46px);
+  grid-auto-columns: 44px;
+}
+
+.emoji-pages button {
+  border: none;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.emoji-pages button:active {
+  background: var(--fill);
 }
 
 .emoji-scroll .section-title {
-  margin: 12px 4px 4px;
+  position: sticky;
+  left: 0;
+  width: max-content;
+  margin: 8px 0 4px;
   font-size: 15px;
 }
 

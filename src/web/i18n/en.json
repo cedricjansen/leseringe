@@ -26,11 +26,9 @@
   "install.short": "In Safari: Share (or “⋯”), then “Add to Home Screen”.",
   "emoji.title": "Add reaction",
   "emoji.common": "Common reactions",
-  "emoji.search": "Search emoji",
   "emoji.groups": "Emoji groups",
   "emoji.loading": "Loading emojis…",
   "emoji.failed": "The emoji list did not load. The common reactions above still work.",
-  "emoji.none": "No emoji found.",
   "emoji.group.smileys": "Smileys",
   "emoji.group.people": "People",
   "emoji.group.nature": "Animals & nature",
@@ -40,5 +38,5 @@
   "emoji.group.objects": "Objects",
   "emoji.group.symbols": "Symbols",
   "emoji.group.flags": "Flags",
-  "emoji.results": "Search results"
+  "tab.addIdle": "Add, pick your next book"
 }

@@ -16,7 +16,7 @@ async function tabsHittable(page: Page) {
   }
 }
 
-test('NFR-UI-005: the tab bar floats as a bubble of its own, with "Reading now" as a bubble above it', async ({ page }) => {
+test('NFR-UI-005, FR-STATUS-002: the tab bar floats; "Reading now" is attached to its top like a mini player', async ({ page }) => {
   await signUp(page);
   await startBook(page, { title: 'Momo', ring: 'europe' });
   await page.goto('/activity');
@@ -37,28 +37,58 @@ test('NFR-UI-005: the tab bar floats as a bubble of its own, with "Reading now" 
   const add = page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Add', exact: true });
   expect(await add.locator('svg').evaluate((svg) => getComputedStyle(svg).borderRadius)).toBe('50%');
 
-  // "Reading now" is a separate bubble above the bar, not touching it.
+  // "Reading now" sits right on top of the bar, in the same glass, with a Finish pill.
   const status = await box(page, '.status-bar');
-  expect(status.y + status.height).toBeLessThan(tabbar.y);
-  expect(status.x).toBeGreaterThan(tabbar.x);
+  expect(status.y + status.height).toBeLessThanOrEqual(tabbar.y);
+  expect(tabbar.y - (status.y + status.height)).toBeLessThanOrEqual(10);
+  expect(await page.locator('.status-bar').evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+  await expect(page.locator('.status-bar .status-finish')).toHaveText('Finish');
 });
 
-test('NFR-UI-005: scrolling down tucks the bar in, scrolling up brings it back', async ({ page }) => {
-  await signUp(page);
-  await startBook(page, { title: 'Momo', ring: 'europe' });
-  await page.goto('/me');
-  await expect(page.locator('.status-bar')).toBeVisible();
-  // Enough to scroll, whatever this screen holds.
-  await page.locator('#main').evaluate((main) => {
+/** Enough to scroll, whatever the screen holds. */
+const makeRoom = (page: Page) =>
+  page.locator('#main').evaluate((main) => {
     const room = document.createElement('div');
     room.style.height = '2000px';
     main.append(room);
   });
+
+test('FR-STATUS-002: while a book is read, scrolling folds the bar to the current tab, with the row beside it', async ({ page }) => {
+  await signUp(page);
+  await startBook(page, { title: 'Momo', ring: 'europe' });
+  await page.goto('/me');
+  await expect(page.locator('.status-bar')).toBeVisible();
+  await makeRoom(page);
+
+  await page.locator('#main').evaluate((main) => main.scrollTo(0, 600));
+  await expect(page.locator('.app')).toHaveClass(/collapsed/);
+  const me = page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Me' });
+  await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Activity' })).toBeHidden();
+  // One round tab left, the row on the same line beside it.
+  await expect.poll(async () => (await box(page, '.tabbar')).width).toBeLessThan(80);
+  const tab = await me.boundingBox();
+  expect(tab?.width).toBeGreaterThanOrEqual(44);
+  expect(tab?.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => Math.abs((await box(page, '.status-bar')).y - (await box(page, '.tabbar')).y)).toBeLessThan(4);
+  expect((await box(page, '.status-bar')).x).toBeGreaterThan((await box(page, '.tabbar')).x + 50);
+
+  // Tapping the one tab opens the bar again, on the same screen.
+  await me.click();
+  await expect(page.locator('.app')).not.toHaveClass(/collapsed/);
+  await expect(page).toHaveURL(/\/me$/);
+  await expect.poll(async () => (await box(page, '.tabbar')).width).toBeGreaterThan(300);
+  await tabsHittable(page);
+});
+
+test('NFR-UI-005: with no book, scrolling down tucks the bar in, scrolling up brings it back', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/me');
+  await expect(page.getByRole('button', { name: 'Add, pick your next book' })).toBeVisible();
+  await makeRoom(page);
   const full = await box(page, '.tabbar');
 
   await page.locator('#main').evaluate((main) => main.scrollTo(0, 600));
   await expect(page.locator('.app')).toHaveClass(/collapsed/);
-  await expect(page.locator('.status-bar')).toBeHidden();
   await expect.poll(async () => (await box(page, '.tabbar')).height).toBeLessThan(full.height);
   await tabsHittable(page);
   // The labels hide, but every tab keeps its name.
@@ -66,7 +96,6 @@ test('NFR-UI-005: scrolling down tucks the bar in, scrolling up brings it back',
 
   await page.locator('#main').evaluate((main) => main.scrollTo(0, 300));
   await expect(page.locator('.app')).not.toHaveClass(/collapsed/);
-  await expect(page.locator('.status-bar')).toBeVisible();
 });
 
 test('NFR-UI-006: sheets float with a gap to the edges; cards and lists are rounder', async ({ page }) => {

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { App } from './App.tsx';
 import { NavBar } from './core/NavBar.tsx';
 import { catalog } from './core/catalog.ts';
-import type { WebRegistry } from './core/module.ts';
+import type { StatusBarProps, StatusState, WebRegistry } from './core/module.ts';
 
 /** A screen that can open a page below the tab level, as the Group tab opens a member. */
 function GroupWithMember() {
@@ -30,9 +30,9 @@ const VERSION = '1.2.0-abcdef0';
 const ANNA = { id: '6a1f2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b', displayName: 'Anna', language: null };
 const signedIn = async () => ({ user: ANNA });
 
-function renderApp(modules: string[] = ALL, languages: string[] = ['en-GB']) {
+function renderApp(modules: string[] = ALL, languages: string[] = ['en-GB'], modulesInUse: WebRegistry = registry) {
   return render(
-    <App registry={registry} catalog={catalog} version={VERSION} splashMs={0} preferredLanguages={languages} loadSession={signedIn} saveLanguage={async () => undefined} loadInfo={async () => ({ version: VERSION, modules })} />,
+    <App registry={modulesInUse} catalog={catalog} version={VERSION} splashMs={0} preferredLanguages={languages} loadSession={signedIn} saveLanguage={async () => undefined} loadInfo={async () => ({ version: VERSION, modules })} />,
   );
 }
 
@@ -239,5 +239,53 @@ describe('NFR-UI-008: screens below the tab level', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to Group' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Group' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back to Group' })).toBeNull();
+  });
+});
+
+/** A status row that reports a fixed state, as the books module does after loading. */
+const withStatus = (state: StatusState): WebRegistry =>
+  registry.map((m) =>
+    m.name === 'books'
+      ? {
+          ...m,
+          statusBar: ({ onState }: StatusBarProps) => {
+            onState?.(state);
+            return state === 'reading' ? <button type="button">reading row</button> : null;
+          },
+        }
+      : m,
+  );
+
+describe('FR-STATUS-002: "Reading now" is attached to the tab bar', () => {
+  it('folds the bar to the current tab while a book is read; tapping that tab opens it again', async () => {
+    const { container } = renderApp(ALL, ['en-GB'], withStatus('reading'));
+    await screen.findByText('board screen');
+    const app = container.querySelector('.app') as HTMLElement;
+    expect(app.classList.contains('with-status')).toBe(true);
+    const main = document.getElementById('main') as HTMLElement;
+    main.scrollTop = 300;
+    fireEvent.scroll(main);
+    expect(app.classList.contains('collapsed')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Activity' }));
+    expect(app.classList.contains('collapsed')).toBe(false);
+    expect(screen.getByText('board screen')).toBeTruthy();
+  });
+});
+
+describe('FR-STATUS-003: nothing being read', () => {
+  it('shows no floating row and marks Add with a dot that says to pick the next book', async () => {
+    const { container } = renderApp(ALL, ['en-GB'], withStatus('idle'));
+    await screen.findByText('board screen');
+    const app = container.querySelector('.app') as HTMLElement;
+    expect(app.classList.contains('with-status')).toBe(false);
+    expect(screen.queryByText('reading row')).toBeNull();
+    const add = screen.getByRole('button', { name: 'Add, pick your next book' });
+    expect(add.classList.contains('next-dot')).toBe(true);
+  });
+
+  it('shows no dot while a book is read', async () => {
+    renderApp(ALL, ['en-GB'], withStatus('reading'));
+    await screen.findByText('board screen');
+    expect(screen.getByRole('button', { name: 'Add' }).classList.contains('next-dot')).toBe(false);
   });
 });

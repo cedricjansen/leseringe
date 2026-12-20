@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../core/api.ts';
+import { useI18n } from '../../core/i18n.ts';
+import { goToTab } from '../../core/navigate.ts';
+import { BookCover } from './BookCover.tsx';
+import { offerNext } from './data.ts';
+import { StarLine } from './Rings.tsx';
+
+interface Suggestion {
+  readonly title: string;
+  readonly author: string | null;
+  readonly coverUrl: string | null;
+  readonly rating: number | null;
+  readonly readers: number;
+}
+
+/**
+ * FR-STATUS-003: on the Me screen while nothing is being read: books the user's groups
+ * finished, best rated first, each opening Add with the book filled in, and "Find a book".
+ */
+export function WhatsNext() {
+  const { t } = useI18n();
+  const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    void api<{ suggestions: Suggestion[] }>('GET', 'books/suggestions')
+      .then((result) => current && result.ok && setSuggestions(result.data.suggestions))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const start = (book: Suggestion) => {
+    offerNext({ title: book.title, author: book.author ?? '', coverUrl: book.coverUrl });
+    goToTab('add');
+  };
+
+  return (
+    <section aria-labelledby="whats-next">
+      <p className="section-title" id="whats-next">
+        {t('books.next.title')}
+      </p>
+      <div className="list">
+        {suggestions.map((book) => (
+          <button key={`${book.title}|${book.author ?? ''}`} type="button" className="row" onClick={() => start(book)}>
+            <BookCover title={book.title} coverUrl={book.coverUrl} small />
+            <span className="grow">
+              <b className="one">{book.title}</b>
+              {book.author && <span className="sub one">{book.author}</span>}
+              <span className="sub">
+                {book.rating !== null && <StarLine rating={Math.round(book.rating)} />} {book.readers === 1 ? t('books.next.reader') : t('books.next.readers', { count: book.readers })}
+              </span>
+            </span>
+            <span className="chevron-right sub" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        ))}
+        <button type="button" className="row link-row" onClick={() => goToTab('add')}>
+          <span className="grow link">{t('books.next.find')}</span>
+        </button>
+      </div>
+    </section>
+  );
+}

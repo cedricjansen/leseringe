@@ -299,3 +299,40 @@ export async function mapBooks(db: Queryable, userIds: readonly string[]): Promi
     pin: row.pin_lon !== null && row.pin_lat !== null ? [row.pin_lon, row.pin_lat] : null,
   }));
 }
+
+/** FR-STATUS-003: a book others finished, offered as the next one to read. */
+export interface Suggestion {
+  readonly title: string;
+  readonly author: string | null;
+  readonly coverUrl: string | null;
+  /** The average of the stars given, or null if nobody rated it. */
+  readonly rating: number | null;
+  readonly readers: number;
+}
+
+/** The most suggestions offered. */
+export const SUGGESTION_LIMIT = 5;
+
+/**
+ * FR-STATUS-003: books the given people finished, best rated first, the same title and author
+ * counted once, leaving out every book the user has on their own list already.
+ */
+export async function suggestions(db: Queryable, userId: string, peopleIds: readonly string[]): Promise<Suggestion[]> {
+  const ids = peopleIds.filter((id) => isUuid(id) && id !== userId);
+  if (ids.length === 0 || !isUuid(userId)) return [];
+  const { rows } = await db.query<{ title: string; author: string | null; cover_url: string | null; rating: number | null; readers: number }>(
+    `SELECT min(b.title) AS title, min(b.author) AS author, max(b.cover_url) AS cover_url,
+            avg(b.rating)::float8 AS rating, count(*)::int AS readers
+       FROM books b
+      WHERE b.user_id = ANY($1::uuid[]) AND b.status = 'finished'
+        AND NOT EXISTS (
+          SELECT 1 FROM books own
+           WHERE own.user_id = $2 AND lower(own.title) = lower(b.title)
+             AND coalesce(lower(own.author), '') = coalesce(lower(b.author), ''))
+      GROUP BY lower(b.title), coalesce(lower(b.author), '')
+      ORDER BY avg(b.rating) DESC NULLS LAST, count(*) DESC, max(b.finished_at) DESC
+      LIMIT $3`,
+    [ids, userId, SUGGESTION_LIMIT],
+  );
+  return rows.map((row) => ({ title: row.title, author: row.author, coverUrl: row.cover_url, rating: row.rating, readers: row.readers }));
+}

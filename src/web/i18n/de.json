@@ -26,11 +26,9 @@
   "install.short": "In Safari: „Teilen“ (oder „⋯“), dann „Zum Home-Bildschirm“.",
   "emoji.title": "Reaktion hinzufügen",
   "emoji.common": "Häufige Reaktionen",
-  "emoji.search": "Emoji suchen",
   "emoji.groups": "Emoji-Gruppen",
   "emoji.loading": "Emojis werden geladen …",
   "emoji.failed": "Die Emoji-Liste wurde nicht geladen. Die häufigen Reaktionen oben gehen trotzdem.",
-  "emoji.none": "Kein Emoji gefunden.",
   "emoji.group.smileys": "Smileys",
   "emoji.group.people": "Menschen",
   "emoji.group.nature": "Tiere & Natur",
@@ -40,5 +38,5 @@
   "emoji.group.objects": "Gegenstände",
   "emoji.group.symbols": "Symbole",
   "emoji.group.flags": "Flaggen",
-  "emoji.results": "Suchergebnisse"
+  "tab.addIdle": "Hinzufügen, nächstes Buch aussuchen"
 }

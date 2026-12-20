@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { catalog } from './catalog.ts';
-import { COMMON_REACTIONS, EmojiPicker, searchEmojis, type PickerEmoji } from './EmojiPicker.tsx';
+import { COMMON_REACTIONS, EmojiPicker, type PickerEmoji } from './EmojiPicker.tsx';
 import { createI18n, I18nContext } from './i18n.ts';
 
 const LIST: PickerEmoji[] = [
@@ -12,15 +12,6 @@ const LIST: PickerEmoji[] = [
   { unicode: '🏻', label: 'light skin tone', group: 2, order: 4 },
   { unicode: '🇦', label: 'regional indicator A' },
 ];
-
-describe('FR-BOARD-006: searching emojis by name', () => {
-  it('finds by name and search words, every word typed, in any case', () => {
-    expect(searchEmojis(LIST, 'heart').map((e) => e.unicode)).toEqual(['😍', '❤️']);
-    expect(searchEmojis(LIST, 'LAUGH').map((e) => e.unicode)).toEqual(['😂']);
-    expect(searchEmojis(LIST, 'red love').map((e) => e.unicode)).toEqual(['❤️']);
-    expect(searchEmojis(LIST, '  ')).toEqual([]);
-  });
-});
 
 describe('FR-BOARD-006: the emoji picker', () => {
   beforeEach(() => {
@@ -45,26 +36,26 @@ describe('FR-BOARD-006: the emoji picker', () => {
     const pick = open();
     const common = screen.getByRole('group', { name: 'Common reactions' });
     expect(common.querySelectorAll('button')).toHaveLength(COMMON_REACTIONS.length);
+    // Seven, so they fit on one line.
+    expect(COMMON_REACTIONS).toHaveLength(7);
     const smileys = await screen.findByRole('region', { name: 'Smileys' });
     // Skin tones alone and loose letters are not offered.
     expect(screen.queryByRole('button', { name: 'light skin tone' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'regional indicator A' })).toBeNull();
     fireEvent.click(within(smileys).getByRole('button', { name: 'face with tears of joy' }));
     expect(pick).toHaveBeenCalledWith('😂');
-    // The only field searches; it is not focused on opening, so no keyboard comes up.
-    expect(screen.getAllByRole('searchbox')).toHaveLength(1);
+    // No field at all, so no keyboard comes up.
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('searchbox')).toHaveLength(0);
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('shows only matches while searching, and says when nothing matches', async () => {
-    const pick = open();
-    await screen.findByRole('region', { name: 'Smileys' });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search emoji' }), { target: { value: 'heart' } });
-    expect(screen.queryByRole('region', { name: 'Smileys' })).toBeNull();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Search results' })).getByRole('button', { name: 'red heart' }));
-    expect(pick).toHaveBeenCalledWith('❤️');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search emoji' }), { target: { value: 'zebra' } });
-    expect(screen.getByText('No emoji found.')).toBeTruthy();
+  it('offers a button per group, the first one marked as in view', async () => {
+    open();
+    await screen.findByRole('region', { name: 'Symbols' });
+    const groups = screen.getByRole('group', { name: 'Emoji groups' });
+    expect(within(groups).getAllByRole('button').map((b) => b.textContent)).toEqual(['Smileys', 'Symbols']);
+    expect(within(groups).getByRole('button', { name: 'Smileys' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('keeps the common reactions when the list cannot load', async () => {
