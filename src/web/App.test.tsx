@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { App } from './App.tsx';
 import { NavBar } from './core/NavBar.tsx';
 import { catalog } from './core/catalog.ts';
+import { createI18n, I18nContext } from './core/i18n.ts';
 import type { BookPageProps, StatusBarProps, StatusState, WebRegistry } from './core/module.ts';
 import { bookAddress, bookFromLocation, openBook } from './core/navigate.ts';
 
@@ -375,5 +376,18 @@ describe('FR-PAGE-001: a book\'s page opens over the current tab, with an addres
     expect(bookFromLocation('/activity/book', '')).toBeNull();
     expect(bookFromLocation(`/activity/book/${BOOK}/x`, '')).toBeNull();
     expect(bookFromLocation('/activity', '?title=x')).toBeNull();
+  });
+});
+
+describe('NFR-UI-008: a long name of the screen behind', () => {
+  it('shows as "Back", while screen readers still hear the whole name', async () => {
+    window.history.replaceState(null, '', '/me');
+    render(
+      <I18nContext.Provider value={createI18n(catalog, 'en', () => undefined)}>
+        <NavBar back={{ label: 'The Brief Wondrous Life of Oscar Wao', onClick: () => undefined }} title="Ben" />
+      </I18nContext.Provider>,
+    );
+    const back = screen.getByRole('button', { name: 'Back to The Brief Wondrous Life of Oscar Wao' });
+    expect(back.textContent).toBe('Back');
   });
 });

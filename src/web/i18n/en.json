@@ -42,5 +42,6 @@
   "me.theme.light": "Light",
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dark",
-  "me.theme.autoHint": "Auto: as set on this device"
+  "me.theme.autoHint": "Auto: as set on this device",
+  "nav.backShort": "Back"
 }
