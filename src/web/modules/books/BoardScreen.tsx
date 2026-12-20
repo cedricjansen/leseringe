@@ -7,7 +7,8 @@ import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
-import { Reactions, type Reaction } from './Reactions.tsx';
+import { EntryActions } from './Comments.tsx';
+import type { Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
 import { goToTab, openBook } from '../../core/navigate.ts';
 import type { Book } from './types.ts';
@@ -21,6 +22,8 @@ export interface BoardEvent {
   readonly book: Book;
   /** FR-BOARD-002: the used reactions, counting only people sharing a group with the viewer. */
   readonly reactions: readonly Reaction[];
+  /** FR-COMMENT-007: comments the viewer may see. */
+  readonly comments: number;
 }
 
 /** FR-BOARD-003: entries grouped by month, in the reader's language. */
@@ -170,7 +173,7 @@ export function BoardScreen() {
                             <b>{book.title}</b>
                           </button>
                           {book.author && <div className="sub">{book.author}</div>}
-                          <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
+                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} />
                         </div>
                       </div>
                     ) : (
@@ -200,7 +203,7 @@ export function BoardScreen() {
                           )}
                           {book.review && <div className="review">“{book.review}”</div>}
                           <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
-                          <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
+                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} />
                         </div>
                       </div>
                     )}

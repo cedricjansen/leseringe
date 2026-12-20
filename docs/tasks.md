@@ -33,7 +33,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T32 | Me split into profile overview (counts, rings, covers) and a Settings screen (sign out and delete as red text without icons); Edit profile sheet; Group tab with the season together and members by name | FR-ACC-006, FR-ACC-007, FR-PROF-003, FR-PROF-004, NFR-UI-014 | T28 | done |
 | T33 | Book page: details, group rating and reviews (following the group switcher), who reads it, one page per book (Read this too withdrawn); Appearance setting Light · Auto · Dark | FR-PAGE-001, FR-PAGE-002, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007, NFR-UI-015 | T30 | done |
 | T34 | Shop links on the book page (Amazon by language, Thalia, Hugendubel, genialokal.de, Google Books), opening outside the app | FR-PAGE-005 | T33 | done |
-| T35 | Comments on Activity entries: threads expandable in place, one level of replies, edit and delete, reactions, gathered on the book page | FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-003, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT-007, NFR-SEC-004 | T33 | todo |
+| T35 | Comments on Activity entries: threads expandable in place, one level of replies, edit and delete, reactions, gathered on the book page | FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-003, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT-007, NFR-SEC-004 | T33 | done |
 | T42 | @mentions in comments: suggestions after @, stored by user ID, highlighted, notified | FR-COMMENT-008 | T35 | todo |
 | T36 | Notifications for comments on one's entries, replies and mentions, switchable | FR-COMMENT-005 | T42, T19 | todo |
 | T43 | "New since your last visit" divider and a dot on the Activity tab, seen state per account | FR-BOARD-007 | T28 | todo |

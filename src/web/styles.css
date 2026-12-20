@@ -2915,3 +2915,157 @@ dl.facts dd {
   gap: 8px;
   margin-bottom: 14px;
 }
+
+/* FR-COMMENT-007: an entry's reactions and comment button in one row. */
+.entry-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.comment-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 32px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--sub);
+  font: inherit;
+  font-size: 14px;
+}
+
+.comment-button.on {
+  color: var(--tint);
+}
+
+/* FR-COMMENT-001 to FR-COMMENT-007: a thread under its entry. */
+.thread {
+  margin-top: 10px;
+  text-align: left;
+}
+
+ul.comments {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.comment .avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+.comment-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment .bubble {
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.comment-head .sub {
+  font-size: 12px;
+}
+
+.comment-body {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment.deleted .bubble {
+  font-style: italic;
+}
+
+blockquote.answers {
+  margin: 4px 0 2px;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid var(--tint);
+  color: var(--sub);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comment-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-left: 4px;
+}
+
+.link.small {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.link.danger {
+  color: var(--danger, #ff3b30);
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.composer-row .field {
+  flex: 1;
+  min-height: 40px;
+  margin: 0;
+  resize: none;
+  font: inherit;
+}
+
+.primary.small {
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.replying {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+.comment-edit .field {
+  width: 100%;
+  margin: 4px 0;
+  font: inherit;
+}
+
+.page-thread {
+  margin-bottom: 12px;
+}
+
+.page-thread > .sub {
+  margin: 0;
+}
