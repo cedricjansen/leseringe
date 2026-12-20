@@ -79,5 +79,9 @@
   "passwordMismatch": "Die Passwörter stimmen noch nicht überein.",
   "passwordsMatch": "Die Passwörter stimmen überein.",
   "showPassword": "Passwort zeigen",
-  "hidePassword": "Passwort verbergen"
+  "hidePassword": "Passwort verbergen",
+  "profile.edit": "Profil bearbeiten",
+  "profile.save": "Sichern",
+  "profile.nameHelp": "Sichtbar für die Leute in deinen Gruppen.",
+  "account.signOutQuestion": "Auf diesem Gerät abmelden?"
 }

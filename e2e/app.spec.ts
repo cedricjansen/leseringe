@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp } from './helpers.ts';
+import { openSettings, signUp } from './helpers.ts';
 
 test('NFR-ARCH-001: the server serves the app and the API from one origin', async ({ page }) => {
   await page.goto('/');
@@ -8,9 +8,9 @@ test('NFR-ARCH-001: the server serves the app and the API from one origin', asyn
   expect(await health.json()).toEqual({ status: 'ok' });
 });
 
-test('NFR-REL-001, NFR-REL-002: the Me screen shows the version, the same in frontend and backend', async ({ page }) => {
+test('NFR-REL-001, NFR-REL-002: Settings shows the version, the same in frontend and backend', async ({ page }) => {
   await signUp(page);
-  await page.goto('/me');
+  await openSettings(page);
   const frontend = await page.locator('html').getAttribute('data-app-version');
   const backend = ((await (await page.request.get('/api/system/info')).json()) as { version: string }).version;
   expect(frontend).toMatch(/^\d+\.\d+\.\d+-[0-9a-f]{7}$/);

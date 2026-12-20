@@ -525,6 +525,28 @@ h2 {
   animation: fade-up 0.35s ease-out both;
 }
 
+/* Only screens with buttons on the title line place them against it (the map fills the screen). */
+.enter:has(> .screen-actions) {
+  position: relative;
+}
+
+/* FR-ACC-007: round glass buttons on the line of a tab's big title, e.g. Settings on Me. */
+.screen-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.nav-action.round {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -884,43 +906,12 @@ img.avatar {
   font-size: 30px;
 }
 
-.photo-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.photo-card .grow {
-  min-width: 0;
-}
-
-.photo-name {
-  width: 100%;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  color: inherit;
-  background: none;
-  border: none;
-  border-bottom: 1px dashed var(--sub);
-  border-radius: 0;
-  padding: 2px 0;
-}
-
-.photo-name:focus {
-  border-bottom: 1px solid var(--tint);
-  outline: none;
-}
-
-.photo-card p {
-  margin: 4px 0 0;
-}
-
 .photo-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 18px;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .photo-actions .link {
@@ -1248,9 +1239,15 @@ html[data-nav='fade']::view-transition-new(root) {
   color: var(--red, #ff3b30);
 }
 
-/* FR-ACC-002: sign-out stands apart, as on the iPhone. */
-.list.sign-out {
+/* FR-ACC-002, NFR-UI-014: sign out and delete stand apart at the end, red text, no icon, as on the iPhone. */
+.list.sign-out,
+.list.delete-account {
   margin-top: 22px;
+}
+
+.list.sign-out .row,
+.list.delete-account .row {
+  font-weight: 400;
 }
 
 .list.sign-out .row,
@@ -2557,4 +2554,156 @@ img.cover {
 
 .password-match.good {
   color: var(--ok);
+}
+
+/* FR-ACC-006: one's photo and name at the top of Me, with "Edit profile". */
+.profile-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 16px;
+}
+
+.profile-head .avatar.large {
+  width: 96px;
+  height: 96px;
+  font-size: 40px;
+}
+
+.profile-head h2 {
+  margin: 4px 0 2px;
+  font-size: 24px;
+  max-width: 100%;
+}
+
+.tonal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--tint);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.edit-profile .profile-photo,
+.profile-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.profile-photo .avatar.large {
+  width: 96px;
+  height: 96px;
+  font-size: 40px;
+}
+
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A sheet that saves: Cancel, the title in the middle, Save. */
+.sheet-head.with-action {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet-head.with-action > :first-child {
+  justify-self: start;
+}
+
+.sheet-head.with-action > :last-child {
+  justify-self: end;
+}
+
+.link.strong {
+  font-weight: 600;
+}
+
+/* FR-PROF-003: the season in numbers. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stats dt {
+  font-size: 13px;
+}
+
+/* FR-PROF-003: books as covers. */
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px 12px;
+}
+
+.cover-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.cover-item .cover {
+  width: 84px;
+  height: 124px;
+}
+
+.cover-item .cover.made {
+  font-size: 12px;
+}
+
+.cover-title {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cover-item .star-line {
+  font-size: 11px;
+}
+
+/* FR-PROF-004: a member's season in the group list. */
+.member-season {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.season-line {
+  text-align: center;
+  margin: 8px 0 0;
 }

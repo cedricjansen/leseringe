@@ -35,6 +35,8 @@ export interface PersonViews {
   readonly Profile: ComponentType<{ readonly userId: string }>;
   /** A small mark next to a person in a group's list, e.g. their filled rings as dots. */
   readonly Badge: ComponentType<{ readonly groupId: string; readonly userId: string }>;
+  /** FR-PROF-004: the group's season together, above its members. */
+  readonly GroupSeason?: ComponentType<{ readonly groupId: string }>;
 }
 
 /** FR-GROUP-004: a switcher for the group a screen shows; `value` is a group's id or ALL_GROUPS. */
@@ -57,8 +59,14 @@ export type StatusState = 'loading' | 'reading' | 'idle';
 export interface WebModule {
   readonly name: string;
   readonly screens: readonly Screen[];
-  /** Shown on the Me screen above the language choice, e.g. the profile. */
+  /** FR-ACC-007: shown on the Me screen, the profile overview, in registry order. */
   readonly meSection?: ComponentType;
+  /** FR-ACC-007: shown on the Settings screen above the language choice, e.g. the account. */
+  readonly settingsSection?: ComponentType;
+  /** NFR-UI-014: shown last in Settings, below the language: destructive actions. */
+  readonly settingsEnd?: ComponentType;
+  /** FR-ACC-006: the photo part of the "Edit profile" sheet. */
+  readonly profilePhoto?: ComponentType;
   /** The group switcher at the top of screens that show one group or all (NFR-UI-002). */
   readonly groupSwitcher?: ComponentType<GroupSwitcherProps>;
   /**

@@ -79,5 +79,9 @@
   "passwordMismatch": "The passwords do not match yet.",
   "passwordsMatch": "The passwords match.",
   "showPassword": "Show password",
-  "hidePassword": "Hide password"
+  "hidePassword": "Hide password",
+  "profile.edit": "Edit profile",
+  "profile.save": "Save",
+  "profile.nameHelp": "Shown to people in your groups.",
+  "account.signOutQuestion": "Sign out on this device?"
 }

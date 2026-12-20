@@ -33,9 +33,12 @@ test('NFR-UX-003: the profile and the account show their shapes while they load'
   await page.goto('/me');
   await expect(page.locator('.skeleton .profile-rings')).toBeVisible();
   await expect(page.locator('.skeleton .bone-cover-small').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('.skeleton .bone-short').first()).toBeVisible();
   release();
-  await expect(page.getByText(/rings filled/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Passkeys/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Me' }).click();
+  await expect(page.getByText(/rings filled/)).toBeVisible();
   await expect(page.locator('.skeleton')).toHaveCount(0);
 });
 

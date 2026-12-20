@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp } from './helpers.ts';
+import { openSettings, signUp } from './helpers.ts';
 
 /**
  * The push service is stood in for: a real subscription would need Google's servers. The page
@@ -48,7 +48,7 @@ test.beforeEach(async ({ context }) => {
 
 test('FR-NOTIF-001: notifications are switched on per device, and each kind can be turned off', async ({ page }) => {
   await signUp(page, 'Ada');
-  await page.goto('/me');
+  await openSettings(page);
   const device = page.getByRole('switch', { name: 'Notifications on this device' });
   await expect(device).not.toBeChecked();
   // The choices show once the device is on; all of them are on at first.
@@ -63,14 +63,14 @@ test('FR-NOTIF-001: notifications are switched on per device, and each kind can 
   await page.waitForResponse((r) => r.url().endsWith('/api/notifications/settings'));
 
   // Both are kept: the device is still on after a reload, and the choice too.
-  await page.reload();
+  await openSettings(page);
   await expect(device).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Someone started a book' })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: 'Someone finished a book' })).toBeChecked();
 
   await device.click();
   await expect(device).not.toBeChecked();
-  await page.reload();
+  await openSettings(page);
   await expect(device).not.toBeChecked();
 });
 

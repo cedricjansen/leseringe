@@ -30,6 +30,11 @@ export const MePagesContext = createContext<MePages>({ open: () => undefined, cl
 
 export const useMePages = (): MePages => useContext(MePagesContext);
 
+/** FR-ACC-006: the photo part of "Edit profile", from the module offering it, if any. */
+export const ProfilePhotoContext = createContext<{ readonly Photo: ComponentType } | null>(null);
+
+export const useProfilePhoto = (): { readonly Photo: ComponentType } | null => useContext(ProfilePhotoContext);
+
 /** The person views of the enabled module offering them, if any (see WebModule.person). */
 export const PersonContext = createContext<PersonViews | null>(null);
 

@@ -57,5 +57,14 @@
   "readingRow": "Liest gerade: {title}, Ring {ring}. Beenden",
   "finishShort": "Beenden",
   "startBook": "Ein Buch beginnen",
-  "next.none": "Hier erscheinen Bücher, die deine Gruppen beendet haben."
+  "next.none": "Hier erscheinen Bücher, die deine Gruppen beendet haben.",
+  "stats.finished": "Beendet",
+  "stats.rings": "Ringe",
+  "stats.ringsValue": "{count}/5",
+  "stats.rating": "Ø Bewertung",
+  "group.finished": "{count} beendet",
+  "group.finishedOne": "1 beendet",
+  "group.together": "Saison {season} gemeinsam",
+  "group.summary": "{count} von 5 Ringen von der Gruppe gefüllt · {books} Bücher beendet",
+  "group.summaryOne": "{count} von 5 Ringen von der Gruppe gefüllt · 1 Buch beendet"
 }

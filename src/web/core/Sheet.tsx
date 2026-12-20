@@ -7,12 +7,15 @@ export function Sheet({
   title,
   onClose,
   closeLabel,
+  action,
   children,
 }: {
   readonly title: string;
   readonly onClose: () => void;
   /** The close button's word, where "Done" would suggest something is kept, e.g. "Cancel". */
   readonly closeLabel?: string;
+  /** A sheet that saves something: Cancel moves to the left, this button sits on the right. */
+  readonly action?: { readonly label: string; readonly onClick: () => void; readonly disabled?: boolean };
   readonly children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -31,14 +34,28 @@ export function Sheet({
     <>
       <div className="scrim" onClick={onClose} aria-hidden="true" />
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="sheet-head">
-          <b id={titleId} className="one">
-            {title}
-          </b>
-          <button type="button" className="link" onClick={onClose}>
-            {closeLabel ?? t('sheet.close')}
-          </button>
-        </div>
+        {action ? (
+          <div className="sheet-head with-action">
+            <button type="button" className="link" onClick={onClose}>
+              {closeLabel ?? t('confirm.cancel')}
+            </button>
+            <b id={titleId} className="one">
+              {title}
+            </b>
+            <button type="button" className="link strong" disabled={action.disabled} onClick={action.onClick}>
+              {action.label}
+            </button>
+          </div>
+        ) : (
+          <div className="sheet-head">
+            <b id={titleId} className="one">
+              {title}
+            </b>
+            <button type="button" className="link" onClick={onClose}>
+              {closeLabel ?? t('sheet.close')}
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </>,
