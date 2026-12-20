@@ -26,7 +26,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T14 | Uberspace deployment: service, web backend, domain, mail, database dumps with restore test. Confirm encryption (NFR-SEC-017) and that the app port is not reachable directly | NFR-PLAT-001, NFR-SEC-009, NFR-SEC-014, NFR-COST-001 | T06 | done |
 | T26 | Floating tab bar with round add button that shrinks on scroll; floating sheets, rounder cards (docs/design/mockup-floating.html) | NFR-UI-005, NFR-UI-006 | T25 | done |
 | T27 | Revamp: one Liquid Glass material; floating glass navigation bar with back button and title on every screen below the tabs; scroll edge fade; press effect (docs/design/mockup-revamp.html) | NFR-UI-007, NFR-UI-008, NFR-UI-009, NFR-UI-013 | T26 | todo |
-| T28 | Revamp: new list style with title-case headers; lighter Activity where a start is a slim line and a finish a card; helpful icons in rows | NFR-UI-010, NFR-UI-011, NFR-UX-007 | T27 | todo |
+| T28 | Revamp: new list style with title-case headers; lighter Activity where a start is a slim line and a finish a card; helpful icons in rows; emoji picker (common reactions, search, categories) in place of the text field | NFR-UI-010, NFR-UI-011, NFR-UX-007, FR-BOARD-006 | T27 | todo |
 | T29 | Revamp: "Reading now" attached to the tab bar like a mini player; the bar folds to one tab only while a book is read | FR-STATUS-002 | T27 | todo |
 | T30 | Revamp: UX fixes: home-screen banner only on sign-in and Activity, no floating element covers a control, invitation as Share/Copy/QR, UX check of every screen | NFR-UX-004, NFR-UX-005, NFR-UX-006, NFR-UX-008 | T28, T29 | todo |
 | T31 | New password entered twice with show/hide and live checks (sign-up, reset, change) | FR-AUTH-012 | T27 | todo |
@@ -34,12 +34,18 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T33 | Book page: details, group rating and reviews (following the group switcher), who reads it, Read this too, one page per book | FR-PAGE-001, FR-PAGE-002, FR-PAGE-003, FR-PAGE-004, FR-PAGE-006, FR-PAGE-007 | T30 | todo |
 | T34 | Shop links on the book page (Amazon by language, Thalia, Hugendubel, genialokal.de, Apple Books, Google Books), opening outside the app | FR-PAGE-005 | T33 | todo |
 | T35 | Comments on Activity entries: threads expandable in place, one level of replies, edit and delete, reactions, gathered on the book page | FR-COMMENT-001, FR-COMMENT-002, FR-COMMENT-003, FR-COMMENT-004, FR-COMMENT-006, FR-COMMENT-007, NFR-SEC-004 | T33 | todo |
-| T36 | Notifications for comments on one's entries and replies, switchable | FR-COMMENT-005 | T35, T19 | todo |
+| T42 | @mentions in comments: suggestions after @, stored by user ID, highlighted, notified | FR-COMMENT-008 | T35 | todo |
+| T36 | Notifications for comments on one's entries, replies and mentions, switchable | FR-COMMENT-005 | T42, T19 | todo |
+| T43 | "New since your last visit" divider and a dot on the Activity tab, seen state per account | FR-BOARD-007 | T28 | todo |
+| T44 | Milestone entries: first ring of a season, all five rings | FR-BOARD-008 | T35 | todo |
+| T45 | Bundled entries: 3 or more of the same kind by one person in a row | FR-BOARD-009 | T43 | todo |
+| T46 | Activity filter chips: All, Finished, Started, Mentions me | FR-BOARD-010 | T42 | todo |
+| T47 | Double-tap an entry for a ❤️ reaction | FR-BOARD-011 | T28 | todo |
 | T37 | Search: results while typing, ISBN and DOI, Open Library, Google Books and Crossref merged, retry and prefilled custom entry, group suggestions | FR-BOOK-009, FR-BOOK-010, FR-BOOK-011, FR-BOOK-012, FR-BOOK-014 | T30 | todo |
 | T38 | Barcode scan of the ISBN with the camera | FR-BOOK-013 | T37 | todo |
-| T39 | Map: glass cluster sheet grouped by person with close, detents and Zoom in here; map controls in one glass group, never covered | FR-MAP-007, FR-MAP-008, NFR-UI-012 | T30 | todo |
-| T40 | Spanish (Mexico) as a third language, for all screens including the new ones | NFR-I18N-003 | T32, T34, T36, T38, T39 | todo |
-| T15 | Release check: load test, security review (including comments, search services and shop links), iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T21, T13, T14, T26, T31, T40 | todo |
+| T39 | Map: glass cluster sheet with one swipeable card per person (dots, close, Zoom in here); map controls in one glass group, never covered | FR-MAP-007, FR-MAP-008, NFR-UI-012 | T30 | todo |
+| T40 | Spanish (Mexico) as a third language, for all screens including the new ones | NFR-I18N-003 | T32, T34, T36, T38, T39, T44, T45, T46, T47 | todo |
+| T15 | Release check: load test, security review (including comments, search services and shop links), iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T21, T13, T14, T26, T31, T40, T47 | todo |
 
 ## M2: January 2027
 
