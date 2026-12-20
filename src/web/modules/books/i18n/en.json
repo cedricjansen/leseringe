@@ -89,5 +89,7 @@
   "page.pages": "Pages",
   "page.language": "Language",
   "page.isbn": "ISBN",
-  "page.error": "The book could not be loaded."
+  "page.error": "The book could not be loaded.",
+  "page.shops": "Get the book",
+  "page.shop": "{shop}, opens outside the app"
 }
