@@ -11,6 +11,7 @@
   "tab.group": "Gruppe",
   "tab.me": "Ich",
   "nav.label": "Bildschirme",
+  "nav.back": "Zurück zu {label}",
   "me.language": "Sprache",
   "me.version": "Version {version}",
   "me.versionLink": "Version {version}: Quellcode dieser Version ansehen",

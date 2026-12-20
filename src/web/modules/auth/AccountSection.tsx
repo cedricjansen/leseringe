@@ -4,6 +4,7 @@ import { api } from '../../core/api.ts';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages, useSession } from '../../core/session.ts';
+import { NavBar } from '../../core/NavBar.tsx';
 import { addPasskey, passkeysSupported } from './passkey.ts';
 
 /** What the account settings show, as the server gives it. */
@@ -218,10 +219,7 @@ function PasswordPage() {
 
   return (
     <div className="settings">
-      <button type="button" className="link back" onClick={pages.close}>
-        ‹ {t('tab.me')}
-      </button>
-      <h2>{t('auth.account.changePassword')}</h2>
+      <NavBar back={{ label: t('tab.me'), onClick: pages.close }} title={t('auth.account.changePassword')} />
       <form onSubmit={(e) => void submit(e)} noValidate>
         <input
           className="field"
@@ -298,10 +296,7 @@ function PasskeysPage() {
   return (
     <div className="settings">
       {dialog}
-      <button type="button" className="link back" onClick={pages.close}>
-        ‹ {t('tab.me')}
-      </button>
-      <h2>{t('auth.account.passkeys')}</h2>
+      <NavBar back={{ label: t('tab.me'), onClick: pages.close }} title={t('auth.account.passkeys')} />
       <div className="list">
         {account?.passkeys.map((passkey) => {
           const name = passkey.name ?? t('auth.account.passkey');

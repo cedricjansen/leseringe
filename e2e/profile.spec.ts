@@ -87,7 +87,7 @@ test('FR-PROF-001, NFR-UI-003: group members show their dots and open their prof
   await expect(page.locator('b', { hasText: 'Next One' })).toBeVisible();
   // Someone else's books cannot be opened or changed.
   await expect(page.getByRole('main').getByRole('button', { name: /Pachinko/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '‹ Book Club' }).click();
+  await page.getByRole('button', { name: 'Back to Book Club' }).click();
   await expect(page.getByRole('main').getByRole('button', { name: /^Ben/ })).toBeVisible();
   await ben.context().close();
 });

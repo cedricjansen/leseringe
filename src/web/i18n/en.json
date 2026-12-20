@@ -11,6 +11,7 @@
   "tab.group": "Group",
   "tab.me": "Me",
   "nav.label": "Screens",
+  "nav.back": "Back to {label}",
   "me.language": "Language",
   "me.version": "Version {version}",
   "me.versionLink": "Version {version}: show the source code of this version",

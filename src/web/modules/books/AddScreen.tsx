@@ -8,6 +8,7 @@ import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { booksChanged, loadRegions } from './data.ts';
 import { RingPicker } from './Rings.tsx';
+import { NavBar } from '../../core/NavBar.tsx';
 import type { Book, Regions } from './types.ts';
 
 /** A search result (FR-BOOK-002). */
@@ -154,12 +155,9 @@ export function AddScreen() {
   if (step === 'details') {
     return (
       <form className="add-details" onSubmit={(e) => void start(e)} noValidate>
-        <button type="button" className="link back" onClick={back}>
-          ‹ {t('books.back')}
-        </button>
+        <NavBar back={{ label: t('tab.add'), onClick: back }} title={draft.own ? t('books.ownTitle') : t('books.start')} />
         {draft.own ? (
           <>
-            <h2>{t('books.ownTitle')}</h2>
             <input
               className="field"
               aria-label={t('books.title')}

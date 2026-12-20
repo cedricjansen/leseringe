@@ -68,7 +68,7 @@ test('FR-GROUP-013, FR-RBAC-002: settings save by themselves; the last admin can
   await confirmSheet(page, 'Leave group');
   await expect(page.getByRole('alert')).toContainText('only admin');
 
-  await page.getByRole('button', { name: '‹ Group' }).click();
+  await page.getByRole('button', { name: 'Back to Group' }).click();
   await expect(page.getByRole('button', { name: 'Switch group, now New name' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Delete group' }).click();

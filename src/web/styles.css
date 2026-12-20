@@ -23,6 +23,7 @@
   --map-border: #c9cfd4;
   /* NFR-UI-005: the floating bars, frosted glass with a light edge. */
   --glass: #f9f9f9e0;
+  --glass-solid: #f9f9f9;
   --glass-edge: #ffffffb3;
   --glass-shine: #ffffffcc;
   /* Distance of the tab bar from the bottom: just above the home indicator. */
@@ -49,6 +50,7 @@
     --land: #2c2c2e;
     --map-border: #48484a;
     --glass: #1c1c1ee0;
+    --glass-solid: #1c1c1e;
     --glass-edge: #ffffff26;
     --glass-shine: #ffffff1a;
   }
@@ -175,14 +177,165 @@ h2 {
  * NFR-UI-005: the tab bar floats as a glass bubble of its own, fixed to the bottom with a gap to
  * the edges. Scrolling down tucks it in (.collapsed); every tab stays at least 44 points high.
  */
+/*
+ * NFR-UI-007: one Liquid Glass material for the navigation and control layer: tab bar, navigation
+ * bar, status bar, sheets, the map's controls. Content (cards, lists, covers) never uses it.
+ */
 .glass,
 .tabbar,
-.status-bar {
+.status-bar,
+.sheet,
+.map-over .group-pill,
+.map-zoom {
+  /* Only the standard property: the build adds Safari's prefix; written both, it kept only the prefix. */
   background: var(--glass);
   backdrop-filter: blur(22px) saturate(1.9);
   border: 0.5px solid var(--glass-edge);
   box-shadow: 0 10px 30px #0000002e, 0 1px 3px #0000001a, inset 0 1px 0 var(--glass-shine);
 }
+
+/* NFR-UI-007: with "Reduce transparency" or more contrast the glass turns solid and gets a clear edge. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .tabbar,
+  .status-bar,
+  .sheet,
+  .map-over .group-pill,
+  .map-zoom {
+    background: var(--glass-solid);
+    backdrop-filter: none;
+    border-color: var(--sep);
+  }
+}
+
+/* NFR-UI-013: controls on the glass give a little when pressed, as Liquid Glass does. */
+@media (prefers-reduced-motion: no-preference) {
+  .glass:is(button):active:not(:disabled),
+  .glass button:active:not(:disabled),
+  .tabbar button:active,
+  .primary:active:not(:disabled) {
+    scale: 0.96;
+    filter: brightness(1.08);
+  }
+}
+
+/*
+ * NFR-UI-008: the navigation bar of screens below the tab level floats at the top: a round back
+ * button with the screen it returns to, the title, and up to two actions.
+ */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.navbar > * {
+  pointer-events: auto;
+}
+
+.nav-back,
+.nav-action {
+  height: 44px;
+  border-radius: 22px;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nav-back {
+  justify-self: start;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 14px 0 8px;
+}
+
+.nav-back svg {
+  flex: none;
+}
+
+.nav-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0;
+  max-width: 46vw;
+  text-align: center;
+}
+
+.nav-actions {
+  justify-self: end;
+  display: flex;
+  gap: 8px;
+}
+
+.nav-action {
+  padding: 0 16px;
+  color: var(--tint);
+}
+
+.nav-action:disabled {
+  color: var(--sub);
+}
+
+.app.with-navbar main {
+  padding-top: calc(72px + env(safe-area-inset-top));
+}
+
+/*
+ * NFR-UI-009: content scrolling under the floating bars fades out at their edges, so their
+ * labels stay readable.
+ */
+.app::before,
+.app::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.app::before {
+  top: 0;
+  height: calc(14px + env(safe-area-inset-top));
+  background: linear-gradient(var(--bg), transparent);
+}
+
+.app.with-navbar::before {
+  height: calc(76px + env(safe-area-inset-top));
+  background: linear-gradient(var(--bg) 55%, transparent);
+}
+
+.app::after {
+  bottom: 0;
+  height: calc(var(--dock) + 56px);
+  background: linear-gradient(transparent, var(--bg) 80%);
+}
+
+/* The bars sit above the fade; the full-screen map has no edges to fade. */
+.tabbar,
+.status-bar {
+  z-index: 10;
+}
+
+.app:has(.map-screen)::before,
+.app:has(.map-screen)::after {
+  display: none;
+}
+
 
 .tabbar {
   position: absolute;
@@ -675,7 +828,6 @@ h2 {
   margin: 0 auto;
   max-height: 88%;
   overflow-y: auto;
-  background: var(--bg);
   border-radius: 34px;
   box-shadow: 0 20px 60px #0005;
   padding: 18px 18px 22px;
@@ -1400,15 +1552,11 @@ textarea.field {
   font: inherit;
 }
 
+/* NFR-UI-008: the name is the navigation bar's title; the photo leads the page. */
 .person-head {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: center;
   margin: 6px 0 14px;
-}
-
-.person-head h2 {
-  margin: 0;
 }
 
 /* FR-BOARD-003: the timeline, with the book's ring as marker: hollow started, filled finished. */
@@ -1677,23 +1825,13 @@ main:has(.map-screen) {
   pointer-events: none;
 }
 
-/* Only the standard property: the build adds Safari's prefix; written both, it kept only the prefix. */
-.map-over .group-pill {
-  background: var(--bar);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 2px 10px #0002;
-}
-
 .map-zoom {
   position: absolute;
   right: 12px;
   top: calc(150px + env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
-  background: var(--bar);
-  backdrop-filter: blur(20px);
-  border-radius: 12px;
-  box-shadow: 0 2px 10px #0003;
+  border-radius: 21px;
   overflow: hidden;
 }
 
