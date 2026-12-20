@@ -139,32 +139,53 @@ export function BoardScreen() {
                 const at = new Date(event.at);
                 const { book } = event;
                 return (
-                  <article key={event.id} className={`ev ev-${book.ring}${event.kind === 'finished' ? ' f' : ''}`}>
-                    <div className="top">
-                      <b className="grow">{t(`books.ring.${book.ring}`)}</b>
-                      <span className="sub">
-                        <time dateTime={event.at}>{`${day.format(at)}, ${time.format(at)}`}</time>
-                      </span>
-                    </div>
-                    <div className="card ev-card">
+                  <article key={event.id} className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
+                    {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
+                    <div className="who">
                       <Avatar user={event.user} />
-                      <div className="grow">
-                        <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finished' : 'books.board.started')}
-                        <div>
-                          <b>{book.title}</b>
-                        </div>
-                        {book.author && <div className="sub">{book.author}</div>}
-                        {event.kind === 'finished' && <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>}
-                        {event.kind === 'finished' && book.rating !== null && (
-                          <div>
-                            <StarLine rating={book.rating} />
-                          </div>
-                        )}
-                        {event.kind === 'finished' && book.review && <div className="sub review">“{book.review}”</div>}
-                        <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
-                      </div>
-                      <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                      <span className="grow">
+                        <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finishedBook' : 'books.board.startedReading')}
+                      </span>
+                      <time className="sub" dateTime={event.at} title={`${day.format(at)}, ${time.format(at)}`}>
+                        {day.format(at)}
+                      </time>
                     </div>
+                    {event.kind === 'started' ? (
+                      // NFR-UI-011: a start is one slim line.
+                      <div className="ev-line">
+                        <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                        <div className="grow">
+                          <b>{book.title}</b>
+                          {book.author && <div className="sub">{book.author}</div>}
+                          <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
+                        </div>
+                      </div>
+                    ) : (
+                      // NFR-UI-011: a finish is a neutral card; only its label carries the ring's colour.
+                      <div className="card ev-card">
+                        <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
+                        <div className="grow">
+                          <span className="done">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M5 12.5l4.5 4.5L19 7" />
+                            </svg>
+                            {t('books.board.done', { ring: t(`books.ring.${book.ring}`) })}
+                          </span>
+                          <div>
+                            <b>{book.title}</b>
+                          </div>
+                          {book.author && <div className="sub">{book.author}</div>}
+                          {book.rating !== null && (
+                            <div>
+                              <StarLine rating={book.rating} />
+                            </div>
+                          )}
+                          {book.review && <div className="review">“{book.review}”</div>}
+                          <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
+                          <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
+                        </div>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -187,7 +208,8 @@ export function BoardScreen() {
 function BoardEntryBones() {
   return (
     <div className="ev">
-      <div className="top">
+      <div className="who">
+        <Bone shape="avatar" />
         <Bone shape="short" />
       </div>
       <div className="card ev-card">

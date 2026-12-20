@@ -46,7 +46,7 @@ test('FR-PROF-002, NFR-SEC-010: a profile photo on the Me screen, the board and 
 
   // Shown wherever the person appears.
   await page.getByRole('button', { name: 'Activity' }).tap();
-  await expect(page.locator('.ev-card img.avatar').first()).toBeVisible();
+  await expect(page.locator('.ev .who img.avatar').first()).toBeVisible();
   await page.goto('/map');
   await expect(page.getByRole('button', { name: 'Ada is reading Der Schwarm' }).locator('img.pin-photo')).toBeVisible();
 

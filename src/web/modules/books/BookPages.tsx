@@ -9,6 +9,7 @@ import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { booksChanged, loadRegions, rememberFilled } from './data.ts';
 import { RingPicker, StarInput } from './Rings.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
+import { RowIcon } from '../../core/icons.tsx';
 import type { Book, Regions } from './types.ts';
 
 const TITLE_MAX = 200;
@@ -215,10 +216,12 @@ export function EditPage({ book }: { readonly book: Book }) {
       <div className="list">
         {finished && (
           <button type="button" className="row" disabled={busy} onClick={() => void unfinish()}>
+            <RowIcon name="unfinish" />
             <span className="grow">{t('books.unfinish')}</span>
           </button>
         )}
         <button type="button" className="row danger" disabled={busy} onClick={() => void remove()}>
+          <RowIcon name="delete" />
           <span className="grow">{t('books.delete')}</span>
         </button>
       </div>

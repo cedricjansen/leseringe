@@ -19,3 +19,30 @@ export function TabIcon({ tab }: { readonly tab: TabId }) {
     </svg>
   );
 }
+
+/** NFR-UX-007: small outline icons that help scanning list rows, each on a tile of its colour. */
+const ROW_ICONS = {
+  name: ['M16 8a4 4 0 11-8 0 4 4 0 018 0zM4 21c0-9 16-9 16 0', '#5856d6'],
+  email: ['M3 6h18v12H3zM3 7l9 6 9-6', '#007aff'],
+  password: ['M13 10a4 4 0 11-8 0 4 4 0 018 0zM13 10h8M18 10v3M21 10v2', '#8e8e93'],
+  passkeys: ['M12 11v4M8 10a4 4 0 018 0v3a8 8 0 01-1.5 4.5M5 14v-4a7 7 0 0114 0v2', '#34c759'],
+  notifications: ['M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0', '#ff3b30'],
+  language: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '#007aff'],
+  signOut: ['M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10', '#8e8e93'],
+  delete: ['M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', '#ff3b30'],
+  unfinish: ['M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', '#ff9500'],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type RowIconName = keyof typeof ROW_ICONS;
+
+/** The row's text names what the icon shows, so the icon itself is hidden from screen readers. */
+export function RowIcon({ name }: { readonly name: RowIconName }) {
+  const [path, color] = ROW_ICONS[name];
+  return (
+    <span className="row-icon" style={{ background: color }} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={path} />
+      </svg>
+    </span>
+  );
+}
