@@ -1,6 +1,7 @@
 import type { WebModule } from '../../core/module.ts';
 import { AddScreen } from './AddScreen.tsx';
 import { BoardScreen } from './BoardScreen.tsx';
+import { BookPage } from './BookPage.tsx';
 import { GroupSeasonCard, MemberDots } from './MemberDots.tsx';
 import { MyProfile, PersonProfile } from './MyProfile.tsx';
 import { StatusBar } from './StatusBar.tsx';
@@ -21,5 +22,6 @@ export const booksWebModule: WebModule = {
   ],
   meSection: MyProfile,
   statusBar: StatusBar,
+  bookPage: BookPage,
   person: { Profile: PersonProfile, Badge: MemberDots, GroupSeason: GroupSeasonCard },
 };

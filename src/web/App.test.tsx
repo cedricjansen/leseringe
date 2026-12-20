@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useState } from 'react';
 import { App } from './App.tsx';
 import { NavBar } from './core/NavBar.tsx';
 import { catalog } from './core/catalog.ts';
-import type { StatusBarProps, StatusState, WebRegistry } from './core/module.ts';
+import type { BookPageProps, StatusBarProps, StatusState, WebRegistry } from './core/module.ts';
+import { bookAddress, bookFromLocation, openBook } from './core/navigate.ts';
 
 /** A screen that can open a page below the tab level, as the Group tab opens a member. */
 function GroupWithMember() {
@@ -309,5 +310,70 @@ describe('FR-STATUS-003: nothing being read', () => {
     renderApp(ALL, ['en-GB'], withStatus('reading'));
     await screen.findByText('board screen');
     expect(screen.getByRole('button', { name: 'Add' }).classList.contains('next-dot')).toBe(false);
+  });
+});
+
+/** FR-PAGE-001: a book's page as the books module offers it, naming what it shows. */
+function TestBookPage({ book, back }: BookPageProps) {
+  return (
+    <>
+      <NavBar back={back} title={'bookId' in book ? `book ${book.bookId}` : book.title} />
+      <p>{'bookId' in book ? 'by entry' : `by name, ISBN ${book.isbn ?? 'none'}`}</p>
+    </>
+  );
+}
+const BOOK = '0f1e2d3c-4b5a-4968-8776-655443322110';
+const withBookPage: WebRegistry = registry.map((m) => (m.name === 'groups' ? { ...m, bookPage: TestBookPage } : m));
+
+describe('FR-PAGE-001: a book\'s page opens over the current tab, with an address of its own', () => {
+  it('shows over the tab, keeps the screen beneath as it was, and Back returns to it', async () => {
+    window.history.replaceState(null, '', '/group');
+    renderApp(ALL, ['en-GB'], withBookPage);
+    fireEvent.click(await screen.findByRole('button', { name: 'open member' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Ben' })).toBeTruthy();
+
+    act(() => openBook({ bookId: BOOK }));
+    expect(window.location.pathname).toBe(`/group/book/${BOOK}`);
+    expect(screen.getByRole('heading', { level: 1, name: `book ${BOOK}` })).toBeTruthy();
+    // Only the page's own bar shows; the member page beneath waits.
+    expect(screen.queryByRole('button', { name: 'Back to Group' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Ben' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Group' }));
+    // jsdom's history.back() is asynchronous; the popstate brings the member page back.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ben' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/group');
+  });
+
+  it('opens from a shared address; Back then leads to the tab itself', async () => {
+    window.history.replaceState(null, '', `/activity/book/${BOOK}`);
+    renderApp(ALL, ['en-GB'], withBookPage);
+    expect(await screen.findByText('by entry')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Activity' }));
+    expect(await screen.findByText('board screen')).toBeTruthy();
+    expect(window.location.pathname).toBe('/activity');
+  });
+
+  it('names a search result\'s book by title, author and ISBN', async () => {
+    window.history.replaceState(null, '', bookAddress('add', { title: 'Momo', author: 'Michael Ende', isbn: '9783522202107', coverUrl: null }));
+    renderApp(ALL, ['en-GB'], withBookPage);
+    expect(await screen.findByText('by name, ISBN 9783522202107')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Momo' })).toBeTruthy();
+  });
+
+  it('tapping the current tab closes the page', async () => {
+    window.history.replaceState(null, '', `/activity/book/${BOOK}`);
+    renderApp(ALL, ['en-GB'], withBookPage);
+    await screen.findByText('by entry');
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /Activity/ }));
+    expect(await screen.findByText('board screen')).toBeTruthy();
+    expect(screen.queryByText('by entry')).toBeNull();
+  });
+
+  it('a broken address is no book page', () => {
+    expect(bookFromLocation('/activity/book/not-an-id', '')).toBeNull();
+    expect(bookFromLocation('/activity/book', '')).toBeNull();
+    expect(bookFromLocation(`/activity/book/${BOOK}/x`, '')).toBeNull();
+    expect(bookFromLocation('/activity', '?title=x')).toBeNull();
   });
 });

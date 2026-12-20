@@ -1,0 +1,278 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../core/api.ts';
+import { Avatar } from '../../core/avatar.tsx';
+import { ALL_GROUPS } from '../../core/groupChoice.ts';
+import { useI18n } from '../../core/i18n.ts';
+import type { BookPageProps } from '../../core/module.ts';
+import { NavBar } from '../../core/NavBar.tsx';
+import { goToTab, type BookRef } from '../../core/navigate.ts';
+import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
+import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
+import { BookCover } from './BookCover.tsx';
+import { flagOf } from './countries.ts';
+import { offerNext } from './data.ts';
+import { StarLine } from './Rings.tsx';
+
+/** FR-PAGE-004: someone in the chosen group who reads or has read the book. */
+interface Reader {
+  readonly bookId: string;
+  readonly user: { readonly id: string; readonly displayName: string };
+  readonly status: 'started' | 'finished';
+  readonly ring: string;
+  readonly country: string | null;
+  readonly rating: number | null;
+  readonly review: string | null;
+}
+
+interface Page {
+  readonly title: string;
+  readonly author: string | null;
+  readonly coverUrl: string | null;
+  readonly isbn: string | null;
+  readonly rating: { readonly average: number; readonly count: number } | null;
+  readonly readers: readonly Reader[];
+  readonly mine: { readonly bookId: string; readonly status: 'started' | 'finished' } | null;
+}
+
+/** FR-PAGE-002: every field may be missing; missing ones are left out. */
+interface Details {
+  readonly year?: number;
+  readonly publisher?: string;
+  readonly pages?: number;
+  readonly language?: string;
+  readonly isbn?: string;
+  readonly description?: readonly string[];
+  readonly subjects?: readonly string[];
+}
+
+/** The address of the page's data: by entry, or by the search result's title, author and ISBN. */
+function source(book: BookRef, what: 'page' | 'details', group: string): string {
+  if ('bookId' in book) return `books/${encodeURIComponent(book.bookId)}/${what}${what === 'page' ? `?group=${encodeURIComponent(group)}` : ''}`;
+  const query = new URLSearchParams({ title: book.title });
+  if (book.author) query.set('author', book.author);
+  if (book.isbn) query.set('isbn', book.isbn);
+  if (book.coverUrl) query.set('coverUrl', book.coverUrl);
+  if (what === 'page') query.set('group', group);
+  return `books/${what}?${query.toString()}`;
+}
+
+/** Text in the language of the app: a language's or a country's name. */
+function named(language: string, type: 'language' | 'region', code: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * FR-PAGE-001 to FR-PAGE-004, FR-PAGE-006: a book's page: its details, the stars and reviews of
+ * the chosen group (FR-GROUP-004), who reads or read it, and "Read this too".
+ */
+export function BookPage({ book, back }: BookPageProps) {
+  const { t, language } = useI18n();
+  const { user } = useSession();
+  const groups = useGroupSwitcher();
+  const person = usePersonViews();
+  const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
+  const [page, setPage] = useState<Page | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [details, setDetails] = useState<Details | null>(null);
+  const [opened, setOpened] = useState<Reader['user'] | null>(null);
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    if (group === null) return undefined;
+    let current = true;
+    void api<{ page: Page }>('GET', source(book, 'page', group))
+      .then((result) => {
+        if (!current) return;
+        setPage(result.ok ? result.data.page : null);
+        setFailed(!result.ok);
+      })
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [book, group]);
+
+  // FR-PAGE-002: the details come from the book services, after the page itself.
+  useEffect(() => {
+    let current = true;
+    void api<{ details: Details }>('GET', source(book, 'details', ALL_GROUPS))
+      .then((result) => current && setDetails(result.ok ? result.data.details : {}))
+      .catch(() => current && setDetails({}));
+    return () => {
+      current = false;
+    };
+  }, [book]);
+
+  const title = page?.title ?? ('title' in book ? book.title : '');
+
+  // FR-PAGE-004: a reader's profile, opened from the page.
+  if (opened && person) {
+    return (
+      <div className="book-page">
+        <NavBar back={{ label: title, onClick: () => setOpened(null) }} title={opened.displayName} />
+        <div className="person-head">
+          <Avatar user={opened} size="large" />
+        </div>
+        <person.Profile userId={opened.id} />
+      </div>
+    );
+  }
+
+  const readThis = () => {
+    if (!page) return;
+    offerNext({ title: page.title, author: page.author ?? '', coverUrl: page.coverUrl, isbn: page.isbn ?? details?.isbn ?? null });
+    goToTab('add');
+  };
+
+  const average = page?.rating ? page.rating.average.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+  const facts: [string, string][] = details
+    ? [
+        ...(details.publisher ? [[t('books.page.publisher'), details.publisher] as [string, string]] : []),
+        ...(details.year ? [[t('books.page.year'), String(details.year)] as [string, string]] : []),
+        ...(details.pages ? [[t('books.page.pages'), details.pages.toLocaleString(language)] as [string, string]] : []),
+        ...(details.language ? [[t('books.page.language'), named(language, 'language', details.language)] as [string, string]] : []),
+        ...((page?.isbn ?? details.isbn) ? [[t('books.page.isbn'), (page?.isbn ?? details.isbn) as string] as [string, string]] : []),
+      ]
+    : [];
+  const description = details?.description ?? [];
+
+  return (
+    <div className="book-page">
+      <NavBar back={back} title={title} />
+      {groups && <groups.Switcher value={group} onChange={setGroup} allowAll />}
+      {failed && (
+        <p className="error" role="alert">
+          {t('books.page.error')}
+        </p>
+      )}
+      {!failed && !page && (
+        <Skeleton>
+          <div className="book-head">
+            <Bone shape="cover" />
+            <Bone shape="title" />
+            <Bone shape="short" />
+          </div>
+          <BoneList count={2} lead="avatar" />
+        </Skeleton>
+      )}
+      {page && (
+        <>
+          <section className="book-head" aria-label={page.title}>
+            <BookCover title={page.title} coverUrl={page.coverUrl} large />
+            <h2>{page.title}</h2>
+            {page.author && <p className="sub">{page.author}</p>}
+            <p className="book-rating">
+              {average !== null && page.rating ? (
+                <>
+                  <span className="star-line" aria-hidden="true">
+                    ★
+                  </span>{' '}
+                  <b>{average}</b>{' '}
+                  <span className="sub">{t(page.rating.count === 1 ? 'books.page.ratingOne' : 'books.page.ratings', { count: page.rating.count })}</span>
+                </>
+              ) : (
+                <span className="sub">{t('books.page.noRatings')}</span>
+              )}
+            </p>
+            {/* FR-PAGE-006: start it oneself; one's own entry is named instead. */}
+            {page.mine ? (
+              <p className="sub">{t(page.mine.status === 'started' ? 'books.page.youRead' : 'books.page.youFinished')}</p>
+            ) : (
+              <button type="button" className="primary" onClick={readThis}>
+                {t('books.page.readThis')}
+              </button>
+            )}
+          </section>
+
+          <p className="section-title">{t('books.page.readers')}</p>
+          {page.readers.length === 0 ? (
+            <div className="list">
+              <div className="row sub">{t('books.page.noReaders')}</div>
+            </div>
+          ) : (
+            <div className="list readers">
+              {page.readers.map((reader) => {
+                const you = reader.user.id === user.id;
+                const inner = (
+                  <>
+                    <Avatar user={reader.user} />
+                    <span className="grow">
+                      <b>{you ? t('books.page.you', { name: reader.user.displayName }) : reader.user.displayName}</b>
+                      <span className="sub">
+                        {[
+                          t(reader.status === 'started' ? 'books.page.reading' : 'books.page.finished'),
+                          t(`books.ring.${reader.ring}`),
+                          reader.country ? `${flagOf(reader.country)} ${named(language, 'region', reader.country)}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      {reader.rating !== null && <StarLine rating={reader.rating} />}
+                      {reader.review && <span className="review">“{reader.review}”</span>}
+                    </span>
+                  </>
+                );
+                return person && !you ? (
+                  <button key={reader.bookId} type="button" className="row reader" onClick={() => setOpened(reader.user)}>
+                    {inner}
+                  </button>
+                ) : (
+                  <div key={reader.bookId} className="row reader">
+                    {inner}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {details === null && (
+            <Skeleton>
+              <BoneList count={2} />
+            </Skeleton>
+          )}
+          {description.length > 0 && (
+            <>
+              <p className="section-title">{t('books.page.about')}</p>
+              <div className="card book-about">
+                <div className={more ? undefined : 'clamped'}>
+                  {description.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+                <button type="button" className="link" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+                  {t(more ? 'books.page.less' : 'books.page.more')}
+                </button>
+              </div>
+            </>
+          )}
+          {details?.subjects && (
+            <ul className="chips" aria-label={t('books.page.subjects')}>
+              {details.subjects.map((subject) => (
+                <li key={subject} className="chip">
+                  {subject}
+                </li>
+              ))}
+            </ul>
+          )}
+          {facts.length > 0 && (
+            <>
+              <p className="section-title">{t('books.page.details')}</p>
+              <dl className="list facts">
+                {facts.map(([label, value]) => (
+                  <div className="row" key={label}>
+                    <dt className="grow">{label}</dt>
+                    <dd className="sub">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

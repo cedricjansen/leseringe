@@ -1,6 +1,6 @@
 import { pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
 import { useCollapseOnScroll } from './core/collapse.ts';
@@ -8,7 +8,8 @@ import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
-import { SubpageContext } from './core/NavBar.tsx';
+import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
+import { bookFromLocation } from './core/navigate.ts';
 import { GroupSwitcherContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabId, type WebRegistry } from './core/module.ts';
@@ -55,7 +56,7 @@ export function App({
   const [attempt, setAttempt] = useState(0);
   const [splashDone, setSplashDone] = useState(splashMs <= 0);
   const [language, setLanguageState] = useState(() => chooseLanguage(Object.keys(catalog), languageStore.load(), preferredLanguages));
-  const [path, setPath] = useState(() => window.location.pathname);
+  const [path, setPath] = useState(() => window.location.pathname + window.location.search);
 
   const adoptLanguage = useCallback(
     (user: User | null) => {
@@ -95,7 +96,7 @@ export function App({
   const ready = info !== null && session !== null && splashDone;
 
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => setPath(window.location.pathname + window.location.search);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -133,8 +134,14 @@ export function App({
   const StatusBar = registry.find((m) => m.statusBar && enabled.includes(m.name))?.statusBar;
   const photos = registry.find((m) => m.photos && enabled.includes(m.name))?.photos ?? null;
 
+  const BookPage = registry.find((m) => m.bookPage && enabled.includes(m.name))?.bookPage;
+  const [pathname = '/', search = ''] = path.split(/(?=\?)/);
+  const book = BookPage ? bookFromLocation(pathname, search) : null;
+  const bookKey = book ? path : null;
+
   const open = (next: TabId) => {
-    if (next !== tab) window.history.pushState(null, '', `/${next}`);
+    // Tapping a tab, also the current one while a book's page is open, shows the tab itself.
+    if (next !== tab || book) window.history.pushState(null, '', `/${next}`);
     transition('fade', () => {
       setPath(`/${next}`);
       const main = document.getElementById('main');
@@ -170,6 +177,27 @@ export function App({
     return () => setSubpages((n) => n - 1);
   }, []);
   const subpage = subpages > 0;
+
+  // FR-PAGE-001: the screen beneath a book's page keeps its place; Back returns to it.
+  const scrollBeneath = useRef(0);
+  const lastBook = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
+    if (bookKey && !lastBook.current) scrollBeneath.current = main.scrollTop;
+    if (bookKey) main.scrollTop = 0;
+    else if (lastBook.current) main.scrollTop = scrollBeneath.current;
+    lastBook.current = bookKey;
+  }, [bookKey]);
+  const closeBook = () => {
+    if ((window.history.state as { book?: boolean } | null)?.book) {
+      window.history.back();
+      return;
+    }
+    // Opened from a shared address: Back leads to the tab itself.
+    window.history.replaceState(null, '', `/${tab}`);
+    setPath(`/${tab}`);
+  };
 
   const Screen = screens.find((s) => s.tab === tab)?.component;
   // NFR-UI-005: scrolling down tucks the tab bar in; a new screen brings it back.
@@ -213,13 +241,18 @@ export function App({
               {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
               {/* NFR-UX-005: inside the app only on Activity, never on Add, Group, Map or Me. */}
               {!subpage && tab === 'activity' && <InstallBanner />}
-              {Screen ? (
-                <Screen />
-              ) : (
-                <ProfilePhotoContext.Provider value={profilePhoto}>
-                  <MeScreen sections={meSections} settings={{ sections: settingsSections, end: settingsEnd, version, repository }} />
-                </ProfilePhotoContext.Provider>
-              )}
+              <CoveredContext.Provider value={book !== null}>
+                <div className="beneath" hidden={book !== null}>
+                  {Screen ? (
+                    <Screen />
+                  ) : (
+                    <ProfilePhotoContext.Provider value={profilePhoto}>
+                      <MeScreen sections={meSections} settings={{ sections: settingsSections, end: settingsEnd, version, repository }} />
+                    </ProfilePhotoContext.Provider>
+                  )}
+                </div>
+              </CoveredContext.Provider>
+              {book && BookPage && <BookPage key={bookKey} book={book} back={{ label: t(`tab.${tab}`), onClick: closeBook }} />}
             </div>
           </SubpageContext.Provider>
           </GroupSwitcherContext.Provider>

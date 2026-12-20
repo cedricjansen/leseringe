@@ -9,7 +9,7 @@ import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { Reactions, type Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
-import { goToTab } from '../../core/navigate.ts';
+import { goToTab, openBook } from '../../core/navigate.ts';
 import type { Book } from './types.ts';
 
 /** FR-BOARD-003: an entry: a book started or finished. */
@@ -162,9 +162,13 @@ export function BoardScreen() {
                     {event.kind === 'started' ? (
                       // NFR-UI-011: a start is one slim line.
                       <div className="ev-line">
-                        <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                        <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+                          <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                        </button>
                         <div className="grow">
-                          <b>{book.title}</b>
+                          <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
+                            <b>{book.title}</b>
+                          </button>
                           {book.author && <div className="sub">{book.author}</div>}
                           <Reactions bookId={book.id} kind={event.kind} reactions={event.reactions} />
                         </div>
@@ -172,7 +176,10 @@ export function BoardScreen() {
                     ) : (
                       // NFR-UI-011: a finish is a neutral card; only its label carries the ring's colour.
                       <div className="card ev-card">
-                        <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
+                        {/* FR-PAGE-001: cover and title open the book's page. */}
+                        <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+                          <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
+                        </button>
                         <div className="grow">
                           <span className="done">
                             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -181,7 +188,9 @@ export function BoardScreen() {
                             {t('books.board.done', { ring: t(`books.ring.${book.ring}`) })}
                           </span>
                           <div>
-                            <b>{book.title}</b>
+                            <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
+                              <b>{book.title}</b>
+                            </button>
                           </div>
                           {book.author && <div className="sub">{book.author}</div>}
                           {book.rating !== null && (

@@ -1,3 +1,6 @@
+import { InfoGlyph } from '../../core/icons.tsx';
+import { openBook } from '../../core/navigate.ts';
+import { onThemeChange } from '../../core/theme.ts';
 import { MapSkeleton } from './MapSkeleton.tsx';
 import { AttributionControl, Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -213,14 +216,12 @@ export default function MapScreen() {
     instance.on('render', drawMarkers);
     // Also once everything has loaded: the last frame may come before the pins' data is ready.
     instance.on('idle', drawMarkers);
-    // Light and dark mode follow the device, also while the map is open.
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const recolour = () => instance.setStyle(mapStyle(readColours(), labels.current.language, land), { diff: true });
-    scheme.addEventListener('change', recolour);
+    // Light and dark mode follow the choice in Settings or the device, also while the map is open (NFR-UI-015).
+    const stopRecolour = onThemeChange(() => instance.setStyle(mapStyle(readColours(), labels.current.language, land), { diff: true }));
     map.current = instance;
     const shownMarkers = markers.current;
     return () => {
-      scheme.removeEventListener('change', recolour);
+      stopRecolour();
       for (const marker of shownMarkers.values()) marker.remove();
       shownMarkers.clear();
       instance.remove();
@@ -451,6 +452,10 @@ export default function MapScreen() {
                   <b className="one">{book.title}</b>
                   {book.author && <span className="sub one">{book.author}</span>}
                 </span>
+              </button>
+              {/* FR-PAGE-001: the book's page from the map's list. */}
+              <button type="button" className="info" aria-label={t('map.bookPage', { title: book.title })} onClick={() => openBook({ bookId: book.id })}>
+                <InfoGlyph />
               </button>
               {user.id === me.id && book.country && (
                 <button type="button" className="link small" onClick={() => void startMove(pin)}>

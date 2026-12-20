@@ -37,5 +37,10 @@
   "emoji.group.symbols": "Symbole",
   "emoji.group.flags": "Flaggen",
   "tab.addIdle": "Hinzufügen, nächstes Buch aussuchen",
-  "me.settings": "Einstellungen"
+  "me.settings": "Einstellungen",
+  "me.appearance": "Darstellung",
+  "me.theme.light": "Hell",
+  "me.theme.auto": "Auto",
+  "me.theme.dark": "Dunkel",
+  "me.theme.autoHint": "Auto: wie auf diesem Gerät eingestellt"
 }
