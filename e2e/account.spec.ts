@@ -36,7 +36,8 @@ test('FR-ACC-004: changing the password needs the current one', async ({ page, b
   await page.getByRole('button', { name: 'Password' }).click();
   await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible();
   await page.getByLabel('Current password').fill('not my password');
-  await page.getByLabel('Password (at least 12 characters)').fill('a brand new passphrase');
+  await page.getByLabel('New password', { exact: true }).fill('a brand new passphrase');
+  await page.getByLabel('Repeat new password').fill('a brand new passphrase');
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByText('The current password is not right.')).toBeVisible();
   await page.getByLabel('Current password').fill(PASSWORD);

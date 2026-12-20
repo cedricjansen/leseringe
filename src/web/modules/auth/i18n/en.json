@@ -2,7 +2,7 @@
   "signIn": "Sign in",
   "email": "Email",
   "password": "Password",
-  "newPassword": "Password (at least 12 characters)",
+  "newPassword": "New password",
   "displayName": "Display name",
   "continue": "Continue",
   "createAccount": "Create account",
@@ -72,5 +72,12 @@
   "account.deleteSignInAgain": "For your safety, please sign in again first, then delete your account.",
   "account.signInAgain": "Sign in again",
   "account.deleteGroupAdmin": "First make someone else admin of: {names}. Then you can delete your account.",
-  "account.deleteAppAdmin": "You are the only app admin. Make someone else app admin first."
+  "account.deleteAppAdmin": "You are the only app admin. Make someone else app admin first.",
+  "repeatPassword": "Repeat new password",
+  "passwordRule": "At least 12 characters",
+  "ruleMet": "(met)",
+  "passwordMismatch": "The passwords do not match yet.",
+  "passwordsMatch": "The passwords match.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password"
 }

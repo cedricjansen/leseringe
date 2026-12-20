@@ -12,6 +12,8 @@
   --bar: #f9f9f9d9;
   --empty: #c7c7cc;
   --segment-on: #fff;
+  /* Green text that stays readable on the light background (iOS's accessible green). */
+  --ok: #248a3d;
   --ring-europe: #0081c8;
   --ring-asia: #fcb131;
   --ring-africa: #1c1c1e;
@@ -44,6 +46,7 @@
     --bar: #161616d9;
     --empty: #48484a;
     --segment-on: #636366;
+    --ok: #30d158;
     /* The black ring is shown light in dark mode. */
     --ring-africa: #e5e5ea;
     --sea: #111c24;
@@ -2503,4 +2506,55 @@ img.cover {
 .empty-state .primary {
   width: auto;
   padding: 0 24px;
+}
+
+/* FR-AUTH-012: a new password, twice, each with show/hide; the rule and the match below. */
+.password-field {
+  position: relative;
+}
+
+.password-field .field {
+  padding-right: 52px;
+}
+
+.password-field .reveal {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--sub);
+}
+
+.password-field .reveal svg {
+  width: 22px;
+  height: 22px;
+}
+
+.password-rule,
+.password-match {
+  margin: -4px 4px 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+.password-rule.met {
+  color: var(--ok);
+}
+
+.password-match:empty {
+  display: none;
+}
+
+.password-match.bad {
+  color: #ff3b30;
+}
+
+.password-match.good {
+  color: var(--ok);
 }

@@ -15,7 +15,7 @@ async function signUpWithPasskey(page: Page, name: string): Promise<void> {
   await page.goto(`/join#${await invitationToken()}`);
   await page.getByRole('button', { name: 'Use Face ID (passkey)' }).click();
   await expect(page.getByText('You sign in with Face ID, without a password.')).toBeVisible();
-  await expect(page.getByLabel('Password (at least 12 characters)')).toHaveCount(0);
+  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
   await page.getByLabel('Display name').fill(name);
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Continue' }).click();

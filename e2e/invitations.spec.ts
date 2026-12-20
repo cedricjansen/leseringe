@@ -38,7 +38,8 @@ test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is
   await guest.getByRole('button', { name: 'Sign up with email' }).click();
   await guest.getByLabel('Display name').fill('Ben');
   await guest.getByLabel('Email').fill(email);
-  await guest.getByLabel('Password (at least 12 characters)').fill(PASSWORD);
+  await guest.getByLabel('New password', { exact: true }).fill(PASSWORD);
+  await guest.getByLabel('Repeat new password').fill(PASSWORD);
   await guest.getByRole('button', { name: 'Continue' }).click();
   await expect(guest.getByLabel('Digit 1 of 6')).toBeFocused();
   await guest.keyboard.insertText(await codeFor(email));
