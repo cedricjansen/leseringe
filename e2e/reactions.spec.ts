@@ -67,10 +67,10 @@ test('FR-BOARD-004: with a mouse, hovering a reaction names who reacted', async 
   await page.goto('/activity');
   const entry = page.getByRole('article').filter({ hasText: 'Ben started' });
   await entry.getByRole('button', { name: 'Add reaction' }).tap();
-  await page.getByRole('dialog', { name: 'Add reaction' }).getByRole('button', { name: '📚' }).tap();
-  const chip = entry.getByRole('button', { name: '📚 1: You' });
+  await page.getByRole('dialog', { name: 'Add reaction' }).getByRole('button', { name: '🔥' }).tap();
+  const chip = entry.getByRole('button', { name: '🔥 1: You' });
   await chip.dispatchEvent('pointerover', { pointerType: 'mouse' });
-  await expect(entry.locator('.tip')).toHaveText('📚 You');
+  await expect(entry.locator('.tip')).toHaveText('🔥 You');
   await chip.dispatchEvent('pointerout', { pointerType: 'mouse' });
   await expect(entry.locator('.tip')).toHaveCount(0);
   await ben.context().close();

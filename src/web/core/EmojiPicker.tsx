@@ -15,7 +15,7 @@ export interface PickerEmoji {
 }
 
 /** FR-BOARD-006: the reactions offered first. */
-export const COMMON_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '👏', '🔥', '📚'] as const;
+export const COMMON_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '👏', '🔥'] as const;
 
 /** The emoji groups of the Unicode list, in order; "component" (skin tones alone) is left out. */
 export const EMOJI_GROUPS = [

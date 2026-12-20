@@ -36,6 +36,8 @@ describe('FR-BOARD-006: the emoji picker', () => {
     const pick = open();
     const common = screen.getByRole('group', { name: 'Common reactions' });
     expect(common.querySelectorAll('button')).toHaveLength(COMMON_REACTIONS.length);
+    // Seven, so they fit on one line.
+    expect(COMMON_REACTIONS).toHaveLength(7);
     const smileys = await screen.findByRole('region', { name: 'Smileys' });
     // Skin tones alone and loose letters are not offered.
     expect(screen.queryByRole('button', { name: 'light skin tone' })).toBeNull();

@@ -1893,10 +1893,18 @@ textarea.field {
   background: var(--fill);
 }
 
+/* FR-BOARD-006: the common reactions on one line, spread over its width. */
 .emoji-grid.quick {
+  display: flex;
+  justify-content: space-between;
   background: var(--fill);
   border-radius: 18px;
   padding: 4px;
+}
+
+.emoji-grid.quick button {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .emoji-groups {
