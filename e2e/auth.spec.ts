@@ -10,11 +10,22 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   await page.getByRole('button', { name: 'Sign up with email' }).click();
   await page.getByLabel('Display name').fill('Clara');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password (at least 12 characters)').fill('short');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('alert')).toHaveText('The password needs at least 12 characters.');
-  await page.getByLabel('Password (at least 12 characters)').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  // FR-AUTH-012: the rule shows before typing; the button waits for a long enough password, typed twice.
+  const continueButton = page.getByRole('button', { name: 'Continue' });
+  await expect(page.getByText('At least 12 characters')).toBeVisible();
+  await page.getByLabel('New password', { exact: true }).fill('short');
+  await page.getByLabel('Repeat new password').fill('short');
+  await expect(continueButton).toBeDisabled();
+  await page.getByLabel('New password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Repeat new password').fill(`${PASSWORD}x`);
+  await expect(page.getByText('The passwords do not match yet.')).toBeVisible();
+  await expect(continueButton).toBeDisabled();
+  // Show/hide on each field.
+  await page.getByRole('button', { name: 'Show password' }).first().click();
+  await expect(page.getByLabel('New password', { exact: true })).toHaveAttribute('type', 'text');
+  await page.getByLabel('Repeat new password').fill(PASSWORD);
+  await expect(page.getByText('The passwords match.')).toBeVisible();
+  await continueButton.click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 
@@ -61,8 +72,10 @@ test('FR-AUTH-007: reset a forgotten password with an emailed code', async ({ pa
   await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
   await page.keyboard.type(await codeFor(email));
   // A complete code moves on to the new password.
-  await expect(page.getByLabel('Password (at least 12 characters)')).toBeFocused();
+  await expect(page.getByLabel('New password', { exact: true })).toBeFocused();
   await page.keyboard.type('my brand new passphrase');
+  await expect(page.getByRole('button', { name: 'Save and sign in' })).toBeDisabled();
+  await page.getByLabel('Repeat new password').fill('my brand new passphrase');
   await page.getByRole('button', { name: 'Save and sign in' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();
 });

@@ -8,6 +8,7 @@ import { CodeInput } from './CodeInput.tsx';
 import { GoogleLogo } from './GoogleLogo.tsx';
 import { addPasskey, passkeysSupported, signInWithPasskey } from './passkey.ts';
 import { directionBetween, transition } from '../../core/transition.ts';
+import { MIN_PASSWORD, NewPassword, newPasswordReady } from './NewPassword.tsx';
 import type { SignInProps } from '../../core/module.ts';
 
 type Step = 'signIn' | 'signUp' | 'details' | 'code' | 'passkey' | 'forgot' | 'reset';
@@ -36,7 +37,6 @@ export function googleErrorKey(error: string | null): string | null {
 interface Sent {
   readonly retryAfter?: number;
 }
-const MIN_PASSWORD = 12;
 
 /** "1:45" for 105 seconds. */
 export function formatWait(seconds: number): string {
@@ -90,6 +90,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
   }, [invitation]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [code, setCode] = useState('');
   const [method, setMethod] = useState<Method>('password');
@@ -123,6 +124,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
       setCode('');
       if (next === 'signIn' || next === 'signUp' || next === 'forgot' || next === 'details') {
         setPassword('');
+        setRepeat('');
         setWaitUntil(0);
       }
       setStep(next);
@@ -158,6 +160,12 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
     setError('auth.error.passwordTooShort');
     return true;
   };
+  // FR-AUTH-012: the button waits as well; Enter in a field must not get past it.
+  const notReady = () => {
+    if (newPasswordReady(password, repeat)) return false;
+    tooShort();
+    return true;
+  };
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -170,7 +178,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
       case 'passkey':
         break;
       case 'details':
-        if (method === 'password' && tooShort()) return;
+        if (method === 'password' && notReady()) return;
         void send<Sent>('POST', 'auth/sign-up/code', { email, language, invitation }, (data) => {
           go('code');
           startWait(data.retryAfter);
@@ -186,7 +194,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
         }, () => go('reset'));
         break;
       case 'reset':
-        if (tooShort()) return;
+        if (notReady()) return;
         void send('POST', 'auth/reset', { email, code, password }, signedIn);
         break;
     }
@@ -293,9 +301,11 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
   const codeField = (onComplete: (value: string) => void) => (
     <CodeInput value={code} onChange={setCode} onComplete={(value) => !busy && onComplete(value)} disabled={busy} />
   );
-  const newPasswordField = field({ id: 'password', label: t('auth.newPassword'), value: password, set: setPassword, type: 'password', autoComplete: 'new-password', maxLength: 128 });
-  const button = (label: string) => (
-    <button type="submit" className="primary" disabled={busy}>
+  // FR-AUTH-012: a new password is typed twice; the button waits until both match.
+  const newPasswordField = <NewPassword password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />;
+  const newPasswordReadyNow = newPasswordReady(password, repeat);
+  const button = (label: string, ready = true) => (
+    <button type="submit" className="primary" disabled={busy || !ready}>
       {label}
     </button>
   );
@@ -363,7 +373,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
           {field({ id: 'name', label: t('auth.displayName'), value: displayName, set: setDisplayName, autoComplete: 'nickname', maxLength: 40 })}
           {emailField}
           {method === 'password' && newPasswordField}
-          {button(t('auth.continue'))}
+          {button(t('auth.continue'), method !== 'password' || newPasswordReadyNow)}
           {link(`‹ ${t('auth.back')}`, () => go('signUp'))}
         </>
       );
@@ -411,7 +421,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
         <>
           {codeField(() => document.getElementById('password')?.focus())}
           {newPasswordField}
-          {button(t('auth.saveAndSignIn'))}
+          {button(t('auth.saveAndSignIn'), newPasswordReadyNow)}
           {resendLink()}
           {link(`‹ ${t('auth.back')}`, () => go('forgot'))}
         </>

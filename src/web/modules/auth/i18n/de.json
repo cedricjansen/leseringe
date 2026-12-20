@@ -2,7 +2,7 @@
   "signIn": "Anmelden",
   "email": "E-Mail",
   "password": "Passwort",
-  "newPassword": "Passwort (mindestens 12 Zeichen)",
+  "newPassword": "Neues Passwort",
   "displayName": "Anzeigename",
   "continue": "Weiter",
   "createAccount": "Konto erstellen",
@@ -72,5 +72,12 @@
   "account.deleteSignInAgain": "Zu deiner Sicherheit melde dich bitte zuerst neu an und lösche dann dein Konto.",
   "account.signInAgain": "Neu anmelden",
   "account.deleteGroupAdmin": "Mach zuerst jemand anderen zum Admin von: {names}. Dann kannst du dein Konto löschen.",
-  "account.deleteAppAdmin": "Außer dir gibt es keinen App-Admin. Mach zuerst jemand anderen zum App-Admin."
+  "account.deleteAppAdmin": "Außer dir gibt es keinen App-Admin. Mach zuerst jemand anderen zum App-Admin.",
+  "repeatPassword": "Neues Passwort wiederholen",
+  "passwordRule": "Mindestens 12 Zeichen",
+  "ruleMet": "(erfüllt)",
+  "passwordMismatch": "Die Passwörter stimmen noch nicht überein.",
+  "passwordsMatch": "Die Passwörter stimmen überein.",
+  "showPassword": "Passwort zeigen",
+  "hidePassword": "Passwort verbergen"
 }

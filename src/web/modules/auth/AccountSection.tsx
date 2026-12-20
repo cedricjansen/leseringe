@@ -6,6 +6,7 @@ import { useI18n } from '../../core/i18n.ts';
 import { useMePages, useSession } from '../../core/session.ts';
 import { NavBar } from '../../core/NavBar.tsx';
 import { RowIcon } from '../../core/icons.tsx';
+import { NewPassword, newPasswordReady } from './NewPassword.tsx';
 import { addPasskey, passkeysSupported } from './passkey.ts';
 
 /** What the account settings show, as the server gives it. */
@@ -18,7 +19,6 @@ interface Account {
 }
 
 const NAME_MAX = 40;
-const MIN_PASSWORD = 12;
 
 /** Loads the account; reload() fetches it again after a change. */
 function useAccount(): { account: Account | null; reload: () => void } {
@@ -201,6 +201,7 @@ function PasswordPage() {
   const pages = useMePages();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -208,10 +209,7 @@ function PasswordPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (next.length < MIN_PASSWORD) {
-      setError('auth.error.passwordTooShort');
-      return;
-    }
+    if (!newPasswordReady(next, repeat)) return;
     setBusy(true);
     setError(null);
     const result = await api('POST', 'auth/password', { currentPassword: current, newPassword: next }).catch(() => null);
@@ -220,6 +218,7 @@ function PasswordPage() {
       setDone(true);
       setCurrent('');
       setNext('');
+      setRepeat('');
     } else if (result?.status === 429) setError('auth.error.tooMany');
     else setError(result?.data.error === 'invalid_credentials' ? 'auth.account.wrongPassword' : 'auth.error.generic');
   }
@@ -239,18 +238,8 @@ function PasswordPage() {
           onChange={(e) => setCurrent(e.target.value)}
           required
         />
-        <input
-          className="field"
-          type="password"
-          aria-label={t('auth.newPassword')}
-          placeholder={t('auth.newPassword')}
-          autoComplete="new-password"
-          value={next}
-          maxLength={128}
-          onChange={(e) => setNext(e.target.value)}
-          required
-        />
-        <button type="submit" className="primary" disabled={busy}>
+        <NewPassword id="new-password" password={next} repeat={repeat} onPassword={setNext} onRepeat={setRepeat} />
+        <button type="submit" className="primary" disabled={busy || !current || !newPasswordReady(next, repeat)}>
           {t('auth.account.savePassword')}
         </button>
       </form>
