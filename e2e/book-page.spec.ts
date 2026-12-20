@@ -23,6 +23,15 @@ test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-006, FR-PAGE-007: a book\'s
   await expect(readers.getByText('“Wonderful”')).toBeVisible();
   await expect(readers.getByRole('img', { name: '5 stars' })).toBeVisible();
 
+  // FR-PAGE-005: the shops, by title and author (no ISBN known here), opening outside the app.
+  const shops = page.locator('.list.shops a');
+  await expect(shops).toHaveText(['Amazon', 'Thalia', 'Hugendubel', 'genialokal.de', 'Google Books']);
+  await expect(shops.first()).toHaveAttribute('href', 'https://www.amazon.com/s?k=Pachinko%20Min%20Jin%20Lee&i=stripbooks');
+  for (const shop of await shops.all()) {
+    await expect(shop).toHaveAttribute('target', '_blank');
+    await expect(shop).toHaveAttribute('rel', 'noopener noreferrer');
+  }
+
   // FR-PAGE-004: a reader opens their profile; back leads to the book.
   await readers.getByRole('button', { name: /Ben/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ben' })).toBeVisible();

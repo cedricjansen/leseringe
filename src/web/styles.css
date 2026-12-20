@@ -2891,3 +2891,13 @@ dl.facts dd {
   background: none;
   color: var(--tint);
 }
+
+/* FR-PAGE-005: shop links: the name, and a sign that they leave the app. */
+.list.shops .row {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.list.shops svg {
+  color: var(--sub);
+}

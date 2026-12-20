@@ -11,6 +11,7 @@ import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { flagOf } from './countries.ts';
 import { offerNext } from './data.ts';
+import { shopLinks } from './shops.ts';
 import { StarLine } from './Rings.tsx';
 
 /** FR-PAGE-004: someone in the chosen group who reads or has read the book. */
@@ -271,6 +272,19 @@ export function BookPage({ book, back }: BookPageProps) {
               </dl>
             </>
           )}
+
+          {/* FR-PAGE-005: plain links that open outside the app; the app never asks the shops. */}
+          <p className="section-title">{t('books.page.shops')}</p>
+          <div className="list shops">
+            {shopLinks({ title: page.title, author: page.author, isbn: page.isbn ?? details?.isbn ?? null }, language, navigator.languages).map((shop) => (
+              <a key={shop.name} className="row" href={shop.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" aria-label={t('books.page.shop', { shop: shop.name })}>
+                <span className="grow">{shop.name}</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
+                </svg>
+              </a>
+            ))}
+          </div>
         </>
       )}
     </div>
