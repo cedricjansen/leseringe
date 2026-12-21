@@ -32,6 +32,8 @@ async function coveredAtEnd(page: Page): Promise<string[]> {
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
       if (y < 100 || y >= window.innerHeight) continue;
+      // Scrolled sideways out of view (a row of covers, FR-BOOK-014) comes back by swiping.
+      if (x < 0 || x >= window.innerWidth) continue;
       const hit = document.elementFromPoint(x, y);
       if (!hit || !(control === hit || control.contains(hit) || hit.contains(control))) {
         covered.push(`${control.tagName}.${control.className.toString()} @${String(Math.round(box.top))} ${control.getAttribute('aria-label') ?? control.textContent?.trim().slice(0, 30) ?? control.tagName} under ${hit?.className.toString() ?? 'nothing'}`);
