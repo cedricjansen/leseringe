@@ -2611,12 +2611,7 @@ img.cover {
   text-align: center;
 }
 
-.empty-state .primary {
-  width: auto;
-  padding: 0 24px;
-}
-
-/* NFR-UI-007: a filter's way back to everything is a Liquid Glass capsule, like the bar's buttons. */
+/* NFR-UI-007: an empty Activity's action is a Liquid Glass capsule, like the bar's buttons. */
 .empty-state .nav-action {
   padding: 0 20px;
 }
