@@ -218,7 +218,7 @@ export function BoardScreen() {
       {events?.length === 0 && filter !== 'all' && (
         <div className="empty-state">
           <p className="sub">{t(`books.filter.empty.${filter}`)}</p>
-          <button type="button" className="primary" onClick={() => changeFilter('all')}>
+          <button type="button" className="nav-action glass" onClick={() => changeFilter('all')}>
             {t('books.filter.showAll')}
           </button>
         </div>

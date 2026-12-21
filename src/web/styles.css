@@ -1740,7 +1740,8 @@ textarea.field {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 4px 0 14px;
+  /* Clear of the group switcher above, as between any two rows of controls. */
+  margin: 14px 0 16px;
 }
 
 .board-filters .chip {
@@ -2582,6 +2583,11 @@ img.cover {
 .empty-state .primary {
   width: auto;
   padding: 0 24px;
+}
+
+/* NFR-UI-007: a filter's way back to everything is a Liquid Glass capsule, like the bar's buttons. */
+.empty-state .nav-action {
+  padding: 0 20px;
 }
 
 /* FR-AUTH-012: a new password, twice, each with show/hide; the rule and the match below. */
