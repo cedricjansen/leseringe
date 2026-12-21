@@ -134,7 +134,11 @@ test('NFR-UX-004: empty Activity and "What\'s next?" say what to do next and off
   await expect(page.getByRole('region', { name: "What's next?" })).toContainText('Books your groups finish show up here.');
   await page.goto('/activity');
   await expect(page.getByText('Nothing yet. Start a book on the Add tab.')).toBeVisible();
-  await page.getByRole('main').getByRole('button', { name: 'Start a book' }).click();
+  // NFR-UI-007: a Liquid Glass capsule, like "Show everything" (owner's decision, 21 December 2026).
+  const start = page.getByRole('main').getByRole('button', { name: 'Start a book' });
+  await expect(start).toHaveCSS('border-radius', '22px');
+  expect(await start.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+  await start.click();
   await expect(page).toHaveURL(/\/add$/);
   await expect(page.getByLabel('Search title or author')).toBeVisible();
 });

@@ -227,7 +227,7 @@ export function BoardScreen() {
       {events?.length === 0 && filter === 'all' && (
         <div className="empty-state">
           <p className="sub">{t('books.boardEmpty')}</p>
-          <button type="button" className="primary" onClick={() => goToTab('add')}>
+          <button type="button" className="nav-action glass" onClick={() => goToTab('add')}>
             {t('books.startBook')}
           </button>
         </div>
