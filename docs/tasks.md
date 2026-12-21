@@ -66,6 +66,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 |---|---|---|---|---|
 | T41 | Change one's email address, confirmed by a code sent to the new address | FR-ACC-008 | T32 | todo |
 | T49 | Finish celebration: the book lands on the profile, its ring fills, a bigger moment for a milestone (look agreed with the owner first) | FR-PROF-005 | T44 | todo |
-| T50 | Group overview: 3D voxel bar chart in Apple style, one column of segments per ring for the group's season (look agreed with the owner first) | FR-PROF-006 | T44 | todo |
+| T50 | Group overview: the season as five isometric stacks of rings that drop in (look agreed with the owner: mockup G); group settings as a glass gear at the top right | FR-PROF-006 | T44 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |

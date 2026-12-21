@@ -219,7 +219,25 @@ describe('FR-PROF-001, FR-GROUP-003: profiles show rings, current and finished b
     const book = await start(mate, 'Dot', 'asia');
     await finish(mate, book.id);
     const dots = await call('GET', `/groups/${groupId}/rings`, me);
-    expect(dots.json()).toEqual({ season: currentSeason(), rings: { [me]: [], [mate]: ['asia'] }, finished: { [me]: 0, [mate]: 1 } });
+    expect(dots.json()).toEqual({
+      season: currentSeason(),
+      rings: { [me]: [], [mate]: ['asia'] },
+      finished: { [me]: 0, [mate]: 1 },
+      byRing: { europe: 0, asia: 1, africa: 0, oceania: 0, americas: 0 },
+    });
     expect((await call('GET', `/groups/${groupId}/rings`, await person())).statusCode).toBe(404);
+  });
+
+  it('FR-PROF-006: the group\'s books finished this season, by ring, together; books being read do not count', async () => {
+    const me = await person();
+    const mate = await person();
+    const groupId = await sameGroup(me, mate);
+    for (const [who, ring] of [[me, 'europe'], [mate, 'europe'], [mate, 'africa']] as const) await finish(who, (await start(who, 'Book', ring)).id);
+    await start(me, 'Still reading', 'americas');
+    // Someone outside the group does not count.
+    const outsider = await person();
+    await finish(outsider, (await start(outsider, 'Elsewhere', 'europe')).id);
+    const season = (await call('GET', `/groups/${groupId}/rings`, me)).json() as { byRing: Record<string, number> };
+    expect(season.byRing).toEqual({ europe: 2, asia: 0, africa: 1, oceania: 0, americas: 0 });
   });
 });

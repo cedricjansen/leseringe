@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { confirmSheet, finishBook, inviteLink, signUp, startBook } from './helpers.ts';
+import { confirmSheet, finishBook, groupLink, inviteLink, signUp, startBook } from './helpers.ts';
 
 test('FR-BOOK-004, FR-BOOK-006, FR-RING-002, FR-PROF-001, FR-PROF-003: finish a book with stars and a review; its ring fills, the counts follow', async ({ page }) => {
   await signUp(page);
@@ -85,7 +85,9 @@ test('FR-PROF-001, FR-PROF-004, NFR-UI-003: the group\'s season together; member
   await page.goto('/group');
   // FR-PROF-004: the season together, then the members by name (Ada before Ben), nobody ranked.
   await expect(page.getByText(/^Season \d{4} together$/)).toBeVisible();
-  await expect(page.getByText('1 of 5 rings filled by the group · 1 book finished')).toBeVisible();
+  // FR-PROF-006: the season as stacks of rings, read as text.
+  await expect(page.getByRole('img', { name: 'Asia: 1 book' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Europe: 0 books' })).toBeVisible();
   const members = page.getByRole('main').getByRole('button', { name: /^(Ada|Ben)/ });
   await expect(members).toHaveCount(2);
   await expect(members.nth(0)).toContainText('Ada (you)');
@@ -105,4 +107,35 @@ test('FR-PROF-001, FR-PROF-004, NFR-UI-003: the group\'s season together; member
   await page.getByRole('button', { name: 'Back to Book Club' }).click();
   await expect(page.getByRole('main').getByRole('button', { name: /^Ben/ })).toBeVisible();
   await ben.context().close();
+});
+
+test('FR-PROF-006: the season as isometric stacks of rings that fall in every time, each a little differently; settings as a glass gear', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Book Club');
+  for (const title of ['One', 'Two', 'Three']) await finishBook(page, await startBook(page, { title, ring: 'europe' }));
+  await finishBook(page, await startBook(page, { title: 'Four', ring: 'africa' }));
+  await page.goto('/group');
+  const europe = page.getByRole('img', { name: 'Europe: 3 books' });
+  await expect(europe).toBeVisible();
+  await expect(europe.locator('.stack-ring')).toHaveCount(3);
+  await expect(page.getByRole('img', { name: 'Africa: 1 book' }).locator('.stack-ring')).toHaveCount(1);
+  // The rings fall in, each its own way; then they rest, a little off the middle.
+  const falls = () => page.locator('.stack-ring').evaluateAll((rings) => rings.map((ring) => ring.getAnimations().map((a) => `${String(a.effect?.getTiming().duration)}`).join()));
+  const first = await falls();
+  expect(first.filter(Boolean)).toHaveLength(4);
+  await page.reload();
+  await expect(europe).toBeVisible();
+  expect(await falls()).not.toEqual(first);
+  await expect.poll(() => page.locator('.stack-ring').evaluateAll((rings) => rings.flatMap((ring) => ring.getAnimations()).length), { timeout: 5000 }).toBe(0);
+  // The group's settings: a round glass gear on the title's line, as on Me.
+  const gear = page.getByRole('button', { name: 'Group settings' });
+  await expect(gear).toHaveClass(/\bglass\b/);
+  await gear.click();
+  await expect(page.getByRole('heading', { name: 'Group settings' })).toBeVisible();
+
+  // "Reduce motion": the rings lie still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/group');
+  await expect(europe).toBeVisible();
+  expect((await falls()).filter(Boolean)).toHaveLength(0);
 });

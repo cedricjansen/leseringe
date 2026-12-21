@@ -164,6 +164,14 @@ export function GroupScreen() {
   }
   return (
     <>
+      {/* FR-PROF-006: the group's settings, a round glass button on the title's line, as on Me. */}
+      {detail?.id === selected && (
+        <div className="screen-actions">
+          <button type="button" className="nav-action glass round" aria-label={t('groups.settings')} onClick={() => transition('forward', () => setSettings(true))}>
+            <GearGlyph size={20} />
+          </button>
+        </div>
+      )}
       {joinCard}
       <div className="group-bar">
         <button type="button" className="group-pill" onClick={() => setSheet('switch')} aria-label={t('groups.switch', { name: current?.name ?? '' })}>
@@ -179,7 +187,7 @@ export function GroupScreen() {
           <GroupDetailBones />
         </Skeleton>
       )}
-      {detail?.id === selected && <GroupDetails detail={detail} onOpenSettings={() => transition('forward', () => setSettings(true))} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
+      {detail?.id === selected && <GroupDetails detail={detail} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
         <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)}>
@@ -368,30 +376,13 @@ function NameAndVisibility({
   );
 }
 
-/** The group's members (FR-GROUP-003), and the way into its settings. */
-function GroupDetails({
-  detail,
-  onOpenSettings,
-  onOpenPerson,
-}: {
-  readonly detail: GroupDetail;
-  readonly onOpenSettings: () => void;
-  readonly onOpenPerson: (member: Member) => void;
-}) {
+/** The group's season and members (FR-GROUP-003, FR-PROF-004). */
+function GroupDetails({ detail, onOpenPerson }: { readonly detail: GroupDetail; readonly onOpenPerson: (member: Member) => void }) {
   const { t, language } = useI18n();
   // NFR-UI-003, FR-PROF-001: with a module showing people, members get their dots and a profile.
   const views = usePersonViews();
   return (
     <>
-      <div className="list">
-        <button type="button" className="row" onClick={onOpenSettings}>
-          <GearIcon />
-          <span className="grow">{t('groups.openSettings')}</span>
-          <span className="sub chevron-right" aria-hidden="true">
-            ›
-          </span>
-        </button>
-      </div>
       {views?.GroupSeason && <views.GroupSeason groupId={detail.id} />}
       <p className="section-title">{t('groups.membersTitle')}</p>
       <div className="list">
@@ -440,14 +431,6 @@ function PersonPage({ member, groupName, onBack }: { readonly member: Member; re
   );
 }
 
-
-function GearIcon() {
-  return (
-    <span className="row-icon" aria-hidden="true">
-      <GearGlyph />
-    </span>
-  );
-}
 
 /**
  * Settings in grouped rows, as on the iPhone: changes save by themselves. Admins rename the group,
@@ -841,11 +824,6 @@ function InvitationLinks({ groupId }: { readonly groupId: string }) {
 function GroupDetailBones() {
   return (
     <>
-      <div className="list">
-        <div className="row">
-          <Bone shape="title" />
-        </div>
-      </div>
       <BoneList count={3} lead="avatar" />
     </>
   );

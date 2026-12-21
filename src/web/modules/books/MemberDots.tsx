@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { useRefresh } from '../../core/refresh.ts';
 import { groupSeason, type GroupSeason } from './data.ts';
-import { RingDots, Rings } from './Rings.tsx';
+import { RingDots } from './Rings.tsx';
+import { SeasonStacks } from './SeasonStacks.tsx';
 import { RINGS } from './types.ts';
 
 /** Loads the season of a group, shared by every member's badge and the season card. */
@@ -35,22 +36,18 @@ export function MemberDots({ groupId, userId }: { readonly groupId: string; read
 }
 
 /**
- * FR-PROF-004: the group's season together: the rings filled by anyone in it, and the books all
- * finished. Nobody is ranked (owner's decision, 20 December 2026).
+ * FR-PROF-004, FR-PROF-006: the group's season together, as stacks of rings, one per ring. Nobody
+ * is ranked (owner's decision, 20 December 2026). The stacks are drawn afresh, and fall again,
+ * whenever the numbers change.
  */
 export function GroupSeasonCard({ groupId }: { readonly groupId: string }) {
   const { t } = useI18n();
   const season = useGroupSeason(groupId);
   if (!season?.season) return null;
-  const filled = RINGS.filter((ring) => Object.values(season.rings).some((rings) => rings.includes(ring)));
-  const books = Object.values(season.finished).reduce((sum, n) => sum + n, 0);
   return (
     <>
       <p className="section-title">{t('books.group.together', { season: season.season })}</p>
-      <div className="card profile-rings">
-        <Rings filled={filled} pop={null} />
-        <p className="sub season-line">{t(books === 1 ? 'books.group.summaryOne' : 'books.group.summary', { count: filled.length, books })}</p>
-      </div>
+      <SeasonStacks key={RINGS.map((ring) => season.byRing[ring] ?? 0).join()} byRing={season.byRing} />
     </>
   );
 }

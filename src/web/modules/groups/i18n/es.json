@@ -25,7 +25,6 @@
   "confirmLeave": "¿Salir de “{name}”? Tus libros siguen siendo tuyos.",
   "lastAdmin": "Eres la única persona admin. Primero nombra admin a otro miembro o elimina el grupo.",
   "error": "Eso no funcionó. Inténtalo de nuevo.",
-  "openSettings": "Ajustes del grupo",
   "back": "Grupo",
   "general": "General",
   "adminsHelp": "El interruptor convierte a un miembro en admin. Quien administra invita, quita miembros, cambia el nombre del grupo y su visibilidad. Un grupo siempre tiene al menos un admin.",

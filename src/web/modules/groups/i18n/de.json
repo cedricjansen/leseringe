@@ -25,7 +25,6 @@
   "confirmLeave": "„{name}“ verlassen? Deine Bücher bleiben deine.",
   "lastAdmin": "Du bist der einzige Admin. Mach zuerst ein anderes Mitglied zum Admin oder lösche die Gruppe.",
   "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
-  "openSettings": "Gruppeneinstellungen",
   "back": "Gruppe",
   "general": "Allgemein",
   "adminsHelp": "Der Schalter macht ein Mitglied zum Admin. Admins laden ein, entfernen Mitglieder, benennen die Gruppe um und ändern ihre Sichtbarkeit. Eine Gruppe hat immer mindestens einen Admin.",

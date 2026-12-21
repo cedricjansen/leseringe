@@ -202,6 +202,22 @@ export async function finishedCounts(db: Queryable, userIds: readonly string[], 
   return counts;
 }
 
+/** FR-PROF-006: how many books the users finished together in a season, by ring. */
+export async function finishedByRing(db: Queryable, userIds: readonly string[], season: number): Promise<Record<Ring, number>> {
+  const counts: Record<Ring, number> = { europe: 0, asia: 0, africa: 0, oceania: 0, americas: 0 };
+  const ids = userIds.filter(isUuid);
+  if (ids.length === 0) return counts;
+  const { rows } = await db.query<{ ring: Ring; n: number }>(
+    `SELECT ring, count(*)::int AS n FROM books
+      WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
+        AND GREATEST(2027, EXTRACT(YEAR FROM finished_at AT TIME ZONE 'Europe/Berlin')::int) = $2
+      GROUP BY ring`,
+    [ids, season],
+  );
+  for (const row of rows) counts[row.ring] = row.n;
+  return counts;
+}
+
 /** FR-PROF-001: books being read, and the books finished in a season, newest first. */
 export async function profileBooks(db: Queryable, userId: string, season: number): Promise<{ reading: Book[]; finished: Book[] }> {
   if (!isUuid(userId)) return { reading: [], finished: [] };
