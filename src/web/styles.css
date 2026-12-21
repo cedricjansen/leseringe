@@ -2471,6 +2471,15 @@ main:has(.beneath:not([hidden]) > .map-screen) {
   padding: 12px 0 10px;
 }
 
+/* Without a book being read there is no "Reading now" bar: the sheet and the move panel sit where it would. */
+body:not(:has(.status-bar)) .map-sheet {
+  bottom: calc(var(--dock) + 78px);
+}
+
+body:not(:has(.status-bar)) .map-books {
+  bottom: calc(var(--dock) + 78px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .map-sheet {
     animation: sheet-rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15);

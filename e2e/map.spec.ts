@@ -163,6 +163,14 @@ test('FR-MAP-002, FR-PAGE-001: a book finished from the map shows as finished, a
   const books = page.getByRole('region', { name: 'Germany · 1 book' });
   await expect(books).toContainText('1 finished');
 
+  // FR-MAP-007: with no book being read, the sheet sits just above the tab bar, not over an empty gap.
+  const tabs = page.getByRole('navigation', { name: 'Screens' });
+  // Measured once the sheet has risen in.
+  await expect.poll(() => books.evaluate((el) => el.getAnimations().length)).toBe(0);
+  const gap = ((await tabs.boundingBox())?.y ?? 0) - (await books.evaluate((el) => el.getBoundingClientRect().bottom));
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(30);
+
   // FR-PAGE-001, FR-MAP-007: a cover opens the book's page: the book's page from the map scrolls like any page.
   await books.getByRole('button', { name: 'Book page: Der Schwarm' }).click();
   await expect(page.getByText('You finished this')).toBeVisible();
