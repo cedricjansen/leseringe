@@ -9,7 +9,7 @@ import { addMembership, createGroup, createInvitation } from '../src/server/modu
  * `--remove` deletes the group and its made-up readers again: only members without any way to
  * sign in (no account, no passkey), so a real person who joined is never touched.
  *
- *   DATABASE_URL=... node scripts/demo-data.ts [--remove] [https://staging.leseringe.de]
+ *   DEMO_DATA=staging DATABASE_URL=... node scripts/demo-data.ts [--remove] [https://staging.leseringe.de]
  *
  * On a server, run it through `npm run demo -- staging [--remove]`. Never meant for production.
  */
@@ -51,6 +51,11 @@ const READERS: Record<string, DemoBook[]> = {
   ],
 };
 
+// A second lock besides the staging-only command: the script ships in every release.
+if (process.env['DEMO_DATA'] !== 'staging') {
+  console.error('Sample data is for staging only: run it through npm run demo -- staging.');
+  process.exit(1);
+}
 const url = process.env['DATABASE_URL'];
 if (!url) {
   console.error('Set DATABASE_URL to the database.');
