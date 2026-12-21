@@ -25,5 +25,7 @@
   "countReading": "{count} am Lesen",
   "showPerson": "{name} zeigen ({index} von {count})",
   "controls": "Kartensteuerung",
-  "info": "Karteninfo"
+  "info": "Karteninfo",
+  "more": "+{count} weitere",
+  "fewer": "Weniger zeigen"
 }

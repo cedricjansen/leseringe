@@ -205,3 +205,23 @@ test('FR-MAP-002: a book finished meanwhile shows as finished after a refresh, i
   await page.getByRole('button', { name: 'Ada finished Faust' }).dispatchEvent('click');
   await expect(books).toContainText('1 finished');
 });
+
+test('FR-MAP-007: a card shows at most four books, two to a line; past that the three newest and "+N more"', async ({ page }) => {
+  await signUp(page, 'Ada');
+  for (const title of ['Der Schwarm', 'Die Blechtrommel', 'Faust', 'Der Prozess', 'Siddhartha', 'Momo']) await startBook(page, { title, ring: 'europe', country: 'DE' });
+  await page.goto('/map');
+  await page.getByRole('button', { name: '6 books here' }).tap();
+  const card = page.getByRole('region', { name: 'Germany · 6 books' }).getByRole('article', { name: 'Ada' });
+  const titles = card.locator('.map-card-title');
+  await expect(titles).toHaveText(['Momo', 'Siddhartha', 'Der Prozess']);
+  const more = card.getByRole('button', { name: '+3 more' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  // Two to a line: the fourth place, "+3 more", sits beside the third book.
+  const third = await titles.nth(2).boundingBox();
+  const moreBox = await more.boundingBox();
+  expect(Math.abs((moreBox?.y ?? 0) + (moreBox?.height ?? 0) / 2 - ((third?.y ?? 0) + (third?.height ?? 0) / 2))).toBeLessThan(12);
+  await more.tap();
+  await expect(titles).toHaveCount(6);
+  await card.getByRole('button', { name: 'Show fewer' }).tap();
+  await expect(titles).toHaveCount(3);
+});
