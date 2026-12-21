@@ -1734,6 +1734,24 @@ textarea.field {
   font-size: 14px;
 }
 
+/* FR-BOARD-010: the filter chips under the group switcher, sideways if they do not fit. */
+.board-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 4px 0 14px;
+}
+
+.board-filters .chip {
+  flex: none;
+}
+
+.board-filters .chip[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
 .tl-end {
   display: flex;
   justify-content: center;

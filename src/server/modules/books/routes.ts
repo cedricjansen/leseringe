@@ -5,7 +5,7 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
-import { boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { BOARD_FILTERS, boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
 import { hasUnseen, markSeen } from './db/seen.ts';
 import {
   addComment,
@@ -453,11 +453,13 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         querystring: z.strictObject({
           group: z.union([id, z.literal('all')]).default('all'),
           after: z.string().max(80).optional(),
+          // FR-BOARD-010: the Activity filter.
+          show: z.enum(BOARD_FILTERS).default('all'),
         }),
       },
     },
     async (request, reply) => {
-      const { group, after } = request.query as { group: string; after?: string };
+      const { group, after, show } = request.query as { group: string; after?: string; show: (typeof BOARD_FILTERS)[number] };
       const cursor = after === undefined ? undefined : parseCursor(after);
       if (after !== undefined && !cursor) return reply.code(400).send({ error: 'invalid_input' });
       if (group !== 'all') {
@@ -465,10 +467,10 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         if (membership?.state !== 'active') return reply.code(404).send(notFound);
       }
       const people = await peopleOf(ctx.db, me(request), group === 'all' ? null : group);
-      const page = await boardEvents(ctx.db, people, cursor, BOARD_PAGE);
       // FR-BOARD-004: reactions count and name only people sharing a group with the viewer,
       // which in one group's view may be more people than that group.
       const visible = group === 'all' ? people : await peopleOf(ctx.db, me(request), null);
+      const page = await boardEvents(ctx.db, people, cursor, BOARD_PAGE, show === 'mentions' ? { show, viewer: me(request), visible } : { show });
       const reactions = await reactionsOf(
         ctx.db,
         page.events.map((e) => ({ bookId: e.book.id, kind: e.kind })),
