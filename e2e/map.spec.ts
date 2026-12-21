@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
-test('FR-MAP-001 to FR-MAP-004: the group\'s books as pins on a full-screen world map, clustered', async ({ page, browser }) => {
+test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, FR-MAP-008, NFR-UI-012: the group\'s books as pins on a full-screen world map, clustered', async ({ page, browser }) => {
   await signUp(page, 'Ada');
   const link = await groupLink(page, 'Book Club');
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
@@ -19,27 +19,58 @@ test('FR-MAP-001 to FR-MAP-004: the group\'s books as pins on a full-screen worl
   const box = await map.boundingBox();
   const viewport = page.viewportSize();
   expect(box).toMatchObject({ x: 0, y: 0, width: viewport?.width, height: viewport?.height });
-  // FR-MAP-001: attribution is shown (folded into its button until tapped).
-  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
+  // FR-MAP-001, NFR-UI-012: the credit opens from "Map info", in the one group of map controls.
+  const controls = page.getByRole('toolbar', { name: 'Map controls' });
+  await expect(controls.getByRole('button')).toHaveText(['', '', '', '']);
+  await controls.getByRole('button', { name: 'Map info' }).tap();
+  await expect(page.locator('#map-credit')).toContainText('OpenStreetMap');
+  await expect(controls.getByRole('button', { name: 'Map info' })).toHaveAttribute('aria-expanded', 'true');
+  await controls.getByRole('button', { name: 'Map info' }).tap();
+  await expect(page.locator('#map-credit')).toHaveCount(0);
 
   // FR-MAP-002: a hollow pin for a started book; FR-MAP-004: the two German books form a cluster.
   await expect(page.getByRole('button', { name: 'Ben is reading Americanah' })).not.toHaveClass(/\bdone\b/);
   const cluster = page.getByRole('button', { name: '2 books here' });
   await cluster.tap();
-  const books = page.getByRole('region', { name: 'Books here' });
-  await expect(books.locator('.row')).toHaveCount(2);
-  await expect(books).toContainText('Der Schwarm');
-  await expect(books).toContainText('Ada · finished');
-  await expect(books).toContainText('Ben · started');
+  // FR-MAP-007: a glass sheet, titled with the place and number of books, one card per person.
+  const sheet = page.getByRole('region', { name: 'Germany · 2 books' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('article')).toHaveCount(2);
+  const ada = sheet.getByRole('article', { name: 'Ada' });
+  await expect(ada).toContainText('1 finished');
+  await expect(ada.getByRole('button', { name: 'Book page: Der Schwarm' })).toBeVisible();
+  await expect(sheet.getByRole('article', { name: 'Ben' })).toContainText('1 reading');
+  // The next card peeks in at the edge; the sheet is about a third of the screen.
+  const screenHeight = viewport?.height ?? 0;
+  const sheetBox = await sheet.boundingBox();
+  expect(sheetBox?.height ?? 0).toBeLessThan(screenHeight * 0.4);
+  const second = await sheet.getByRole('article').nth(1).boundingBox();
+  expect((second?.x ?? 0) + 10).toBeLessThan((sheetBox?.x ?? 0) + (sheetBox?.width ?? 0));
+  // Dots: one per person, the shown card marked; a dot (or a swipe) brings its card.
+  const dots = sheet.getByRole('button', { name: /^Show .* of 2\)$/ });
+  await expect(dots).toHaveCount(2);
+  await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
+  await sheet.locator('.map-cards').evaluate((track) => track.scrollTo({ left: track.scrollWidth }));
+  await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true');
+  await dots.nth(0).tap();
+  await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
+  await expect.poll(() => sheet.locator('.map-cards').evaluate((track) => track.scrollLeft)).toBe(0);
+  // NFR-UI-012: the map's controls are never covered.
+  for (const button of await controls.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
 
-  // FR-MAP-004: tapping a book in the list zooms in until its own pin shows.
-  await books.getByRole('button', { name: 'Show Der Schwarm (Ada) on the map' }).tap();
-  await expect(books.locator('.row')).toHaveCount(1);
+  // FR-MAP-008: "Zoom in here" splits the cluster.
+  await sheet.getByRole('button', { name: 'Zoom in here' }).tap();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole('button', { name: /books here$/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ada finished Der Schwarm' })).toHaveClass(/\bdone\b/);
-  await expect(page.getByRole('button', { name: 'Ben is reading Faust' })).toBeVisible();
   await page.getByRole('button', { name: 'Ben is reading Faust' }).dispatchEvent('click');
-  await expect(books.locator('.row')).toHaveCount(1);
+  // One person: no dots; nothing left to split.
+  const one = page.getByRole('region', { name: 'Germany · 1 book' });
+  await expect(one.getByRole('article', { name: 'Ben' })).toBeVisible();
+  await expect(one.getByRole('button', { name: /^Show / })).toHaveCount(0);
+  await expect(one.getByRole('button', { name: 'Zoom in here' })).toHaveCount(0);
+  await one.getByRole('button', { name: 'Close' }).tap();
+  await expect(one).toHaveCount(0);
   await page.getByRole('button', { name: 'Whole world' }).tap();
   await expect(page.getByRole('button', { name: '2 books here' })).toBeVisible();
   await ben.context().close();
@@ -53,7 +84,7 @@ test('FR-MAP-006: one\'s own pin moves only within the book\'s country', async (
     page.evaluate(async () => ((await (await fetch('/api/books/map?group=all')).json()) as { pins: { pin: [number, number] | null }[] }).pins[0]?.pin ?? null);
 
   await page.getByRole('button', { name: 'Ada is reading Der Schwarm' }).dispatchEvent('click');
-  await page.getByRole('region', { name: 'Books here' }).getByRole('button', { name: 'Move pin' }).tap();
+  await page.getByRole('region', { name: 'Germany · 1 book' }).getByRole('button', { name: 'Move pin' }).tap();
   const panel = page.getByRole('region', { name: 'Move the pin' });
   await expect(panel).toContainText('tap a place in Germany');
   const pin = page.getByRole('button', { name: 'Pin of Der Schwarm, drag to move' });
@@ -98,11 +129,11 @@ test('FR-MAP-006: one\'s own pin moves only within the book\'s country', async (
     .toBeLessThan(3);
 
   // Others see it there too after a reload; it can go back to its automatic place.
-  // The map's credit stays visible beside the panel.
-  await expect(page.locator('.maplibregl-ctrl-attrib-button')).toBeVisible();
+  // The map's controls and credit stay reachable beside the panel (NFR-UI-012).
+  await expect(page.getByRole('button', { name: 'Map info' })).toBeInViewport({ ratio: 1 });
   await page.reload();
   await page.getByRole('button', { name: 'Ada is reading Der Schwarm' }).dispatchEvent('click');
-  await page.getByRole('region', { name: 'Books here' }).getByRole('button', { name: 'Move pin' }).tap();
+  await page.getByRole('region', { name: 'Germany · 1 book' }).getByRole('button', { name: 'Move pin' }).tap();
   await page.getByRole('region', { name: 'Move the pin' }).getByRole('button', { name: 'Automatic place' }).tap();
   await expect(page.getByRole('region', { name: 'Move the pin' })).toHaveCount(0);
   expect(await where()).toBeNull();
@@ -129,10 +160,10 @@ test('FR-MAP-002, FR-PAGE-001: a book finished from the map shows as finished, a
   await expect(page.getByRole('heading', { level: 1, name: 'Me' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Map' }).click();
   await page.getByRole('button', { name: 'Ada finished Der Schwarm' }).dispatchEvent('click');
-  const books = page.getByRole('region', { name: 'Books here' });
-  await expect(books).toContainText('Ada · finished');
+  const books = page.getByRole('region', { name: 'Germany · 1 book' });
+  await expect(books).toContainText('1 finished');
 
-  // FR-PAGE-001: the book's page from the map scrolls like any page.
+  // FR-PAGE-001, FR-MAP-007: a cover opens the book's page: the book's page from the map scrolls like any page.
   await books.getByRole('button', { name: 'Book page: Der Schwarm' }).click();
   await expect(page.getByText('You finished this')).toBeVisible();
   const main = page.locator('main');
@@ -147,13 +178,13 @@ test('FR-MAP-002: a book finished meanwhile shows as finished after a refresh, i
   const faust = await startBook(page, { title: 'Faust', ring: 'europe', country: 'DE' });
   await page.goto('/map');
   await page.getByRole('button', { name: 'Ada is reading Faust' }).dispatchEvent('click');
-  const books = page.getByRole('region', { name: 'Books here' });
-  await expect(books).toContainText('Ada · started');
+  const books = page.getByRole('region', { name: 'Germany · 1 book' });
+  await expect(books).toContainText('1 reading');
   // Finished elsewhere (another device); a pull to refresh asks again (NFR-UX-009).
   await finishBook(page, faust);
   await page.evaluate(() => window.dispatchEvent(new Event('leseringe:refresh')));
   await expect(page.getByRole('button', { name: 'Ada finished Faust' })).toHaveClass(/\bdone\b/);
-  await expect(books).toContainText('Ada · finished');
+  await expect(books).toContainText('1 finished');
   await page.getByRole('button', { name: 'Ada finished Faust' }).dispatchEvent('click');
-  await expect(books).toContainText('Ada · finished');
+  await expect(books).toContainText('1 finished');
 });
