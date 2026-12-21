@@ -271,6 +271,7 @@ Windows ssh-agent (`ssh-add -l` in PowerShell shows it).
 | `npm run release [-- major\|minor\|patch]` | On a clean `main`: runs `npm run check`, picks the version from the commit messages (`fix:` patch, `feat:` minor, `!`/`BREAKING CHANGE` major; the first release is 1.0.0), writes `CHANGELOG.md`, commits and tags `vx.y.z-hash` |
 | `npm run deploy [-- vx.y.z-hash]` | Deploys the latest release, or a named earlier one, to production. Refuses anything that is not a release on `main` |
 | `npm run deploy:staging [-- branch]` | Deploys the checked-out commit (or a named branch) to staging |
+| `npm run demo -- staging [--remove]` | Puts made-up readers with timed books in a group "Demo (sample data)" on staging and prints a link to join it; `--remove` deletes the group and those readers (only accounts without any sign-in). Refuses production |
 | `npm run deploy:setup -- staging\|production` | One-time, repeatable server set-up: folders, database, domain, web backend, service |
 | `npm run secrets -- list\|generate\|set\|remove\|show <target> [NAME]` | Manages a target's secrets |
 
