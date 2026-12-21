@@ -43,7 +43,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T46 | Activity filter chips: All, Finished, Started, Mentions me | FR-BOARD-010 | T42 | done |
 | T47 | Double-tap an entry for a ❤️ reaction | FR-BOARD-011 | T28 | done |
 | T37 | Search: results while typing, ISBN and DOI, Open Library, Google Books and Crossref merged, retry and prefilled custom entry, group suggestions | FR-BOOK-009, FR-BOOK-010, FR-BOOK-011, FR-BOOK-012, FR-BOOK-014 | T30 | done |
-| T38 | Barcode scan of the ISBN with the camera | FR-BOOK-013 | T37 | todo |
+| T38 | Barcode scan of the ISBN with the camera | FR-BOOK-013 | T37 | done |
 | T39 | Map: glass cluster sheet with one swipeable card per person (dots, close, Zoom in here); map controls in one glass group, never covered | FR-MAP-007, FR-MAP-008, NFR-UI-012 | T30 | todo |
 | T40 | Spanish (Mexico) as a third language, for all screens including the new ones | NFR-I18N-003 | T32, T34, T36, T38, T39, T44, T45, T46, T47 | done |
 | T15 | Release check: load test, security review (including comments, search services and shop links), iPhone test, 30-second add test | NFR-PERF-001, NFR-SEC-020, NFR-UX-001 | T21, T13, T14, T26, T31, T40, T47 | todo |

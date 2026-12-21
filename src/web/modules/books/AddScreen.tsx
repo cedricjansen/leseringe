@@ -6,6 +6,7 @@ import { transition } from '../../core/transition.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
 import { onList, queryKind } from './searchQuery.ts';
+import { Scanner } from './Scanner.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { booksChanged, loadRegions, takeNext } from './data.ts';
@@ -78,6 +79,8 @@ export function AddScreen() {
   const [mine, setMine] = useState<readonly (Book & { readonly isbn?: string | null })[]>([]);
   const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
   const field = useRef<HTMLInputElement>(null);
+  // FR-BOOK-013: the barcode scanner, open or not.
+  const [scanning, setScanning] = useState(false);
   const [listed, setListed] = useState(0);
   // NFR-UX-009: the reading list asks again on a pull.
   const refresh = useRefresh();
@@ -312,7 +315,22 @@ export function AddScreen() {
             </svg>
           </button>
         )}
+        {/* FR-BOOK-013: scan the barcode on the back. */}
+        <button type="button" className="search-scan" aria-label={t('books.scan.open')} onClick={() => setScanning(true)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M7 8v8M10 8v8M13 8v8M17 8v8" />
+          </svg>
+        </button>
       </div>
+      {scanning && (
+        <Scanner
+          onClose={() => setScanning(false)}
+          onIsbn={(isbn) => {
+            setScanning(false);
+            type(isbn);
+          }}
+        />
+      )}
 
       {/* FR-BOOK-010: an ISBN or DOI is recognised; a wrong check digit is named. */}
       {kind === 'isbn' && <p className="search-badge ok">{t('books.isbnFound')}</p>}
