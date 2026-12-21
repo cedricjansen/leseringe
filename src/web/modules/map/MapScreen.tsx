@@ -12,7 +12,6 @@ import { useGroupSwitcher, useSession } from '../../core/session.ts';
 import { initialOf, photoUrl, usePhotoVersions } from '../../core/avatar.tsx';
 import { loadRegions, onBooksChanged } from '../books/index.ts';
 import { ClusterSheet } from './ClusterSheet.tsx';
-import { pinBounds } from './sheet.ts';
 import { clusterElement, pinElement } from './markers.ts';
 import { borderBounds, CLUSTER_PROPERTIES, insideBorder, pinFeatures, placeOf, RINGS, tintRings, type Border, type LonLat, type MapPin, type Ring } from './pins.ts';
 import { CREDITS, landWithRings, mapStyle, TILE_ORIGIN, type MapColours } from './style.ts';
@@ -363,14 +362,6 @@ export default function MapScreen() {
     };
   }, [move, pins]);
 
-  /** FR-MAP-008: "Zoom in here": the map zooms to the cluster's bounds, where it splits. */
-  const zoomHere = (pins: readonly MapPin[]) => {
-    const instance = map.current;
-    if (!instance) return;
-    setShown(null);
-    instance.fitBounds(pinBounds(pins), { padding: { top: 160, bottom: 200, left: 50, right: 80 }, maxZoom: MAX_ZOOM, duration: 700 });
-  };
-
   const startMove = async (pin: MapPin) => {
     if (!pin.book.country) return;
     const result = await api<{ coordinates: Border }>('GET', `books/borders/${pin.book.country}`);
@@ -477,7 +468,6 @@ export default function MapScreen() {
           me={me.id}
           countryName={(code) => countryName(code, locale)}
           onClose={() => setShown(null)}
-          onZoom={() => zoomHere(shown)}
           onMove={(pin) => void startMove(pin)}
         />
       )}

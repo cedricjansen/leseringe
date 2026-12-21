@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapPin } from './pins.ts';
-import { canSplit, personCards, pinBounds, sheetPlace } from './sheet.ts';
+import { personCards, sheetPlace } from './sheet.ts';
 
 const pin = (id: string, user: string, more: Partial<MapPin['book']> = {}, at: [number, number] | null = null): MapPin => ({
   user: { id: user, displayName: user.toUpperCase() },
@@ -28,18 +28,5 @@ describe('FR-MAP-007: one card per person in the cluster sheet', () => {
     expect(sheetPlace([pin('a', 'ada'), pin('b', 'ben', { country: 'FR' })])).toEqual({ ring: 'europe' });
     expect(sheetPlace([pin('a', 'ada', { country: null }), pin('b', 'ben', { country: null })])).toEqual({ ring: 'europe' });
     expect(sheetPlace([pin('a', 'ada'), pin('b', 'ben', { country: 'NG', ring: 'africa' })])).toBeNull();
-  });
-});
-
-describe('FR-MAP-008: "Zoom in here" while the cluster can still split', () => {
-  it('splits when the pins stand at different places, not when all stand at one', () => {
-    expect(canSplit([pin('a', 'ada', {}, [10, 50]), pin('b', 'ben', {}, [11, 51])])).toBe(true);
-    expect(canSplit([pin('a', 'ada', {}, [10, 50]), pin('b', 'ben', {}, [10, 50])])).toBe(false);
-  });
-  it('zooms to the pins\' bounds', () => {
-    expect(pinBounds([pin('a', 'ada', {}, [10, 50]), pin('b', 'ben', {}, [12, 48])])).toEqual([
-      [10, 48],
-      [12, 50],
-    ]);
   });
 });

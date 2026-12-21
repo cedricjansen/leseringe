@@ -24,7 +24,6 @@
   "countFinished": "Terminados: {count}",
   "countReading": "Leyendo: {count}",
   "showPerson": "Mostrar a {name} ({index} de {count})",
-  "zoomHere": "Acercar aquí",
   "controls": "Controles del mapa",
   "info": "Información del mapa"
 }

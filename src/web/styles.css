@@ -2467,8 +2467,8 @@ main:has(.beneath:not([hidden]) > .map-screen) {
   max-height: min(36%, 300px);
   display: flex;
   flex-direction: column;
-  border-radius: 28px;
-  padding: 12px 0 10px;
+  border-radius: 26px;
+  padding: 10px 0;
 }
 
 /* Without a book being read there is no "Reading now" bar: the sheet and the move panel sit where it would. */
@@ -2497,14 +2497,14 @@ body:not(:has(.status-bar)) .map-books {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px 8px 18px;
+  padding: 0 10px 6px 16px;
 }
 
 .map-sheet-head h2 {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2514,8 +2514,8 @@ body:not(:has(.status-bar)) .map-books {
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: none;
   border-radius: 50%;
   background: var(--fill);
@@ -2524,13 +2524,13 @@ body:not(:has(.status-bar)) .map-books {
 
 .map-cards {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 14px;
-  padding: 0 14px;
+  scroll-padding: 0 10px;
+  padding: 0 10px;
   scrollbar-width: none;
 }
 
@@ -2538,14 +2538,14 @@ body:not(:has(.status-bar)) .map-books {
   display: none;
 }
 
-/* The next card peeks in at the edge, so swiping is obvious. */
+/* Compact: who on one line, then the books as small covers with their titles. The next card peeks in. */
 .map-card {
-  flex: 0 0 84%;
+  flex: 0 0 86%;
   scroll-snap-align: start;
   min-width: 0;
   overflow-y: auto;
-  padding: 12px;
-  border-radius: 20px;
+  padding: 8px 10px;
+  border-radius: 18px;
   background: var(--card);
 }
 
@@ -2556,13 +2556,25 @@ body:not(:has(.status-bar)) .map-books {
 .map-card-who {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  font-size: 15px;
 }
 
-.map-card-who .grow {
-  display: flex;
-  flex-direction: column;
+.map-card-who .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+.map-card-who b {
+  flex: none;
+  max-width: 45%;
+}
+
+.map-card-who .sub {
+  flex: 1;
   min-width: 0;
+  font-size: 13px;
 }
 
 .map-card-who .link {
@@ -2570,48 +2582,67 @@ body:not(:has(.status-bar)) .map-books {
   white-space: nowrap;
 }
 
-.map-card-covers {
+.map-card-books {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0 0;
+  gap: 6px 14px;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.map-card-covers button {
-  display: block;
+.map-card-books li {
+  min-width: 0;
+  max-width: calc(50% - 7px);
+}
+
+.map-card-books button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
   padding: 0;
   border: none;
   background: none;
-  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.map-card-books .cover.small {
+  width: 24px;
+  height: 35px;
+  font-size: 0;
 }
 
 /* A started book's cover is a little paler than a finished one, like its hollow pin (FR-MAP-002). */
-.map-card-covers button:not(.done) {
+.map-card-books button:not(.done) .cover {
   opacity: 0.72;
 }
 
-.map-sheet-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px 0;
+.map-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
+/* Small dots, each with a place to tap. */
 .map-dots {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
-  max-width: 60%;
+  padding: 2px 14px 0;
 }
 
-/* Small dots, each with a finger-sized place to tap. */
 .map-dots button {
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 28px;
+  width: 16px;
+  height: 18px;
   padding: 0;
   border: none;
   background: none;
@@ -2631,20 +2662,6 @@ body:not(:has(.status-bar)) .map-books {
   opacity: 1;
   background: var(--text);
   transform: scale(1.15);
-}
-
-.map-zoom-here {
-  margin-left: auto;
-  height: 34px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 17px;
-  background: var(--fill);
-  color: var(--tint);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* NFR-UI-012: the map's credit, opened from the info button, beside the controls. */

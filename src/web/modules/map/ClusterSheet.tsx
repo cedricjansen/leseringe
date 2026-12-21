@@ -4,26 +4,23 @@ import { useI18n } from '../../core/i18n.ts';
 import { openBook } from '../../core/navigate.ts';
 import { BookCover } from '../books/index.ts';
 import type { MapPin } from './pins.ts';
-import { canSplit, personCards, sheetPlace } from './sheet.ts';
+import { personCards, sheetPlace } from './sheet.ts';
 
 /**
- * FR-MAP-007, FR-MAP-008: the glass sheet for a cluster or a pin: a title (place, number of
- * books) with a close button, one card per person swiped sideways with dots below, and "Zoom in
- * here" while the cluster can still split. A cover opens the book's page.
+ * FR-MAP-007: the glass sheet for a cluster or a pin: a title (place, number of books) with a
+ * close button, one compact card per person swiped sideways, dots below. A book opens its page.
  */
 export function ClusterSheet({
   pins,
   me,
   countryName,
   onClose,
-  onZoom,
   onMove,
 }: {
   readonly pins: readonly MapPin[];
   readonly me: string;
   readonly countryName: (code: string) => string;
   readonly onClose: () => void;
-  readonly onZoom: () => void;
   readonly onMove: (pin: MapPin) => void;
 }) {
   const { t } = useI18n();
@@ -77,13 +74,11 @@ export function ClusterSheet({
           <article key={card.user.id} className="map-card" aria-label={card.user.displayName}>
             <div className="map-card-who">
               <Avatar user={card.user} />
-              <span className="grow">
-                <b className="one">{card.user.displayName}</b>
-                <span className="sub one">
-                  {[card.finished > 0 && t('map.countFinished', { count: card.finished }), card.reading > 0 && t('map.countReading', { count: card.reading })]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
+              <b className="one">{card.user.displayName}</b>
+              <span className="sub one">
+                {[card.finished > 0 && t('map.countFinished', { count: card.finished }), card.reading > 0 && t('map.countReading', { count: card.reading })]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
               {movable && card.user.id === me && (
                 <button type="button" className="link small" onClick={() => onMove(movable)}>
@@ -91,17 +86,17 @@ export function ClusterSheet({
                 </button>
               )}
             </div>
-            <ul className="map-card-covers">
+            <ul className="map-card-books">
               {card.books.map(({ book }) => (
                 <li key={book.id}>
                   <button
                     type="button"
                     className={book.status === 'finished' ? 'done' : undefined}
                     aria-label={t('map.bookPage', { title: book.title })}
-                    title={book.title}
                     onClick={() => openBook({ bookId: book.id })}
                   >
                     <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                    <span className="map-card-title">{book.title}</span>
                   </button>
                 </li>
               ))}
@@ -109,30 +104,19 @@ export function ClusterSheet({
           </article>
         ))}
       </div>
-      {(cards.length > 1 || canSplit(pins)) && (
-        <footer className="map-sheet-foot">
-          {cards.length > 1 ? (
-            <div className="map-dots">
-              {cards.map((card, index) => (
-                <button
-                  key={card.user.id}
-                  type="button"
-                  className={index === current ? 'on' : undefined}
-                  aria-label={t('map.showPerson', { name: card.user.displayName, index: index + 1, count: cards.length })}
-                  aria-current={index === current ? 'true' : undefined}
-                  onClick={() => goTo(index)}
-                />
-              ))}
-            </div>
-          ) : (
-            <span />
-          )}
-          {canSplit(pins) && (
-            <button type="button" className="map-zoom-here" onClick={onZoom}>
-              {t('map.zoomHere')}
-            </button>
-          )}
-        </footer>
+      {cards.length > 1 && (
+        <div className="map-dots">
+          {cards.map((card, index) => (
+            <button
+              key={card.user.id}
+              type="button"
+              className={index === current ? 'on' : undefined}
+              aria-label={t('map.showPerson', { name: card.user.displayName, index: index + 1, count: cards.length })}
+              aria-current={index === current ? 'true' : undefined}
+              onClick={() => goTo(index)}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
