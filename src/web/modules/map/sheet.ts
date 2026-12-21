@@ -1,4 +1,4 @@
-import { placeOf, type MapPin, type Ring } from './pins.ts';
+import type { MapPin, Ring } from './pins.ts';
 
 /** FR-MAP-007: one card in the cluster sheet: a person and their books from that place. */
 export interface PersonCard {
@@ -37,20 +37,4 @@ export function sheetPlace(pins: readonly MapPin[]): { readonly country: string 
   const rings = new Set(pins.map((pin) => pin.book.ring));
   const ring = [...rings][0];
   return rings.size === 1 && ring ? { ring } : null;
-}
-
-/** FR-MAP-008: a cluster can still be split when its pins are not all at the same place. */
-export function canSplit(pins: readonly MapPin[]): boolean {
-  return new Set(pins.map((pin) => placeOf(pin).join(','))).size > 1;
-}
-
-/** FR-MAP-008: the west-south and east-north corners around the pins. */
-export function pinBounds(pins: readonly MapPin[]): [[number, number], [number, number]] {
-  const places = pins.map(placeOf);
-  const lons = places.map(([lon]) => lon);
-  const lats = places.map(([, lat]) => lat);
-  return [
-    [Math.min(...lons), Math.min(...lats)],
-    [Math.max(...lons), Math.max(...lats)],
-  ];
 }

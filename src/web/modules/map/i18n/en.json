@@ -24,7 +24,6 @@
   "countFinished": "{count} finished",
   "countReading": "{count} reading",
   "showPerson": "Show {name} ({index} of {count})",
-  "zoomHere": "Zoom in here",
   "controls": "Map controls",
   "info": "Map info"
 }

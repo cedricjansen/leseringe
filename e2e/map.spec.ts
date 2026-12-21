@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
-test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, FR-MAP-008, NFR-UI-012: the group\'s books as pins on a full-screen world map, clustered', async ({ page, browser }) => {
+test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, NFR-UI-012: the group\'s books as pins on a full-screen world map, clustered', async ({ page, browser }) => {
   await signUp(page, 'Ada');
   const link = await groupLink(page, 'Book Club');
   const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
@@ -38,7 +38,8 @@ test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, FR-MAP-008, NFR-UI-012: the group\'s
   await expect(sheet.getByRole('article')).toHaveCount(2);
   const ada = sheet.getByRole('article', { name: 'Ada' });
   await expect(ada).toContainText('1 finished');
-  await expect(ada.getByRole('button', { name: 'Book page: Der Schwarm' })).toBeVisible();
+  // FR-MAP-007: each book with its title, opening its page.
+  await expect(ada.getByRole('button', { name: 'Book page: Der Schwarm' }).locator('.map-card-title')).toHaveText('Der Schwarm');
   await expect(sheet.getByRole('article', { name: 'Ben' })).toContainText('1 reading');
   // The next card peeks in at the edge; the sheet is about a third of the screen.
   const screenHeight = viewport?.height ?? 0;
@@ -58,9 +59,18 @@ test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, FR-MAP-008, NFR-UI-012: the group\'s
   // NFR-UI-012: the map's controls are never covered.
   for (const button of await controls.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
 
-  // FR-MAP-008: "Zoom in here" splits the cluster.
-  await sheet.getByRole('button', { name: 'Zoom in here' }).tap();
+  // FR-MAP-008 was dropped by the owner: no "Zoom in here"; the map's own zoom splits the cluster.
+  await expect(sheet.getByRole('button', { name: 'Zoom in here' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Close' }).tap();
   await expect(sheet).toHaveCount(0);
+  // A double tap beside the cluster zooms in around it, until it splits.
+  const twoHere = page.getByRole('button', { name: '2 books here' });
+  for (let i = 0; i < 12 && (await twoHere.count()) > 0; i++) {
+    const at = await twoHere.boundingBox();
+    if (!at) break;
+    await page.mouse.dblclick(at.x + at.width + 12, at.y + at.height / 2);
+    await page.waitForTimeout(500);
+  }
   await expect(page.getByRole('button', { name: /books here$/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ada finished Der Schwarm' })).toHaveClass(/\bdone\b/);
   await page.getByRole('button', { name: 'Ben is reading Faust' }).dispatchEvent('click');
@@ -68,7 +78,6 @@ test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, FR-MAP-008, NFR-UI-012: the group\'s
   const one = page.getByRole('region', { name: 'Germany · 1 book' });
   await expect(one.getByRole('article', { name: 'Ben' })).toBeVisible();
   await expect(one.getByRole('button', { name: /^Show / })).toHaveCount(0);
-  await expect(one.getByRole('button', { name: 'Zoom in here' })).toHaveCount(0);
   await one.getByRole('button', { name: 'Close' }).tap();
   await expect(one).toHaveCount(0);
   await page.getByRole('button', { name: 'Whole world' }).tap();
