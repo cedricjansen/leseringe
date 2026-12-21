@@ -197,6 +197,10 @@ test('FR-BOARD-010: filter chips All, Finished, Started, Mentions me; each with 
   await page.goto('/activity');
   const chips = page.getByRole('group', { name: 'Show' });
   await expect(chips.getByRole('button')).toHaveText(['All', 'Finished', 'Started', 'Mentions me']);
+  // Clear of the group switcher above them.
+  const pill = await page.getByRole('button', { name: /^Switch group/ }).boundingBox();
+  const row = await chips.boundingBox();
+  expect((row?.y ?? 0) - ((pill?.y ?? 0) + (pill?.height ?? 0))).toBeGreaterThanOrEqual(12);
   await expect(chips.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   const entries = page.locator('article.ev');
   await expect(entries).toHaveCount(4);
@@ -224,6 +228,10 @@ test('FR-BOARD-010: filter chips All, Finished, Started, Mentions me; each with 
   await ben.goto('/activity');
   await ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Mentions me' }).click();
   await expect(ben.getByText('Nobody has mentioned you yet.', { exact: false })).toBeVisible();
+  // NFR-UI-007: the way back is a Liquid Glass capsule, like the navigation bar's buttons.
+  const back = ben.getByRole('button', { name: 'Show everything' });
+  await expect(back).toHaveCSS('border-radius', '22px');
+  expect(await back.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
   await ben.getByRole('button', { name: 'Show everything' }).click();
   await expect(ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   await expect(ben.locator('article.ev')).toHaveCount(4);
