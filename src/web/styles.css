@@ -1642,6 +1642,36 @@ textarea.field {
 .ev-oceania { --c: var(--ring-oceania); }
 .ev-americas { --c: var(--ring-americas); }
 
+/* FR-BOARD-009: a bundle's books can count for different rings, so its marker is neutral. */
+.ev-bundle { --c: var(--sub); }
+
+.bundle-covers {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.bundle-covers .covers {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The covers overlap a little, like books laid down in a row. */
+.bundle-covers .cover + .cover {
+  margin-left: -8px;
+}
+
+.bundle-covers > .sub {
+  flex: none;
+}
+
 .ev .who {
   display: flex;
   align-items: center;

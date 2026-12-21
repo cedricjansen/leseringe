@@ -12,6 +12,7 @@ import { BookCover } from './BookCover.tsx';
 import { onBooksChanged } from './data.ts';
 import { EntryActions } from './Comments.tsx';
 import { MilestoneCard } from './Milestone.tsx';
+import { bundled } from './bundle.ts';
 import type { Person } from './mentions.ts';
 import type { Reaction } from './Reactions.tsx';
 import { StarLine } from './Rings.tsx';
@@ -131,8 +132,14 @@ export function BoardScreen() {
     });
   }, []);
 
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+  // FR-BOARD-009: which bundles are open, by their newest entry; they stay open as older entries load.
+  const [opens, setOpens] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpens((current) => {
+      const changed = new Set(current);
+      if (!changed.delete(id)) changed.add(id);
+      return changed;
+    });
 
   // FR-COMMENT-008: a mentioned person's profile opens over Activity; Back returns to the same place.
   const views = usePersonViews();
@@ -193,77 +200,20 @@ export function BoardScreen() {
           {byMonth(events, locale).map(({ month, events: inMonth }) => (
             <section key={month} aria-label={month}>
               <h2>{month}</h2>
-              {inMonth.map((event) => {
-                const at = new Date(event.at);
-                const { book } = event;
+              {bundled(inMonth, newest).map((item) => {
+                const id = 'event' in item ? item.event.id : item.id;
                 return (
-                  <Fragment key={event.id}>
-                  {event.id === newest && (
-                    <p className="new-divider" role="separator" aria-label={t('books.newSince')}>
-                      {t('books.newSince')}
-                    </p>
-                  )}
-                  {event.kind === 'ring' || event.kind === 'rings' ? (
-                    <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} />
-                  ) : (
-                  <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
-                    {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
-                    <div className="who">
-                      <Avatar user={event.user} />
-                      <span className="grow">
-                        <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finishedBook' : 'books.board.startedReading')}
-                      </span>
-                      <time className="sub" dateTime={event.at} title={`${day.format(at)}, ${time.format(at)}`}>
-                        {day.format(at)}
-                      </time>
-                    </div>
-                    {event.kind === 'started' ? (
-                      // NFR-UI-011: a start is one slim line.
-                      <div className="ev-line">
-                        <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
-                          <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
-                        </button>
-                        <div className="grow">
-                          <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
-                            <b>{book.title}</b>
-                          </button>
-                          {book.author && <div className="sub">{book.author}</div>}
-                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
-                        </div>
-                      </div>
-                    ) : (
-                      // NFR-UI-011: a finish is a neutral card; only its label carries the ring's colour.
-                      <div className="card ev-card">
-                        {/* FR-PAGE-001: cover and title open the book's page. */}
-                        <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
-                          <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
-                        </button>
-                        <div className="grow">
-                          <span className="done">
-                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M5 12.5l4.5 4.5L19 7" />
-                            </svg>
-                            {t('books.board.done', { ring: t(`books.ring.${book.ring}`) })}
-                          </span>
-                          <div>
-                            <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
-                              <b>{book.title}</b>
-                            </button>
-                          </div>
-                          {book.author && <div className="sub">{book.author}</div>}
-                          {book.rating !== null && (
-                            <div>
-                              <StarLine rating={book.rating} />
-                            </div>
-                          )}
-                          {book.review && <div className="review">“{book.review}”</div>}
-                          <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
-                          <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
-                        </div>
-                      </div>
+                  <Fragment key={id}>
+                    {id === newest && (
+                      <p className="new-divider" role="separator" aria-label={t('books.newSince')}>
+                        {t('books.newSince')}
+                      </p>
                     )}
-                  </article>
-                  )}
+                    {'event' in item ? (
+                      <BoardEntry event={item.event} onPerson={onPerson} />
+                    ) : (
+                      <Bundle kind={item.kind} events={item.events} open={opens.has(id)} onToggle={() => toggle(id)} onPerson={onPerson} />
+                    )}
                   </Fragment>
                 );
               })}
@@ -301,5 +251,112 @@ function BoardEntryBones() {
         <Bone shape="cover-small" />
       </div>
     </div>
+  );
+}
+
+/** FR-BOARD-009: a bundle: who, how many, the covers in a row; tapping shows the single entries. */
+function Bundle({ kind, events, open, onToggle, onPerson }: { kind: 'started' | 'finished'; events: readonly BoardEvent[]; open: boolean; onToggle: () => void; onPerson: ((person: Person) => void) | undefined }) {
+  const { t, locale } = useI18n();
+  const [newest] = events;
+  if (!newest) return null;
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const what = t(kind === 'finished' ? 'books.board.bundleFinished' : 'books.board.bundleStarted', { count: String(events.length) });
+  const items = `bundle-${newest.id}`;
+  return (
+    <>
+      <article className={`ev ev-bundle ${kind === 'finished' ? 'f' : 's'}`} aria-label={`${newest.user.displayName} ${what}`}>
+        <div className="who">
+          <Avatar user={newest.user} />
+          <span className="grow">
+            <b>{newest.user.displayName}</b> {what}
+          </span>
+          <time className="sub" dateTime={newest.at}>
+            {day.format(new Date(newest.at))}
+          </time>
+        </div>
+        <button type="button" className="card bundle-covers" aria-expanded={open} aria-controls={items} onClick={onToggle}>
+          <span className="covers" aria-hidden="true">
+            {events.map((event) => (
+              <BookCover key={event.id} title={event.book.title} ring={event.book.ring} coverUrl={event.book.coverUrl} small />
+            ))}
+          </span>
+          <span className="sub">{t(open ? 'books.board.bundleHide' : 'books.board.bundleShow', { count: String(events.length) })}</span>
+        </button>
+      </article>
+      {/* Reactions and comments stay with each single entry; they are never merged. */}
+      <div id={items} className="bundle-items" hidden={!open}>
+        {open && events.map((event) => <BoardEntry key={event.id} event={event} onPerson={onPerson} />)}
+      </div>
+    </>
+  );
+}
+
+/** FR-BOARD-003: one entry: a start, a finish, or a milestone (FR-BOARD-008). */
+function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person: Person) => void) | undefined }) {
+  const { t, locale } = useI18n();
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+  const at = new Date(event.at);
+  const { book } = event;
+  return event.kind === 'ring' || event.kind === 'rings' ? (
+      <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} />
+    ) : (
+    <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
+      {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
+      <div className="who">
+        <Avatar user={event.user} />
+        <span className="grow">
+          <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finishedBook' : 'books.board.startedReading')}
+        </span>
+        <time className="sub" dateTime={event.at} title={`${day.format(at)}, ${time.format(at)}`}>
+          {day.format(at)}
+        </time>
+      </div>
+      {event.kind === 'started' ? (
+        // NFR-UI-011: a start is one slim line.
+        <div className="ev-line">
+          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+            <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+          </button>
+          <div className="grow">
+            <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
+              <b>{book.title}</b>
+            </button>
+            {book.author && <div className="sub">{book.author}</div>}
+            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
+          </div>
+        </div>
+      ) : (
+        // NFR-UI-011: a finish is a neutral card; only its label carries the ring's colour.
+        <div className="card ev-card">
+          {/* FR-PAGE-001: cover and title open the book's page. */}
+          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+            <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
+          </button>
+          <div className="grow">
+            <span className="done">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7" />
+              </svg>
+              {t('books.board.done', { ring: t(`books.ring.${book.ring}`) })}
+            </span>
+            <div>
+              <button type="button" className="book-link" onClick={() => openBook({ bookId: book.id })}>
+                <b>{book.title}</b>
+              </button>
+            </div>
+            {book.author && <div className="sub">{book.author}</div>}
+            {book.rating !== null && (
+              <div>
+                <StarLine rating={book.rating} />
+              </div>
+            )}
+            {book.review && <div className="review">“{book.review}”</div>}
+            <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
+            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
+          </div>
+        </div>
+      )}
+    </article>
   );
 }
