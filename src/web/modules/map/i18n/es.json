@@ -25,5 +25,7 @@
   "countReading": "Leyendo: {count}",
   "showPerson": "Mostrar a {name} ({index} de {count})",
   "controls": "Controles del mapa",
-  "info": "Información del mapa"
+  "info": "Información del mapa",
+  "more": "+{count} más",
+  "fewer": "Mostrar menos"
 }

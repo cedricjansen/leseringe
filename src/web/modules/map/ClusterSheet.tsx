@@ -6,6 +6,9 @@ import { BookCover } from '../books/index.ts';
 import type { MapPin } from './pins.ts';
 import { personCards, sheetPlace } from './sheet.ts';
 
+/** FR-MAP-007: the most books a card shows before "+N more". */
+const MAX_BOOKS = 4;
+
 /**
  * FR-MAP-007: the glass sheet for a cluster or a pin: a title (place, number of books) with a
  * close button, one compact card per person swiped sideways, dots below. A book opens its page.
@@ -28,6 +31,14 @@ export function ClusterSheet({
   const cards = personCards(pins);
   const track = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
+  // Cards opened to all their books ("+N more").
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (user: string) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (!next.delete(user)) next.add(user);
+      return next;
+    });
   const place = sheetPlace(pins);
   const where = place === null ? null : 'country' in place ? countryName(place.country) : t(`books.ring.${place.ring}`);
   const count = pins.length;
@@ -70,7 +81,12 @@ export function ClusterSheet({
         </button>
       </header>
       <div ref={track} className={`map-cards${cards.length === 1 ? ' single' : ''}`} onScroll={follow}>
-        {cards.map((card) => (
+        {cards.map((card) => {
+          const open = opened.has(card.user.id);
+          // Two lines of two at most: past four books, the three newest and "+N more".
+          const books = open || card.books.length <= MAX_BOOKS ? card.books : card.books.slice(0, MAX_BOOKS - 1);
+          const hidden = card.books.length - books.length;
+          return (
           <article key={card.user.id} className="map-card" aria-label={card.user.displayName}>
             <div className="map-card-who">
               <Avatar user={card.user} />
@@ -87,7 +103,7 @@ export function ClusterSheet({
               )}
             </div>
             <ul className="map-card-books">
-              {card.books.map(({ book }) => (
+              {books.map(({ book }) => (
                 <li key={book.id}>
                   <button
                     type="button"
@@ -100,9 +116,17 @@ export function ClusterSheet({
                   </button>
                 </li>
               ))}
+              {card.books.length > MAX_BOOKS && (
+                <li>
+                  <button type="button" className="map-card-more" aria-expanded={open} onClick={() => toggle(card.user.id)}>
+                    {open ? t('map.fewer') : t('map.more', { count: hidden })}
+                  </button>
+                </li>
+              )}
             </ul>
           </article>
-        ))}
+          );
+        })}
       </div>
       {cards.length > 1 && (
         <div className="map-dots">
