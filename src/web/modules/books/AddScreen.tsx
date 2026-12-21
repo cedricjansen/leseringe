@@ -5,6 +5,7 @@ import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
+import { onList, queryKind } from './searchQuery.ts';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { booksChanged, loadRegions, takeNext } from './data.ts';
@@ -34,12 +35,20 @@ interface Found {
 
 const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
-const SEARCH_DELAY_MS = 250;
+/** FR-BOOK-009: at most one request per 300 ms of typing. */
+const SEARCH_DELAY_MS = 300;
 
 /** The answer shown; while a newer search runs, it stays until that one arrives. */
 interface Answer {
   readonly results: readonly Found[];
   readonly failed: boolean;
+}
+
+/** FR-BOOK-014: a book the user's groups read, offered before any typing. */
+interface Suggestion {
+  readonly title: string;
+  readonly author: string | null;
+  readonly coverUrl: string | null;
 }
 
 /** The same words, written another way, are the same search. */
@@ -65,6 +74,10 @@ export function AddScreen() {
   const [country, setCountry] = useState<CountryChoice | null>(null);
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
+  // FR-BOOK-009: all of the user's books, to mark results already on the list.
+  const [mine, setMine] = useState<readonly (Book & { readonly isbn?: string | null })[]>([]);
+  const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
+  const field = useRef<HTMLInputElement>(null);
   const [listed, setListed] = useState(0);
   // NFR-UX-009: the reading list asks again on a pull.
   const refresh = useRefresh();
@@ -86,8 +99,20 @@ export function AddScreen() {
   useEffect(() => {
     let current = true;
     void api<{ books: Book[] }>('GET', 'books/mine').then((result) => {
-      if (current && result.ok) setReading(result.data.books.filter((b) => b.status === 'started'));
+      if (!current || !result.ok) return;
+      setMine(result.data.books);
+      setReading(result.data.books.filter((b) => b.status === 'started'));
     });
+    return () => {
+      current = false;
+    };
+  }, [listed, refresh]);
+  // FR-BOOK-014: what the groups read, before any typing.
+  useEffect(() => {
+    let current = true;
+    void api<{ suggestions: Suggestion[] }>('GET', 'books/suggestions')
+      .then((result) => current && result.ok && setSuggestions(result.data.suggestions))
+      .catch(() => undefined);
     return () => {
       current = false;
     };
@@ -101,7 +126,8 @@ export function AddScreen() {
     clearTimeout(timer.current);
     const q = value.trim();
     asked.current++;
-    if (q.length < 2) {
+    // FR-BOOK-010: a mistyped ISBN is named at once and asks nobody.
+    if (q.length < 2 || queryKind(q) === 'badIsbn') {
       setSearching(false);
       setAnswer(null);
       return;
@@ -127,6 +153,17 @@ export function AddScreen() {
         .catch(() => show({ results: [], failed: true }));
     }, SEARCH_DELAY_MS);
   };
+
+  // FR-BOOK-012: the same words again, after a failure.
+  const retry = () => {
+    answers.current.delete(searchKey(query.trim()));
+    type(query);
+  };
+  const clear = () => {
+    type('');
+    field.current?.focus();
+  };
+  const ownBook = () => choose({ title: query.trim(), author: '', coverUrl: null, isbn: null, own: true });
 
   const choose = (next: Draft) =>
     transition('forward', () => {
@@ -241,56 +278,137 @@ export function AddScreen() {
     );
   }
 
+  const typed = query.trim();
+  const kind = typed.length >= 2 ? queryKind(typed) : 'text';
+  const results = answer?.results ?? [];
+  const nothing = !searching && answer !== null && results.length === 0;
+
   return (
     <>
-      <input
-        className="field"
-        type="search"
-        enterKeyHint="search"
-        aria-label={t('books.search')}
-        placeholder={t('books.search')}
-        value={query}
-        maxLength={TITLE_MAX}
-        onChange={(e) => type(e.target.value)}
-        autoComplete="off"
-      />
-      {searching && !answer?.results.length && (
+      {/* FR-BOOK-009: the search field, a Liquid Glass capsule like the bar's controls (NFR-UI-007). */}
+      <div className="search-bar glass" role="search">
+        <svg className="search-glass" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.5 15.5L20 20" />
+        </svg>
+        <input
+          ref={field}
+          type="search"
+          enterKeyHint="search"
+          aria-label={t('books.search')}
+          placeholder={t('books.searchPlaceholder')}
+          value={query}
+          maxLength={TITLE_MAX}
+          onChange={(e) => type(e.target.value)}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+        {searching && answer !== null && <span className="search-spin" role="status" aria-label={t('books.searching')} />}
+        {query && (
+          <button type="button" className="search-clear" aria-label={t('books.searchClear')} onClick={clear}>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* FR-BOOK-010: an ISBN or DOI is recognised; a wrong check digit is named. */}
+      {kind === 'isbn' && <p className="search-badge ok">{t('books.isbnFound')}</p>}
+      {kind === 'doi' && <p className="search-badge ok">{t('books.doiFound')}</p>}
+      {kind === 'badIsbn' && (
+        <p className="search-badge bad" role="alert">
+          {t('books.isbnBad')}
+        </p>
+      )}
+
+      {/* FR-BOOK-014: before any typing, what the groups read, and a tip. */}
+      {typed.length < 2 && (
+        <>
+          {suggestions.length > 0 && (
+            <section aria-labelledby="read-in-groups">
+              <p className="section-title" id="read-in-groups">
+                {t('books.fromGroups')}
+              </p>
+              <div className="suggest-covers">
+                {suggestions.map((book) => (
+                  <button
+                    key={`${book.title}|${book.author ?? ''}`}
+                    type="button"
+                    className="suggest"
+                    onClick={() => choose({ title: book.title, author: book.author ?? '', coverUrl: book.coverUrl, isbn: null, own: false })}
+                  >
+                    <BookCover title={book.title} coverUrl={book.coverUrl} />
+                    <span className="suggest-title">{book.title}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <p className="sub search-tip">{t('books.searchTip')}</p>
+        </>
+      )}
+
+      {searching && answer === null && (
         <Skeleton className="results">
           <BoneList count={3} lead="cover" />
         </Skeleton>
       )}
-      {answer && answer.results.length > 0 && (
-        <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>
-          {answer.results.map((found, index) => (
-            <div key={index} className="result-row">
-              <button
-                type="button"
-                className="row"
-                onClick={() => choose({ title: found.title, author: found.author ?? '', coverUrl: found.coverUrl, isbn: found.isbn, own: false })}
-              >
-                <BookCover title={found.title} coverUrl={found.coverUrl} />
-                <span className="grow">
-                  <b>{found.title}</b>
-                  <span className="sub">{[found.author, found.year].filter(Boolean).join(' · ')}</span>
-                </span>
+      {results.length > 0 && (
+        <>
+          <p className="section-title">{results.length === 1 ? t('books.resultOne') : t('books.results', { count: results.length })}</p>
+          <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>
+            {results.map((found, index) => (
+              <div key={index} className="result-row">
+                <button
+                  type="button"
+                  className="row"
+                  onClick={() => choose({ title: found.title, author: found.author ?? '', coverUrl: found.coverUrl, isbn: found.isbn, own: false })}
+                >
+                  <BookCover title={found.title} coverUrl={found.coverUrl} />
+                  <span className="grow">
+                    <b>{found.title}</b>
+                    <span className="sub">{[found.author, found.year].filter(Boolean).join(' · ')}</span>
+                    {onList(found, mine) && <span className="on-list">{t('books.onList')}</span>}
+                  </span>
+                </button>
+                {/* FR-PAGE-001: the book's page, before starting it. */}
+                <button
+                  type="button"
+                  className="info"
+                  aria-label={t('books.page.open', { title: found.title })}
+                  onClick={() => openBook({ title: found.title, author: found.author, isbn: found.isbn, coverUrl: found.coverUrl })}
+                >
+                  <InfoGlyph />
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* FR-BOOK-012: nothing found, or the search is down: the own entry, prefilled; after a failure also "Try again". */}
+      {nothing && (
+        <div className="empty-state search-empty" role={answer.failed ? 'alert' : undefined}>
+          <p className="sub">{answer.failed ? t('books.searchFailed') : t('books.nothingFor', { query: typed })}</p>
+          <div className="search-actions">
+            {answer.failed && (
+              <button type="button" className="nav-action glass" onClick={retry}>
+                {t('books.retry')}
               </button>
-              {/* FR-PAGE-001: the book's page, before starting it. */}
-              <button
-                type="button"
-                className="info"
-                aria-label={t('books.page.open', { title: found.title })}
-                onClick={() => openBook({ title: found.title, author: found.author, isbn: found.isbn, coverUrl: found.coverUrl })}
-              >
-                <InfoGlyph />
-              </button>
-            </div>
-          ))}
+            )}
+            <button type="button" className="nav-action glass" onClick={ownBook}>
+              {t('books.ownNamed', { title: typed })}
+            </button>
+          </div>
         </div>
       )}
-      {!searching && answer && answer.results.length === 0 && <p className="sub hint">{t(answer.failed ? 'books.searchFailed' : 'books.noResults')}</p>}
-      <button type="button" className="link own" onClick={() => choose({ title: query.trim(), author: '', coverUrl: null, isbn: null, own: true })}>
-        {t('books.own')}
-      </button>
+      {!nothing && (
+        <button type="button" className="link own" onClick={ownBook}>
+          {t('books.own')}
+        </button>
+      )}
       <div role="status" className="notice-line">
         {notice}
       </div>

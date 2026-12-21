@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { signUp } from './helpers.ts';
+import { devices, expect, test } from '@playwright/test';
+import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
 test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and country', async ({ page }) => {
   await signUp(page);
@@ -26,7 +26,7 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
     route.fulfill({ json: { failed: false, results: [{ title: 'Der Schwarm', author: 'Frank Schätzing', coverUrl: null, year: 2004 }] } }),
   );
   await page.goto('/add');
-  await page.getByLabel('Search title or author').fill('Schwarm');
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('Schwarm');
   await page.getByRole('button', { name: /^Der Schwarm/ }).click();
   await expect(page.getByText('Frank Schätzing')).toBeVisible();
   await page.getByRole('radio', { name: 'Europe' }).click();
@@ -43,15 +43,85 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
   await expect(page.getByRole('main').locator('b', { hasText: 'Half of a Yellow Sun' })).toBeVisible();
 });
 
-test('FR-BOOK-002: when the search is down, the own entry still works', async ({ page }) => {
+test('FR-BOOK-002, FR-BOOK-012: when the search is down: "Try again", and the own entry prefilled', async ({ page }) => {
   await signUp(page);
   await page.goto('/add');
   // Book search is switched off for the browser tests: the server answers "failed".
-  await page.getByLabel('Search title or author').fill('Anything');
-  await expect(page.getByText('The book search is not available right now. Add the book yourself.')).toBeVisible();
-  await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
+  let asked = 0;
+  page.on('request', (request) => (asked += request.url().includes('/api/books/search') ? 1 : 0));
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('Anything');
+  await expect(page.getByRole('alert').filter({ hasText: 'The book search isn’t reachable right now.' })).toBeVisible();
+  // "Try again" asks once more.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect.poll(() => asked).toBe(2);
+  // NFR-UI-007: the ways on are Liquid Glass capsules.
+  const own = page.getByRole('button', { name: 'Add “Anything” yourself' });
+  await expect(own).toHaveCSS('border-radius', '22px');
+  await own.click();
   // What was typed becomes the title.
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Anything');
+});
+
+test('FR-BOOK-009, FR-BOOK-010, FR-BOOK-014: glass search field, ISBN and DOI recognised, books on the list marked, group suggestions', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Book Club');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', link);
+  await finishBook(ben, await startBook(ben, { title: 'Der Schwarm', author: 'Frank Schätzing', ring: 'europe' }), { rating: 5 });
+  await startBook(page, { title: 'Americanah', author: 'Chimamanda Ngozi Adichie', ring: 'africa' });
+  const searched: string[] = [];
+  await page.route('**/api/books/search?**', (route) => {
+    searched.push(new URL(route.request().url()).searchParams.get('q') ?? '');
+    return route.fulfill({
+      json: {
+        failed: false,
+        results: [
+          { title: 'Americanah', author: 'Chimamanda Ngozi Adichie', coverUrl: null, year: 2013, isbn: '9780307271082' },
+          { title: 'Half of a Yellow Sun', author: 'Chimamanda Ngozi Adichie', coverUrl: null, year: 2006, isbn: null },
+        ],
+      },
+    });
+  });
+  await page.goto('/add');
+
+  // Before typing: what the groups read, and the search field as a glass capsule.
+  const field = page.getByLabel('Search title, author, ISBN or DOI');
+  await expect(page.getByRole('search')).toHaveCSS('border-radius', '25px');
+  expect(await page.getByRole('search').evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+  await expect(field).toHaveAttribute('placeholder', 'Title, author, ISBN or DOI');
+  await expect(page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm' })).toBeVisible();
+
+  // While typing: results with author and year, a count, and a mark for books already on the list.
+  await field.fill('Adichie');
+  await expect(page.getByText('2 results')).toBeVisible();
+  const rows = page.locator('.result-row');
+  await expect(rows.nth(0)).toContainText('Chimamanda Ngozi Adichie · 2013');
+  await expect(rows.nth(0)).toContainText('On your list');
+  await expect(rows.nth(1)).not.toContainText('On your list');
+  await expect(page.getByRole('region', { name: 'Read in your groups' })).toHaveCount(0);
+
+  // FR-BOOK-010: an ISBN with hyphens is recognised and looked up; a wrong check digit is named and asks nothing.
+  await field.fill('978-0-307-27108-2');
+  await expect(page.getByText('ISBN recognised')).toBeVisible();
+  await expect.poll(() => searched.at(-1)).toBe('978-0-307-27108-2');
+  const before = searched.length;
+  await field.fill('978-0-307-27108-3');
+  await expect(page.getByRole('alert').filter({ hasText: 'check digit' })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(searched.length).toBe(before);
+  await field.fill('https://doi.org/10.1000/xyz123');
+  await expect(page.getByText('DOI recognised · looked up at Crossref')).toBeVisible();
+
+  // The clear button empties the field and keeps the keyboard there.
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+
+  // A suggestion starts that book.
+  await page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm' }).click();
+  await expect(page.getByText('Frank Schätzing')).toBeVisible();
+  await ben.context().close();
 });
 
 test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring', async ({ page }) => {
@@ -101,7 +171,7 @@ test('FR-BOOK-002, NFR-UX-003: result shapes while searching; earlier results st
     await route.fulfill({ json: { failed: false, results: [{ title: `Result for ${q}`, author: null, coverUrl: null, year: null }] } });
   });
   await page.goto('/add');
-  const field = page.getByLabel('Search title or author');
+  const field = page.getByLabel('Search title, author, ISBN or DOI');
   await field.fill('Schwarm');
   // The first search: grey rows in the shape of results.
   await expect(page.getByRole('status', { name: 'Loading…' })).toBeVisible();

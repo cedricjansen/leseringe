@@ -140,7 +140,7 @@ test('NFR-UX-004: empty Activity and "What\'s next?" say what to do next and off
   expect(await start.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
   await start.click();
   await expect(page).toHaveURL(/\/add$/);
-  await expect(page.getByLabel('Search title or author')).toBeVisible();
+  await expect(page.getByLabel('Search title, author, ISBN or DOI')).toBeVisible();
 });
 
 test('FR-BOARD-009: 3 or more starts in a row by one person are one bundle; opened, each entry keeps its own reactions', async ({ page, browser }) => {
