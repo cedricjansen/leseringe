@@ -3336,6 +3336,8 @@ img.cover {
 /* FR-PROF-006: the season as five isometric stacks of rings. */
 .season-stacks {
   padding: 14px 8px 12px;
+  /* Falling rings come in from the card's top edge, not over the title above it. */
+  overflow: hidden;
 }
 
 .stacks {
@@ -3374,7 +3376,7 @@ img.cover {
 }
 
 .stack-shadow {
-  fill: color-mix(in srgb, var(--text) 10%, transparent);
+  fill: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 /* The rings fall from where they rest; turning a little about their own middle. */

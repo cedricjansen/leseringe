@@ -7,7 +7,7 @@ type Ring = (typeof RINGS)[number];
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Each ring's colour, lit from above: a lighter top, an edge darker towards its sides, a dark inner wall. */
+/** Each ring's colour, lit from above: a lighter top, an edge darker towards its sides, a softly shaded inner wall. */
 const mix = (ring: Ring, amount: number, towards: 'white' | 'black') => `color-mix(in srgb, var(--ring-${ring}) ${100 - amount}%, ${towards})`;
 
 /**
@@ -62,7 +62,7 @@ export function SeasonStacks({ byRing }: { readonly byRing: Readonly<Record<stri
                       <g className="stack-ring">
                         <path d={shape.edge} fill={`url(#${id}-edge)`} />
                         <path d={shape.top} fillRule="evenodd" style={{ fill: mix(ring, 22, 'white') }} />
-                        <path d={shape.hole} style={{ fill: mix(ring, 55, 'black') }} />
+                        <path d={shape.hole} style={{ fill: mix(ring, 28, 'black') }} />
                       </g>
                     </g>
                   );
