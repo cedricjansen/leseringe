@@ -59,8 +59,8 @@ const json = (body: unknown) => ({ contentType: 'application/json', body: Buffer
 const OPEN_LIBRARY = { docs: [{ title: 'Der Schwarm', author_name: ['Frank Schätzing'], cover_i: 1011136, first_publish_year: 2004 }, { title: '\u{202E}Evil', cover_i: 'x' }] };
 const GOOGLE = { items: [{ id: 'AbCdEf123', volumeInfo: { title: 'The Swarm', authors: ['Frank Schätzing'], publishedDate: '2006-02', imageLinks: { thumbnail: 'http://books.google.com/x' } } }] };
 
-describe('FR-BOOK-002: search a free book library', () => {
-  it('asks Open Library and prefills title, author and an allowed cover', async () => {
+describe('FR-BOOK-002, FR-BOOK-011: search free book libraries', () => {
+  it('asks Open Library and Google Books together and prefills title, author and an allowed cover', async () => {
     const me = await person();
     answer = () => json(OPEN_LIBRARY);
     const response = await call('GET', '/search?q=Der%20Schwarm', me);
@@ -71,7 +71,7 @@ describe('FR-BOOK-002: search a free book library', () => {
         { title: 'Evil', author: null, coverUrl: null, year: null, isbn: null, source: 'openlibrary' },
       ],
     });
-    expect(asked.map((a) => new URL(a.url).hostname)).toEqual(['openlibrary.org']);
+    expect(asked.map((a) => new URL(a.url).hostname).sort()).toEqual(['openlibrary.org', 'www.googleapis.com']);
     expect(asked[0]?.url).toContain('q=Der%20Schwarm');
   });
 
@@ -81,10 +81,11 @@ describe('FR-BOOK-002: search a free book library', () => {
     await call('GET', '/search?q=Kafka%20am%20Strand', me);
     const again = await call('GET', '/search?q=%20kafka%20%20AM%20strand', me);
     expect(again.json<{ results: unknown[] }>().results).toHaveLength(2);
-    expect(asked).toHaveLength(1);
+    // Each service was asked once, for the first search only.
+    expect(asked).toHaveLength(2);
   });
 
-  it('falls back to Google Books, and says when both fail so the custom entry is offered', async () => {
+  it('one failing service does not stop the other; says when both fail so the custom entry is offered', async () => {
     const me = await person();
     answer = (url) => {
       if (url.startsWith('https://openlibrary.org/')) throw new Error('down');

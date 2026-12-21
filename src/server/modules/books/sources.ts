@@ -9,7 +9,7 @@ export interface Found {
   readonly year: number | null;
   /** FR-PAGE-002, FR-PAGE-007: an ISBN of the book, digits only, when the service gives one. */
   readonly isbn: string | null;
-  readonly source: 'openlibrary' | 'googlebooks';
+  readonly source: 'openlibrary' | 'googlebooks' | 'crossref';
 }
 
 /**
@@ -52,7 +52,8 @@ export function isAllowedCover(url: string): boolean {
 
 /** NFR-SEC-019: hosts a cover may come from, also after the services' own redirects. */
 const COVER_HOSTS = ['covers.openlibrary.org', 'archive.org', /^ia\d{1,6}\.us\.archive\.org$/, 'books.google.com', 'books.googleusercontent.com'];
-const SEARCH_HOSTS = ['openlibrary.org', 'www.googleapis.com'];
+// FR-BOOK-011: Crossref for DOIs.
+const SEARCH_HOSTS = ['openlibrary.org', 'www.googleapis.com', 'api.crossref.org'];
 
 export const SEARCH_REQUEST: OutboundRequest = { allowHosts: SEARCH_HOSTS, accept: 'json', maxBytes: 1_000_000, timeoutMs: 5000 };
 export const COVER_REQUEST: OutboundRequest = { allowHosts: COVER_HOSTS, accept: 'image', maxBytes: 500_000, timeoutMs: 5000 };
@@ -121,57 +122,144 @@ export function parseGoogleBooks(data: unknown): Found[] {
   });
 }
 
-/**
- * FR-BOOK-002: Open Library first, then Google Books. failed is true only when both could not be
- * asked; then the app offers the custom entry (FR-BOOK-003).
- */
-/** How long Open Library has before Google Books is asked as well. */
-export const HEDGE_MS = 1200;
+/** FR-BOOK-010: what was typed: an ISBN, a DOI, or words. */
+export type Query =
+  | { readonly kind: 'isbn'; readonly isbn: string }
+  | { readonly kind: 'badIsbn' }
+  | { readonly kind: 'doi'; readonly doi: string }
+  | { readonly kind: 'text'; readonly text: string };
+
+/** A DOI, also as a doi.org link or with "doi:" in front. */
+const DOI = /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/\S{1,200})$/i;
 
 /**
- * FR-BOOK-002: Open Library first. If it fails, finds nothing, or has not answered after
- * HEDGE_MS, Google Books is asked too, and the first answer with books wins. `failed` only
- * when both services failed, so the reader is pointed to the own entry.
+ * FR-BOOK-010: an ISBN-10 or ISBN-13, with or without hyphens and spaces, is looked up as one;
+ * one whose check digit is wrong is named so. A DOI goes to Crossref. Anything else is words.
  */
-export async function searchBooks(query: string, fetch: Fetch = fetchAllowed, hedgeMs = HEDGE_MS): Promise<{ results: Found[]; failed: boolean }> {
-  const q = encodeURIComponent(query);
+export function readQuery(query: string): Query {
+  const text = query.trim();
+  const digits = text.replace(/[\s-]/g, '').toUpperCase();
+  if (/^(?:\d{9}[\dX]|\d{13})$/.test(digits) && /^[\d\sX-]+$/i.test(text)) {
+    const isbn = normalIsbn(digits);
+    return isbn ? { kind: 'isbn', isbn } : { kind: 'badIsbn' };
+  }
+  const doi = DOI.exec(text)?.[1];
+  if (doi) return { kind: 'doi', doi: doi.toLowerCase() };
+  return { kind: 'text', text };
+}
+
+/** Crossref's answer for one DOI (FR-BOOK-011). */
+export function parseCrossref(data: unknown): Found[] {
+  const work = (data as { message?: Record<string, unknown> })?.message;
+  if (!work || typeof work !== 'object') return [];
+  const titles = work['title'];
+  const title = clean(Array.isArray(titles) ? titles[0] : titles, LIMITS.title);
+  if (!title) return [];
+  const people = Array.isArray(work['author']) ? (work['author'] as { given?: unknown; family?: unknown; name?: unknown }[]) : [];
+  const names = people.map((p) => (typeof p.name === 'string' ? p.name : [p.given, p.family].filter((x) => typeof x === 'string').join(' '))).filter(Boolean);
+  const dates = (work['issued'] as { 'date-parts'?: unknown } | undefined)?.['date-parts'];
+  const year = Array.isArray(dates) && Array.isArray(dates[0]) ? dates[0][0] : null;
+  return [{ title, author: authors(names), coverUrl: null, year: typeof year === 'number' ? year : null, isbn: firstIsbn(work['ISBN']), source: 'crossref' }];
+}
+
+/** The most results shown after merging (FR-BOOK-011). */
+const MAX_MERGED = 12;
+
+const plain = (text: string | null) =>
+  (text ?? '')
+    .toLocaleLowerCase('en')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+/** The same book from two services: one ISBN, or the same title by the same first author. */
+const sameBook = (a: Found, b: Found) =>
+  (a.isbn !== null && a.isbn === b.isbn) || (plain(a.title) === plain(b.title) && plain(a.author?.split(',')[0] ?? null) === plain(b.author?.split(',')[0] ?? null));
+
+/**
+ * FR-BOOK-011: the services' results, taken in turn (first of each, then second of each), each
+ * book once. A book found twice keeps the first answer and takes what it lacks from the other.
+ */
+export function mergeResults(lists: readonly (readonly Found[])[]): Found[] {
+  const merged: Found[] = [];
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  for (let rank = 0; rank < longest; rank++) {
+    for (const list of lists) {
+      const found = list[rank];
+      if (!found) continue;
+      const index = merged.findIndex((m) => sameBook(m, found));
+      const known = merged[index];
+      if (known) merged[index] = { ...known, author: known.author ?? found.author, coverUrl: known.coverUrl ?? found.coverUrl, year: known.year ?? found.year, isbn: known.isbn ?? found.isbn };
+      else merged.push(found);
+    }
+  }
+  return merged.slice(0, MAX_MERGED);
+}
+
+/** How long, after the first service found books, the others still have to add theirs. */
+export const GRACE_MS = 500;
+
+/**
+ * FR-BOOK-009, FR-BOOK-011: asks the services at once and answers when all have answered, or
+ * GRACE_MS after the first found books, so a slow or failing service never holds up the others.
+ * `failed` only when every service failed, so the reader is pointed to the own entry.
+ */
+function gather(asks: readonly (() => Promise<Found[]>)[], graceMs: number): Promise<{ results: Found[]; failed: boolean }> {
+  return new Promise((resolve) => {
+    const answers: (Found[] | null | undefined)[] = asks.map(() => undefined);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve({ results: mergeResults(answers.map((a) => a ?? [])), failed: answers.every((a) => a === null) });
+    };
+    const settle = () => {
+      if (answers.every((a) => a !== undefined)) finish();
+      else if (timer === undefined && answers.some((a) => a && a.length > 0)) timer = setTimeout(finish, graceMs);
+    };
+    asks.forEach((ask, index) => {
+      void ask().then(
+        (found) => {
+          answers[index] = found;
+          settle();
+        },
+        () => {
+          answers[index] = null;
+          settle();
+        },
+      );
+    });
+  });
+}
+
+/**
+ * FR-BOOK-002, FR-BOOK-009 to FR-BOOK-011: words and ISBNs go to Open Library and Google Books
+ * together, a DOI to Crossref (with the cover from Open Library when the work has an ISBN). An
+ * ISBN with a wrong check digit asks nobody. The services see only what was searched for.
+ */
+export async function searchBooks(query: string, fetch: Fetch = fetchAllowed, graceMs = GRACE_MS): Promise<{ results: Found[]; failed: boolean }> {
+  const read = readQuery(query);
+  if (read.kind === 'badIsbn') return { results: [], failed: false };
   const ask = async (url: string, parse: (body: unknown) => Found[]) => parse(JSON.parse((await fetch(url, SEARCH_REQUEST)).body.toString('utf8')));
-  const openLibrary = () =>
-    ask(`https://openlibrary.org/search.json?q=${q}&fields=title,author_name,cover_i,first_publish_year,isbn&limit=${String(MAX_RESULTS)}`, parseOpenLibrary);
-  const googleBooks = () =>
+  const openLibrary = (q: string) =>
+    ask(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=title,author_name,cover_i,first_publish_year,isbn&limit=${String(MAX_RESULTS)}`, parseOpenLibrary);
+  const googleBooks = (q: string) =>
     ask(
-      `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=${String(MAX_RESULTS)}&printType=books&fields=items(id,volumeInfo(title,authors,imageLinks/thumbnail,publishedDate,industryIdentifiers))`,
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=${String(MAX_RESULTS)}&printType=books&fields=items(id,volumeInfo(title,authors,imageLinks/thumbnail,publishedDate,industryIdentifiers))`,
       parseGoogleBooks,
     );
-
-  return new Promise((resolve) => {
-    let failures = 0;
-    let settled = 0;
-    let fallback: Promise<void> | null = null;
-    const finish = (results: Found[], failed: boolean) => {
-      clearTimeout(timer);
-      resolve({ results, failed });
+  if (read.kind === 'doi') {
+    const crossref = async () => {
+      const found = await ask(`https://api.crossref.org/works/${read.doi.split('/').map(encodeURIComponent).join('/')}`, parseCrossref);
+      const isbn = found[0]?.isbn;
+      if (!isbn) return found;
+      const covers = await openLibrary(`isbn:${isbn}`).catch(() => []);
+      return mergeResults([found, covers.filter((c) => c.isbn === isbn).slice(0, 1)]);
     };
-    const done = (results: Found[] | null, isFallback: boolean) => {
-      settled++;
-      if (results === null) failures++;
-      if (results && results.length > 0) return finish(results, false);
-      if (!isFallback) startFallback();
-      if (settled === 2) finish([], failures === 2);
-    };
-    const startFallback = () => {
-      if (fallback) return;
-      clearTimeout(timer);
-      fallback = googleBooks().then(
-        (results) => done(results, true),
-        () => done(null, true),
-      );
-    };
-    // The functions above run only after this is set.
-    const timer = setTimeout(startFallback, hedgeMs);
-    void openLibrary().then(
-      (results) => done(results, false),
-      () => done(null, false),
-    );
-  });
+    return gather([crossref], graceMs);
+  }
+  const q = read.kind === 'isbn' ? `isbn:${read.isbn}` : read.text;
+  return gather([() => openLibrary(q), () => googleBooks(q)], graceMs);
 }

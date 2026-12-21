@@ -78,13 +78,13 @@ test('FR-PAGE-001: other people\'s covers, the map\'s list and search results op
     route.fulfill({ json: { failed: false, results: [{ title: 'Momo', author: 'Michael Ende', coverUrl: null, year: 1973, isbn: '9783522202107' }] } }),
   );
   await page.goto('/add');
-  await page.getByLabel('Search title or author').fill('Momo');
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('Momo');
   await page.getByRole('button', { name: 'Book page: Momo' }).click();
   await expect(page).toHaveURL(/\/add\/book\?title=Momo/);
   await expect(page.locator('.list.readers')).toContainText('Ben');
   await page.getByRole('button', { name: 'Back to Add' }).click();
   // The search is still there.
-  await expect(page.getByLabel('Search title or author')).toHaveValue('Momo');
+  await expect(page.getByLabel('Search title, author, ISBN or DOI')).toHaveValue('Momo');
   await ben.context().close();
 });
 

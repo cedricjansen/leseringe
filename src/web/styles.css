@@ -14,6 +14,8 @@
   --segment-on: #fff;
   /* Green text that stays readable on the light background (iOS's accessible green). */
   --ok: #248a3d;
+  /* A red that reads at small sizes (FR-BOOK-010's badge). */
+  --bad: #d70015;
   --ring-europe: #0081c8;
   --ring-asia: #fcb131;
   --ring-africa: #1c1c1e;
@@ -52,6 +54,7 @@
     --empty: #48484a;
     --segment-on: #636366;
     --ok: #30d158;
+  --bad: #ff6961;
     /* The black ring is shown light in dark mode. */
     --ring-africa: #e5e5ea;
     --sea: #111c24;
@@ -77,6 +80,7 @@
   --empty: #48484a;
   --segment-on: #636366;
   --ok: #30d158;
+  --bad: #ff6961;
   /* The black ring is shown light in dark mode. */
   --ring-africa: #e5e5ea;
   --sea: #111c24;
@@ -1339,6 +1343,194 @@ html[data-nav='fade']::view-transition-new(root) {
 .own {
   display: block;
   margin: 14px auto 0;
+}
+
+/*
+ * FR-BOOK-009: the search field as a Liquid Glass capsule (NFR-UI-007): a magnifier, the words,
+ * a small spinner while a newer search runs, and a round clear button.
+ */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  margin: 4px 0 10px;
+  padding: 0 7px 0 16px;
+  border-radius: 25px;
+  transition: box-shadow 0.2s;
+}
+
+.search-bar:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 35%, transparent), 0 10px 30px #0000002e, inset 0 1px 0 var(--glass-shine);
+}
+
+.search-glass {
+  flex: none;
+  color: var(--sub);
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.search-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--sub);
+}
+
+.search-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--fill);
+  border-top-color: var(--sub);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-spin {
+    animation: search-spin 0.8s linear infinite;
+  }
+
+  .results,
+  .search-badge,
+  .search-empty {
+    animation: search-in 0.25s ease-out;
+  }
+}
+
+@keyframes search-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes search-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* FR-BOOK-010: ISBN or DOI recognised (green), or a wrong check digit (red); not only by colour. */
+.search-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* A small filled circle with the mark, on the first line, like the system's status glyphs. */
+.search-badge::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.search-badge.ok {
+  color: var(--ok);
+}
+
+.search-badge.ok::before {
+  content: '✓';
+  background: var(--ok);
+}
+
+.search-badge.bad {
+  color: var(--bad);
+}
+
+.search-badge.bad::before {
+  content: '!';
+  background: var(--bad);
+}
+
+/* FR-BOOK-009: a result already on the list says so. */
+.on-list {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  color: var(--tint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* FR-BOOK-014: what the groups read, covers side by side, scrolled sideways. */
+.suggest-covers {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 8px;
+}
+
+.suggest {
+  flex: none;
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.suggest .cover {
+  width: 64px;
+  height: 94px;
+}
+
+.suggest-title {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.search-tip {
+  margin: 8px 4px 0;
+}
+
+/* FR-BOOK-012: nothing found or the search down: the way on, as glass capsules. */
+.search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
 .notice-line {
