@@ -14,9 +14,15 @@ afterAll(async () => {
 });
 
 const run = (...args: string[]) =>
-  execFileSync(process.execPath, [resolve(import.meta.dirname, 'demo-data.ts'), ...args], { env: { ...process.env, DATABASE_URL: database.url }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync(process.execPath, [resolve(import.meta.dirname, 'demo-data.ts'), ...args], { env: { ...process.env, DEMO_DATA: 'staging', DATABASE_URL: database.url }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 describe('Sample data on staging (owner\'s request, 21 December 2026), for FR-BOARD-009 and FR-BOARD-010', () => {
+  it('runs only when the staging command allows it', () => {
+    expect(() =>
+      execFileSync(process.execPath, [resolve(import.meta.dirname, 'demo-data.ts')], { env: { ...process.env, DATABASE_URL: database.url, DEMO_DATA: '' }, stdio: 'pipe' }),
+    ).toThrow(/staging only/);
+  });
+
   it('makes a group whose Activity shows bundles, and prints a link to join it', async () => {
     const link = run('https://staging.leseringe.de').trim();
     expect(link).toMatch(/^https:\/\/staging\.leseringe\.de\/join#\S+$/);

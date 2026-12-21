@@ -14,7 +14,7 @@ try {
   const target = loadTarget(name);
   const release = `~/${target.base}/current`;
   const database = `postgres://$(whoami)@localhost:5432/${target.database}`;
-  const output = ssh(target, `cd ${release} && DATABASE_URL="${database}" node scripts/demo-data.ts ${remove ? '--remove' : sh(`https://${target.domain}`)}`, { capture: true }).trim();
+  const output = ssh(target, `cd ${release} && DEMO_DATA=staging DATABASE_URL="${database}" node scripts/demo-data.ts ${remove ? '--remove' : sh(`https://${target.domain}`)}`, { capture: true }).trim();
   console.log(remove ? `\n${output}\n` : `\nSample data is on ${target.name}. Join the sample group with your account (works for 7 days):\n\n  ${output}\n\nRemove it again with: npm run demo -- staging --remove\n`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

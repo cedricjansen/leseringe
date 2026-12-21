@@ -24,6 +24,8 @@ export const PACKAGE_CONTENTS = [
   'scripts/deploy/activate.ts',
   // NFR-SEC-014: the nightly backup with its restore test.
   'scripts/backup.ts',
+  // Sample data for staging only; it runs only when the staging command allows it.
+  'scripts/demo-data.ts',
 ];
 
 function run(command: string, cwd: string): void {
