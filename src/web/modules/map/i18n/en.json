@@ -1,11 +1,8 @@
 {
   "label": "World map with everyone's books",
-  "books": "Books here",
   "cluster": "{count} books here",
   "pinStarted": "{name} is reading {title}",
   "pinFinished": "{name} finished {title}",
-  "started": "started",
-  "finished": "finished",
   "zoomIn": "Zoom in",
   "zoomOut": "Zoom out",
   "world": "Whole world",
@@ -19,6 +16,15 @@
   "moveFailed": "The pin could not be saved. Please try again.",
   "save": "Save",
   "automatic": "Automatic place",
-  "showPin": "Show {title} ({name}) on the map",
-  "bookPage": "Book page: {title}"
+  "bookPage": "Book page: {title}",
+  "close": "Close",
+  "oneBookHere": "1 book here",
+  "sheetTitle": "{place} · {count} books",
+  "sheetTitleOne": "{place} · 1 book",
+  "countFinished": "{count} finished",
+  "countReading": "{count} reading",
+  "showPerson": "Show {name} ({index} of {count})",
+  "zoomHere": "Zoom in here",
+  "controls": "Map controls",
+  "info": "Map info"
 }

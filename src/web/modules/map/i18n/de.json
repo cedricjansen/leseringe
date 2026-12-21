@@ -1,11 +1,8 @@
 {
   "label": "Weltkarte mit den Büchern aller",
-  "books": "Bücher hier",
   "cluster": "{count} Bücher hier",
   "pinStarted": "{name} liest {title}",
   "pinFinished": "{name} hat {title} beendet",
-  "started": "begonnen",
-  "finished": "beendet",
   "zoomIn": "Vergrößern",
   "zoomOut": "Verkleinern",
   "world": "Ganze Welt",
@@ -19,6 +16,15 @@
   "moveFailed": "Der Pin konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
   "save": "Speichern",
   "automatic": "Automatischer Ort",
-  "showPin": "{title} ({name}) auf der Karte zeigen",
-  "bookPage": "Buchseite: {title}"
+  "bookPage": "Buchseite: {title}",
+  "close": "Schließen",
+  "oneBookHere": "1 Buch hier",
+  "sheetTitle": "{place} · {count} Bücher",
+  "sheetTitleOne": "{place} · 1 Buch",
+  "countFinished": "{count} gelesen",
+  "countReading": "{count} am Lesen",
+  "showPerson": "{name} zeigen ({index} von {count})",
+  "zoomHere": "Hier hineinzoomen",
+  "controls": "Kartensteuerung",
+  "info": "Karteninfo"
 }

@@ -1,8 +1,7 @@
 import { InfoGlyph } from '../../core/icons.tsx';
-import { openBook } from '../../core/navigate.ts';
 import { onThemeChange } from '../../core/theme.ts';
 import { MapSkeleton } from './MapSkeleton.tsx';
-import { AttributionControl, Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
+import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,10 +10,12 @@ import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useGroupSwitcher, useSession } from '../../core/session.ts';
 import { initialOf, photoUrl, usePhotoVersions } from '../../core/avatar.tsx';
-import { BookCover, loadRegions, onBooksChanged } from '../books/index.ts';
+import { loadRegions, onBooksChanged } from '../books/index.ts';
+import { ClusterSheet } from './ClusterSheet.tsx';
+import { pinBounds } from './sheet.ts';
 import { clusterElement, pinElement } from './markers.ts';
 import { borderBounds, CLUSTER_PROPERTIES, insideBorder, pinFeatures, placeOf, RINGS, tintRings, type Border, type LonLat, type MapPin, type Ring } from './pins.ts';
-import { landWithRings, mapStyle, TILE_ORIGIN, type MapColours } from './style.ts';
+import { CREDITS, landWithRings, mapStyle, TILE_ORIGIN, type MapColours } from './style.ts';
 
 // The map's worker comes from this site, as a file: the content security policy allows no
 // workers made from page code (NFR-SEC-009).
@@ -24,8 +25,6 @@ setWorkerUrl(workerUrl);
 const WORLD = { center: [15, 30] as [number, number], zoom: 0.8 };
 const MIN_ZOOM = 0;
 const MAX_ZOOM = 12;
-/** Close enough that pins of one country stand apart. */
-const PIN_ZOOM = 8;
 
 function readColours(): MapColours {
   const css = getComputedStyle(document.documentElement);
@@ -60,7 +59,7 @@ function throughApp(url: string): { url: string } {
 /**
  * The Map tab (FR-MAP-001 to FR-MAP-004, FR-GROUP-004): the world in ring colours, filling the
  * screen behind the bars, with a pin per book of the chosen group; nearby pins merge into
- * clusters. Tapping a pin or cluster lists its books.
+ * clusters. Tapping a pin or cluster opens its sheet (FR-MAP-007).
  */
 export default function MapScreen() {
   const { t, language, locale } = useI18n();
@@ -78,6 +77,8 @@ export default function MapScreen() {
   const [move, setMove] = useState<{ readonly pin: MapPin; readonly border: Border } | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // NFR-UI-012: the map's credit, opened from the info button in the controls.
+  const [credit, setCredit] = useState(false);
   const placed = useRef<LonLat | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -211,15 +212,14 @@ export default function MapScreen() {
     });
     instance.touchZoomRotate.disableRotation();
     instance.keyboard.disableRotation();
-    // Top right, where no panel ever covers it.
-    instance.addControl(new AttributionControl({ compact: true }), 'top-right');
-    // The credit starts folded into its ⓘ button; a tap opens it.
     instance.once('load', () => {
       ready.current = true;
       setDrawn(true);
-      box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     });
-    instance.on('click', () => setShown(null));
+    instance.on('click', () => {
+      setShown(null);
+      setCredit(false);
+    });
     instance.on('render', drawMarkers);
     // Also once everything has loaded: the last frame may come before the pins' data is ready.
     instance.on('idle', drawMarkers);
@@ -363,12 +363,12 @@ export default function MapScreen() {
     };
   }, [move, pins]);
 
-  /** A book picked from a cluster's list: the map zooms in until its own pin shows (FR-MAP-004). */
-  const showPin = (pin: MapPin) => {
+  /** FR-MAP-008: "Zoom in here": the map zooms to the cluster's bounds, where it splits. */
+  const zoomHere = (pins: readonly MapPin[]) => {
     const instance = map.current;
     if (!instance) return;
-    setShown([pin]);
-    instance.flyTo({ center: [...placeOf(pin)] as [number, number], zoom: Math.max(instance.getZoom(), PIN_ZOOM), duration: 900 });
+    setShown(null);
+    instance.fitBounds(pinBounds(pins), { padding: { top: 160, bottom: 200, left: 50, right: 80 }, maxZoom: MAX_ZOOM, duration: 700 });
   };
 
   const startMove = async (pin: MapPin) => {
@@ -423,8 +423,6 @@ export default function MapScreen() {
     else instance.zoomOut();
   };
 
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-
   return (
     <div className="map-screen">
       <div ref={box} className="map-canvas" role="region" aria-label={t('map.label')} />
@@ -438,47 +436,50 @@ export default function MapScreen() {
           </p>
         )}
       </div>
-      <div className="map-zoom">
+      {/* NFR-UI-012: the map's controls in one glass group, never covered. */}
+      <div className="map-zoom" role="toolbar" aria-label={t('map.controls')} aria-orientation="vertical">
         <button type="button" aria-label={t('map.zoomIn')} onClick={() => zoom('in')}>
-          +
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
         <button type="button" aria-label={t('map.zoomOut')} onClick={() => zoom('out')}>
-          −
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M5 12h14" />
+          </svg>
         </button>
         <button type="button" aria-label={t('map.world')} onClick={() => zoom('world')}>
-          🌍
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+          </svg>
+        </button>
+        <button type="button" aria-label={t('map.info')} aria-expanded={credit} aria-controls="map-credit" onClick={() => setCredit((open) => !open)}>
+          <InfoGlyph size={20} />
         </button>
       </div>
-      {shown && shown.length > 0 && (
-        <div className="map-books list" role="region" aria-label={t('map.books')}>
-          {shown.map((pin) => {
-            const { user, book } = pin;
-            return (
-            <div key={book.id} className="row">
-              <button type="button" className="map-book" onClick={() => showPin(pin)} aria-label={t('map.showPin', { title: book.title, name: user.displayName })}>
-                <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
-                <span className="grow">
-                  <span className="sub">
-                    {user.displayName} · {t(book.status === 'finished' ? 'map.finished' : 'map.started')} ·{' '}
-                    {day.format(new Date(book.finishedAt ?? book.startedAt))}
-                  </span>
-                  <b className="one">{book.title}</b>
-                  {book.author && <span className="sub one">{book.author}</span>}
-                </span>
-              </button>
-              {/* FR-PAGE-001: the book's page from the map's list. */}
-              <button type="button" className="info" aria-label={t('map.bookPage', { title: book.title })} onClick={() => openBook({ bookId: book.id })}>
-                <InfoGlyph />
-              </button>
-              {user.id === me.id && book.country && (
-                <button type="button" className="link small" onClick={() => void startMove(pin)}>
-                  {t('map.move')}
-                </button>
-              )}
-            </div>
-            );
-          })}
-        </div>
+      {credit && (
+        <p id="map-credit" className="map-credit glass">
+          {CREDITS.map(({ name, url }, index) => (
+            <span key={url}>
+              {index > 0 && ' · '}
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {name}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+      {shown && shown.length > 0 && !move && (
+        <ClusterSheet
+          key={shown.map((pin) => pin.book.id).join()}
+          pins={shown}
+          me={me.id}
+          countryName={(code) => countryName(code, locale)}
+          onClose={() => setShown(null)}
+          onZoom={() => zoomHere(shown)}
+          onMove={(pin) => void startMove(pin)}
+        />
       )}
       {move && (
         <div className="map-books map-move" role="region" aria-label={t('map.moveLabel')}>

@@ -17,6 +17,14 @@ export const TILE_ORIGIN = 'https://tiles.openfreemap.org/';
 /** Below this zoom the map draws its built-in outlines and asks for no tiles. */
 export const TILES_FROM_ZOOM = 3;
 
+/** NFR-UI-012: the map's credit, shown from the info button in the map's controls. */
+export const CREDITS = [
+  { name: 'OpenFreeMap', url: 'https://openfreemap.org' },
+  { name: '© OpenMapTiles', url: 'https://www.openmaptiles.org/' },
+  { name: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
+  { name: 'Natural Earth', url: 'https://www.naturalearthdata.com/' },
+] as const;
+
 const ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
