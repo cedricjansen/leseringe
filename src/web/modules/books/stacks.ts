@@ -12,11 +12,11 @@ const R = 25;
 /** Isometric: a circle's height is its width divided by √3. */
 const ISO = 1 / Math.sqrt(3);
 const RY = round(R * ISO);
-const HOLE = 10;
+const HOLE = 11;
 const HOLE_Y = round(HOLE * ISO);
 /** A ring's thickness, and the distance between two rings in a stack. */
-const THICK = 8;
-const STEP = 12;
+const THICK = 5;
+const STEP = 8;
 /** Where the lowest ring's top lies, and how far down the drawing goes. */
 export const BOTTOM = 160;
 export const FLOOR = 186;
@@ -57,32 +57,65 @@ export function ringShapes(level: number) {
 /** The soft shadow under a stack, an isometric circle on the ground. */
 export const SHADOW = { cx: X, cy: BOTTOM + THICK + 2, rx: R + 3, ry: round((R + 3) * ISO) };
 
+/** The simulation's step: sixty a second, as the screen draws. */
+const FRAME = 1 / 60;
+/** Gravity, in the stack's units per second squared (a stack is 60 wide, about 55 points). */
+const GRAVITY = 1500;
+/** How much of its speed a ring keeps when it bounces off the one below. */
+const RESTITUTION = 0.32;
+/** Slower than this when landing, a ring stays down. */
+const REST_SPEED = 45;
+/** The rocking of a tilted ring after it lands: how stiffly it rights itself, and how fast that dies away. */
+const STIFFNESS = 260;
+const DAMPING = 9;
+
 /**
- * FR-PROF-006: one ring's fall, a little different every time: it speeds up as it falls, lands and
- * bounces lower each time, with a slight tilt, a sideways wobble and timing at random. No cartoon
- * squash: the rings stay rigid.
+ * FR-PROF-006: one ring's fall, simulated: gravity speeds it up, a sideways drift carries it onto
+ * the stack, it bounces off the ring below losing most of its speed each time, and a tilted ring
+ * rocks until it lies flat. Start height, drift and tilt are at random, so no fall is like another.
+ * The result is a list of frames, one per sixtieth of a second, ending at rest.
  */
 export function fall(order: number, count: number, random: () => number = Math.random) {
-  const height = 110 + random() * 70;
-  const drift = (random() - 0.5) * 12;
-  const tilt = (random() - 0.5) * 10;
-  const bounce = 3 + random() * 4;
-  // However many rings, all have landed within about two seconds.
+  const height = 110 + random() * 80;
+  let y = -height;
+  let vy = 0;
+  // Thrown a little sideways: it drifts at one speed until it lands where it rests.
+  let x = (random() - 0.5) * 18;
+  const landing = Math.sqrt((2 * height) / GRAVITY);
+  let vx = -x / landing;
+  let angle = (random() - 0.5) * 16;
+  let spin = (-angle / landing) * (0.4 + random() * 0.3);
+  let landed = false;
+  const frames: { transform: string; opacity: number }[] = [];
+  for (let step = 0; step < 240; step++) {
+    const fade = Math.min(1, step / 5);
+    frames.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${angle.toFixed(2)}deg)`, opacity: fade });
+    if (landed && y === 0 && Math.abs(vy) < 1e-9 && Math.abs(angle) < 0.05 && Math.abs(spin) < 1) break;
+    vy += GRAVITY * FRAME;
+    y += vy * FRAME;
+    x = landed ? 0 : x + vx * FRAME;
+    if (landed) {
+      // On the stack: rocking, damped, back to flat.
+      spin += (-STIFFNESS * angle - DAMPING * spin) * FRAME;
+    }
+    angle += spin * FRAME;
+    if (y >= 0) {
+      // It hits the ring below: bounces back up with part of its speed, or stays down.
+      y = 0;
+      x = 0;
+      vx = 0;
+      if (!landed) spin += (random() - 0.5) * 60;
+      landed = true;
+      vy = vy * RESTITUTION > REST_SPEED ? -vy * RESTITUTION : 0;
+    }
+  }
+  frames.push({ transform: 'translate(0.00px, 0.00px) rotate(0.00deg)', opacity: 1 });
+  // However many rings, all have started falling within about one and a half seconds.
   const gap = Math.min(110, 1500 / Math.max(1, count));
-  const gravity = 'cubic-bezier(0.55, 0, 1, 0.45)';
-  const rise = 'cubic-bezier(0, 0.55, 0.45, 1)';
   return {
     delay: Math.round(order * gap + random() * 60),
-    duration: Math.round(700 + random() * 260),
-    keyframes: [
-      { offset: 0, transform: `translate(${drift}px, ${-height}px) rotate(${tilt}deg)`, opacity: 0, easing: gravity },
-      { offset: 0.1, opacity: 1 },
-      { offset: 0.6, transform: `translate(0px, 0px) rotate(${tilt * 0.2}deg)`, easing: rise },
-      { offset: 0.76, transform: `translate(0px, ${-bounce}px) rotate(${-tilt * 0.08}deg)`, easing: gravity },
-      { offset: 0.88, transform: 'translate(0px, 0px) rotate(0deg)', easing: rise },
-      { offset: 0.94, transform: `translate(0px, ${-bounce * 0.3}px) rotate(0deg)`, easing: gravity },
-      { offset: 1, transform: 'translate(0px, 0px) rotate(0deg)', opacity: 1 },
-    ],
+    duration: Math.round(frames.length * FRAME * 1000),
+    keyframes: frames,
   };
 }
 
