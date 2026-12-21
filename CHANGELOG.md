@@ -2,6 +2,29 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.3.0 (2026-12-21)
+
+### Features
+
+- the group's season as isometric stacks of falling rings; settings as a glass gear (T50)
+- map cluster sheet with a card per person, controls in one glass group (T39)
+- scan a book's barcode with the camera from the search bar (T38)
+- search while typing, ISBN and DOI, merged services, glass search field (T37)
+- double-tap an Activity entry for a heart reaction (T47)
+- sample data for trying Activity on staging
+- Activity filter chips All, Finished, Started, Mentions me (T46)
+- bundle 3 or more entries of one kind by one person in a row (T45)
+
+### Fixes
+
+- slimmer rings, a lighter hole, and falls simulated with real physics
+- a map card shows at most four books, then "+N more"
+- compact map sheet cards with book titles, no "Zoom in here"
+- the map sheet sits just above the tab bar when no book is being read
+- "Start a book" on an empty Activity as a Liquid Glass capsule
+- filter chips clear of the group switcher; "Show everything" as a glass capsule
+- ship the sample data script with releases, locked to staging
+
 ## 1.2.0 (2026-12-20)
 
 ### Features
