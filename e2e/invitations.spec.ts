@@ -82,7 +82,8 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
   await page.getByRole('button', { name: 'New link' }).tap();
   await confirmSheet(page, 'New link');
   await expect(page.getByRole('button', { name: 'Show link' })).toBeVisible();
-  expect(await inviteLink(page)).not.toBe(old);
+  // The new link can take a moment to replace the old one on the screen.
+  await expect.poll(() => inviteLink(page)).not.toBe(old);
   await expect(page.getByText('Link until')).toHaveCount(1);
   const link = await inviteLink(page);
 

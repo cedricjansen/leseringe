@@ -5,7 +5,7 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
-import { BOARD_FILTERS, boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { BOARD_FILTERS, boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedByRing, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
 import { hasUnseen, markSeen } from './db/seen.ts';
 import {
   addComment,
@@ -413,7 +413,9 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       const members = (await listMemberships(ctx.db, groupId)).filter((m) => m.state === 'active').map((m) => m.userId);
       const rings = await filledRings(ctx.db, members, currentSeason());
       const finished = await finishedCounts(ctx.db, members, currentSeason());
-      return { season: currentSeason(), rings: Object.fromEntries(rings), finished: Object.fromEntries(finished) };
+      // FR-PROF-006: the group's books together, by ring, for the stacks of rings.
+      const byRing = await finishedByRing(ctx.db, members, currentSeason());
+      return { season: currentSeason(), rings: Object.fromEntries(rings), finished: Object.fromEntries(finished), byRing };
     },
   );
 

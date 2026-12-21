@@ -25,7 +25,6 @@
   "confirmLeave": "Leave “{name}”? Your books stay yours.",
   "lastAdmin": "You are the only admin. Make another member admin first, or delete the group.",
   "error": "That did not work. Please try again.",
-  "openSettings": "Group settings",
   "back": "Group",
   "general": "General",
   "adminsHelp": "The switch makes a member admin. Admins invite, remove members, rename the group and change its visibility. A group always has at least one admin.",

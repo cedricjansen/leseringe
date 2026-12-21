@@ -23,13 +23,15 @@ export async function loadProfile(userId: string, season: number | null): Promis
 
 /** NFR-UI-003: a group's ring dots, asked once per group for a short while; all members' badges share it. */
 const DOTS_FOR_MS = 30_000;
-/** NFR-UI-003, FR-PROF-004: each member's filled rings this season, and books finished. */
+/** NFR-UI-003, FR-PROF-004, FR-PROF-006: each member's filled rings this season, books finished, and the group's books by ring. */
 export interface GroupSeason {
   readonly season: number | null;
   readonly rings: Readonly<Record<string, readonly string[]>>;
   readonly finished: Readonly<Record<string, number>>;
+  /** FR-PROF-006: books finished together this season, by ring. */
+  readonly byRing: Readonly<Record<string, number>>;
 }
-const NONE: GroupSeason = { season: null, rings: {}, finished: {} };
+const NONE: GroupSeason = { season: null, rings: {}, finished: {}, byRing: {} };
 const dots = new Map<string, { at: number; rings: Promise<GroupSeason> }>();
 export function groupSeason(groupId: string): Promise<GroupSeason> {
   const known = dots.get(groupId);

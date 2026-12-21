@@ -3333,9 +3333,60 @@ img.cover {
   gap: 8px;
 }
 
-.season-line {
+/* FR-PROF-006: the season as five isometric stacks of rings. */
+.season-stacks {
+  padding: 14px 8px 12px;
+}
+
+.stacks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stack svg {
+  width: 100%;
+  max-width: 60px;
+  height: auto;
+  overflow: visible;
+}
+
+.stack b {
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.stack .sub {
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-shadow {
+  fill: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* The rings fall from where they rest; turning a little about their own middle. */
+.stack-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.stacks-share {
+  margin: 8px 6px 0;
+  font-size: 12px;
   text-align: center;
-  margin: 8px 0 0;
 }
 
 /* NFR-UI-015: the appearance switch sits at the end of its Settings row. */
