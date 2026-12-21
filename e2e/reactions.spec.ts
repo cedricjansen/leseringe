@@ -78,3 +78,55 @@ test('FR-BOARD-004: with a mouse, hovering a reaction names who reacted', async 
   await expect(entry.locator('.tip')).toHaveCount(0);
   await ben.context().close();
 });
+
+test('FR-BOARD-011: a double tap on an entry adds a ❤️ with a heart; it never removes it; one tap on the cover still opens the book', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Book Club');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', link);
+  await finishBook(ben, await startBook(ben, { title: 'Pachinko', author: 'Min Jin Lee', ring: 'asia' }));
+  await startBook(ben, { title: 'Americanah', ring: 'africa' });
+
+  await page.goto('/activity');
+  const finished = page.getByRole('article').filter({ hasText: 'Ben finished' });
+  await finished.getByText('Min Jin Lee').dblclick();
+  await expect(finished.getByRole('button', { name: '❤️ 1: You' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(finished.locator('.heart-pop')).toHaveCount(1);
+  await expect(finished.locator('.heart-pop')).toHaveCSS('animation-name', 'heart-pop');
+  // Only adds: a second double tap leaves it; tapping the reaction takes it back.
+  await finished.getByText('Min Jin Lee').dblclick();
+  await expect(finished.getByRole('button', { name: '❤️ 1: You' })).toBeVisible();
+  await page.reload();
+  await expect(finished.getByRole('button', { name: '❤️ 1: You' })).toBeVisible();
+
+  // A double tap on a start's cover adds it too, and does not open the book.
+  const started = page.getByRole('article').filter({ hasText: 'Ben started' }).filter({ hasText: 'Americanah' });
+  await started.locator('.cover').dblclick();
+  await expect(started.getByRole('button', { name: '❤️ 1: You' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Americanah' })).toHaveCount(0);
+  // Double taps on the entry's buttons are theirs: no heart on the milestone from its reaction button.
+  const milestone = page.getByRole('article', { name: 'Ben filled their first ring' });
+  await milestone.getByRole('button', { name: 'Add reaction' }).dblclick();
+  await page.keyboard.press('Escape');
+  await expect(milestone.getByRole('button', { name: /^❤️/ })).toHaveCount(0);
+  // A double tap on the milestone's card adds it.
+  await milestone.getByRole('heading').dblclick();
+  await expect(milestone.getByRole('button', { name: '❤️ 1: You' })).toBeVisible();
+
+  // One tap on the cover still opens the book's page.
+  await started.locator('.cover').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Americanah' })).toBeVisible();
+  await ben.context().close();
+});
+
+test('FR-BOARD-011: with reduced motion the heart is added without the animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signUp(page, 'Ada');
+  await startBook(page, { title: 'Mine', ring: 'europe' });
+  await page.goto('/activity');
+  const entry = page.getByRole('article').filter({ hasText: 'Mine' });
+  await entry.locator('.cover').dblclick();
+  await expect(entry.getByRole('button', { name: '❤️ 1: You' })).toBeVisible();
+  await expect(entry.locator('.heart-pop')).toHaveCSS('animation-name', 'none');
+});

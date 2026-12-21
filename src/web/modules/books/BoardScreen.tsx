@@ -14,7 +14,8 @@ import { EntryActions } from './Comments.tsx';
 import { MilestoneCard } from './Milestone.tsx';
 import { bundled } from './bundle.ts';
 import type { Person } from './mentions.ts';
-import type { Reaction } from './Reactions.tsx';
+import { HeartPop, type Reaction } from './Reactions.tsx';
+import { useDoubleTap } from './doubleTap.ts';
 import { StarLine } from './Rings.tsx';
 import { goToTab, openBook } from '../../core/navigate.ts';
 import type { Book } from './types.ts';
@@ -334,6 +335,12 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
   const at = new Date(event.at);
   const { book } = event;
+  // FR-BOARD-011: a double tap on the card or cover adds a ❤️; a single tap on the cover opens the book.
+  const [hearts, setHearts] = useState(0);
+  const tap = useDoubleTap(
+    () => setHearts((n) => n + 1),
+    () => openBook({ bookId: book.id }),
+  );
   return event.kind === 'ring' || event.kind === 'rings' ? (
       <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} />
     ) : (
@@ -350,8 +357,9 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
       </div>
       {event.kind === 'started' ? (
         // NFR-UI-011: a start is one slim line.
-        <div className="ev-line">
-          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+        <div className="ev-line double-tap" onClick={tap}>
+          <HeartPop pops={hearts} />
+          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" data-double-tap="">
             <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
           </button>
           <div className="grow">
@@ -364,9 +372,10 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
         </div>
       ) : (
         // NFR-UI-011: a finish is a neutral card; only its label carries the ring's colour.
-        <div className="card ev-card">
-          {/* FR-PAGE-001: cover and title open the book's page. */}
-          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" onClick={() => openBook({ bookId: book.id })}>
+        <div className="card ev-card double-tap" onClick={tap}>
+          <HeartPop pops={hearts} />
+          {/* FR-PAGE-001: cover and title open the book's page (the cover once no second tap follows). */}
+          <button type="button" className="book-link" tabIndex={-1} aria-hidden="true" data-double-tap="">
             <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} />
           </button>
           <div className="grow">

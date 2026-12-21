@@ -1695,6 +1695,37 @@ textarea.field {
   padding-left: 2px;
 }
 
+/* FR-BOARD-011: a double tap is a heart, never a zoom; the heart pops over the middle. */
+.double-tap {
+  position: relative;
+  touch-action: manipulation;
+}
+
+.heart-pop {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  margin: -36px 0 0 -36px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 12px #0004);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heart-pop {
+    animation: heart-pop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes heart-pop {
+  0% { opacity: 0; transform: scale(0.3); }
+  20% { opacity: 1; transform: scale(1.15); }
+  35% { transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1) translateY(-24px); }
+}
+
 .ev-card {
   display: flex;
   gap: 12px;
