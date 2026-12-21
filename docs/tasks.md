@@ -41,7 +41,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T44 | Milestone entries: first ring of a season, all five rings | FR-BOARD-008 | T35 | done |
 | T45 | Bundled entries: 3 or more of the same kind by one person in a row | FR-BOARD-009 | T43 | done |
 | T46 | Activity filter chips: All, Finished, Started, Mentions me | FR-BOARD-010 | T42 | done |
-| T47 | Double-tap an entry for a ❤️ reaction | FR-BOARD-011 | T28 | todo |
+| T47 | Double-tap an entry for a ❤️ reaction | FR-BOARD-011 | T28 | done |
 | T37 | Search: results while typing, ISBN and DOI, Open Library, Google Books and Crossref merged, retry and prefilled custom entry, group suggestions | FR-BOOK-009, FR-BOOK-010, FR-BOOK-011, FR-BOOK-012, FR-BOOK-014 | T30 | todo |
 | T38 | Barcode scan of the ISBN with the camera | FR-BOOK-013 | T37 | todo |
 | T39 | Map: glass cluster sheet with one swipeable card per person (dots, close, Zoom in here); map controls in one glass group, never covered | FR-MAP-007, FR-MAP-008, NFR-UI-012 | T30 | todo |

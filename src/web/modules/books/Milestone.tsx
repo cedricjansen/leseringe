@@ -1,6 +1,8 @@
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
-import { Reactions, type Reaction } from './Reactions.tsx';
+import { useState } from 'react';
+import { HeartPop, Reactions, type Reaction } from './Reactions.tsx';
+import { useDoubleTap } from './doubleTap.ts';
 import type { Book } from './types.ts';
 
 /** The rings on the medal: one, three in a row, or the five as on the logo. */
@@ -32,6 +34,9 @@ export function MilestoneCard({
   readonly reactions: readonly Reaction[];
 }) {
   const { t, locale } = useI18n();
+  // FR-BOARD-011: a double tap on the card adds a ❤️.
+  const [hearts, setHearts] = useState(0);
+  const tap = useDoubleTap(() => setHearts((n) => n + 1));
   const ring = t(`books.ring.${book.ring}`);
   const season = String(book.season ?? new Date(at).getFullYear());
   const count = kind === 'rings' ? 5 : place === 3 ? 3 : 1;
@@ -42,8 +47,9 @@ export function MilestoneCard({
       ? t('books.milestone.rings', { name: user.displayName })
       : t(place === 3 ? 'books.milestone.third' : 'books.milestone.first', { name: user.displayName, ring });
   return (
-    <article className={`milestone ${kind === 'rings' ? 'all-rings' : `ev-${book.ring}`}`} aria-label={title}>
+    <article className={`milestone double-tap ${kind === 'rings' ? 'all-rings' : `ev-${book.ring}`}`} aria-label={title} onClick={tap}>
       <span className="shine" aria-hidden="true" />
+      <HeartPop pops={hearts} />
       <div className="milestone-top">
         <span className={`medal medal-${String(count)}`} aria-hidden="true">
           <svg viewBox={medal.box}>
@@ -66,7 +72,7 @@ export function MilestoneCard({
       </div>
       {/* Reactions, but no comments (owner's decision). */}
       <div className="entry-actions">
-        <Reactions path={`books/${book.id}/reactions/${kind}`} reactions={reactions} />
+        <Reactions path={`books/${book.id}/reactions/${kind}`} reactions={reactions} doubleTap />
       </div>
     </article>
   );

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useSession } from '../../core/session.ts';
 import { EmojiPicker } from '../../core/EmojiPicker.tsx';
+import { HEART, HEART_EVENT } from './doubleTap.ts';
 
 /** FR-BOARD-002, FR-BOARD-004: one emoji on an entry and who used it (only people the viewer may see). */
 export interface Reaction {
@@ -41,10 +42,13 @@ const HOLD_MS = 450;
 export function Reactions({
   path,
   reactions: initial,
+  doubleTap = false,
 }: {
   /** Where the reactions live: an entry's (books/<id>/reactions/<kind>) or a comment's (FR-COMMENT-006). */
   readonly path: string;
   readonly reactions: readonly Reaction[];
+  /** FR-BOARD-011: an entry's own reactions, which a double tap on its card adds a ❤️ to. */
+  readonly doubleTap?: boolean;
 }) {
   const { t } = useI18n();
   const { user } = useSession();
@@ -83,6 +87,19 @@ export function Reactions({
     }
   };
 
+  // FR-BOARD-011: a double tap on the entry's card only adds the heart, never takes it back.
+  const box = useRef<HTMLDivElement>(null);
+  const addHeart = useEffectEvent(() => {
+    if (!reactions.some((r) => r.emoji === HEART && r.mine)) void change(HEART, true);
+  });
+  useEffect(() => {
+    const card = doubleTap ? box.current?.closest('.double-tap') : null;
+    if (!card) return undefined;
+    const listen = () => addHeart();
+    card.addEventListener(HEART_EVENT, listen);
+    return () => card.removeEventListener(HEART_EVENT, listen);
+  }, [doubleTap]);
+
   const show = (emoji: string, target: HTMLElement) => {
     const box = target.getBoundingClientRect();
     setTip({ emoji, right: box.left > window.innerWidth / 2 });
@@ -107,7 +124,7 @@ export function Reactions({
 
   return (
     <>
-      <div className="reacts">
+      <div className="reacts" ref={box}>
         {reactions.map((reaction) => {
           const names = reaction.people.map(name).join(', ');
           return (
@@ -162,5 +179,20 @@ export function Reactions({
         />
       )}
     </>
+  );
+}
+
+/**
+ * FR-BOARD-011: the heart that pops up where an entry was double-tapped; `pops` counts the taps,
+ * so each one plays it again. Decoration only: screen readers use the reaction button.
+ */
+export function HeartPop({ pops }: { readonly pops: number }) {
+  if (pops === 0) return null;
+  return (
+    <span key={pops} className="heart-pop" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="72" height="72">
+        <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 4.6 2.8l.7 1.1.7-1.1c.9-1.6 2.5-2.8 4.6-2.8 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#ff2d55" />
+      </svg>
+    </span>
   );
 }

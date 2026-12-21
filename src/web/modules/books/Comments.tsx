@@ -70,7 +70,7 @@ export function EntryActions({
   return (
     <>
       <div className="entry-actions">
-        <Reactions path={`books/${bookId}/reactions/${kind}`} reactions={reactions} />
+        <Reactions path={`books/${bookId}/reactions/${kind}`} reactions={reactions} doubleTap />
         <button
           type="button"
           className={`comment-button${open ? ' on' : ''}`}
