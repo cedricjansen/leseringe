@@ -172,3 +172,60 @@ test('FR-BOARD-009: 3 or more starts in a row by one person are one bundle; open
   await expect(single.nth(1).getByRole('button', { name: 'Comments: 0' })).toBeVisible();
   await ben.context().close();
 });
+
+test('FR-BOARD-010: filter chips All, Finished, Started, Mentions me; each with its empty state; kept while switching tabs', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Book Club');
+  const ben = await (await browser.newContext(devices['iPhone 15'])).newPage();
+  await ben.goto('/');
+  await signUp(ben, 'Ben', link);
+  await startBook(page, { title: 'Mine', ring: 'europe' });
+  await finishBook(ben, await startBook(ben, { title: 'Pachinko', ring: 'asia' }));
+  await startBook(ben, { title: 'Americanah', ring: 'africa' });
+
+  // Ben mentions Ada in a comment on her entry.
+  await ben.goto('/activity');
+  const hers = ben.getByRole('article').filter({ hasText: 'Ada started' });
+  await hers.getByRole('button', { name: 'Comments: 0' }).click();
+  const field = hers.getByRole('textbox', { name: 'Write a comment' });
+  await field.click();
+  await field.pressSequentially('Tell me, @Ad');
+  await hers.getByRole('listbox', { name: 'Mention someone' }).getByRole('button', { name: 'Ada' }).click();
+  await hers.getByRole('button', { name: 'Send' }).click();
+  await expect(hers.locator('.comment-body')).toContainText('@Ada');
+
+  await page.goto('/activity');
+  const chips = page.getByRole('group', { name: 'Show' });
+  await expect(chips.getByRole('button')).toHaveText(['All', 'Finished', 'Started', 'Mentions me']);
+  await expect(chips.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  const entries = page.locator('article.ev');
+  await expect(entries).toHaveCount(4);
+
+  await chips.getByRole('button', { name: 'Finished' }).click();
+  await expect(chips.getByRole('button', { name: 'Finished' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toContainText('Pachinko');
+
+  await chips.getByRole('button', { name: 'Started' }).click();
+  await expect(entries).toHaveCount(3);
+  await expect(entries.filter({ hasText: 'finished' })).toHaveCount(0);
+
+  await chips.getByRole('button', { name: 'Mentions me' }).click();
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toContainText('Mine');
+
+  // Kept while switching tabs.
+  await page.getByRole('button', { name: 'Map' }).click();
+  await page.getByRole('button', { name: /^Activity/ }).click();
+  await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Mentions me' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(entries).toHaveCount(1);
+
+  // Nobody mentioned Ben: the filter's own empty state, which leads back to everything.
+  await ben.goto('/activity');
+  await ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Mentions me' }).click();
+  await expect(ben.getByText('Nobody has mentioned you yet.', { exact: false })).toBeVisible();
+  await ben.getByRole('button', { name: 'Show everything' }).click();
+  await expect(ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(ben.locator('article.ev')).toHaveCount(4);
+  await ben.context().close();
+});

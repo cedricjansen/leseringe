@@ -189,3 +189,51 @@ describe('FR-BOARD-008: milestones', () => {
     expect((await call('PUT', `/${fifth}/reactions/rings`, ada, { emoji: '🎉' })).statusCode).toBe(404);
   });
 });
+
+describe('FR-BOARD-010: Activity filters: All, Finished, Started, Mentions me', () => {
+  const post = (user: string, bookId: string, kind: string, body: string) =>
+    app.inject({ method: 'POST', url: `/api/books/${bookId}/comments/${kind}`, headers: { ...sameOrigin, 'x-test-user': user }, payload: { body } });
+
+  it('shows only finishes or only starts, combined with the group', async () => {
+    const ada = await person('Ada');
+    const ben = await person('Ben');
+    const cleo = await person('Cleo');
+    const groupId = await group(ada, ben);
+    await group(ada, cleo);
+    await book(ada, 'Done', '2027-01-05T10:00:00Z', '2027-02-01T10:00:00Z');
+    await book(ben, 'Begun', '2027-03-01T10:00:00Z');
+    await book(cleo, 'Elsewhere', '2027-03-02T10:00:00Z', '2027-03-03T10:00:00Z');
+    expect(lines(await board(ada, `?group=${groupId}&show=finished`))).toEqual(['Ada:Done:finished']);
+    expect(lines(await board(ada, `?group=${groupId}&show=started`))).toEqual(['Ben:Begun:started', 'Ada:Done:started']);
+    expect(lines(await board(ada, '?show=finished'))).toEqual(['Cleo:Elsewhere:finished', 'Ada:Done:finished']);
+    expect(lines(await board(ada, `?group=${groupId}&show=all`))).toEqual(['Ben:Begun:started', 'Ada:Done:ring', 'Ada:Done:finished', 'Ada:Done:started']);
+  });
+
+  it('"Mentions me" shows entries whose comments mention the viewer, not deleted ones or look-alikes', async () => {
+    const ada = await person('Ada');
+    const ben = await person('Ben');
+    const groupId = await group(ada, ben);
+    const mentioned = await book(ben, 'Mentioned', '2027-03-01T10:00:00Z');
+    const plain = await book(ben, 'Plain', '2027-03-02T10:00:00Z');
+    const gone = await book(ben, 'Gone', '2027-03-03T10:00:00Z');
+    expect((await post(ben, mentioned, 'started', `What do you think, <@${ada}>?`)).statusCode).toBe(201);
+    await post(ben, plain, 'started', 'Just @Ada as text');
+    const deleted = (await post(ben, gone, 'started', `Hi <@${ada}>`)).json<{ id: string }>().id;
+    await app.inject({ method: 'DELETE', url: `/api/books/comments/${deleted}`, headers: { ...sameOrigin, 'x-test-user': ben } });
+    expect(lines(await board(ada, `?group=${groupId}&show=mentions`))).toEqual(['Ben:Mentioned:started']);
+    // Someone else's mentions are not the viewer's.
+    expect(lines(await board(ben, `?group=${groupId}&show=mentions`))).toEqual([]);
+  });
+
+  it('pages through a filter and refuses an unknown one', async () => {
+    const ada = await person('Ada');
+    for (let i = 0; i < 25; i++) await book(ada, `B${String(i)}`, `2027-04-${String(i + 1).padStart(2, '0')}T10:00:00Z`, `2027-05-${String(i + 1).padStart(2, '0')}T10:00:00Z`, 'europe');
+    const first = await board(ada, '?show=finished');
+    expect(first.events).toHaveLength(20);
+    expect(first.next).not.toBeNull();
+    const second = await board(ada, `?show=finished&after=${encodeURIComponent(first.next ?? '')}`);
+    expect(second.events.map((e) => e.kind)).toEqual(['finished', 'finished', 'finished', 'finished', 'finished']);
+    expect(second.next).toBeNull();
+    expect((await call('GET', '/board?show=everything', ada)).statusCode).toBe(400);
+  });
+});

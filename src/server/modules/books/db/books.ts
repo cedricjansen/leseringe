@@ -262,6 +262,15 @@ interface BoardRow extends BookRow {
   display_name: string;
 }
 
+/** FR-BOARD-010: the Activity filters. */
+export const BOARD_FILTERS = ['all', 'finished', 'started', 'mentions'] as const;
+
+/**
+ * FR-BOARD-010: which entries the board shows. "mentions": entries with a comment that mentions
+ * `viewer`, counting only comments of `visible` people (FR-COMMENT-007), never deleted ones.
+ */
+export type BoardFilter = { readonly show: 'all' | 'finished' | 'started' } | { readonly show: 'mentions'; readonly viewer: string; readonly visible: readonly string[] };
+
 /**
  * FR-BOARD-001, FR-BOARD-003: the books of these people as a timeline, newest first:
  * starting and finishing are separate entries. Pages of `limit`, continued after `after`.
@@ -272,9 +281,11 @@ export async function boardEvents(
   userIds: readonly string[],
   after: BoardCursor | undefined,
   limit: number,
+  filter: BoardFilter = { show: 'all' },
 ): Promise<{ events: BoardEvent[]; next: string | null }> {
   const ids = userIds.filter(isUuid);
   if (ids.length === 0) return { events: [], next: null };
+  if (filter.show === 'mentions' && !isUuid(filter.viewer)) return { events: [], next: null };
   const { rows } = await db.query<BoardRow>(
     `WITH ${MILESTONES_OF_PEOPLE},
      events AS (
@@ -290,11 +301,26 @@ export async function boardEvents(
             b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn,
             u.id AS user_id, u.display_name
        FROM events e JOIN books b ON b.id = e.book_id JOIN users u ON u.id = b.user_id
-      WHERE $2::timestamptz IS NULL
-         OR (e.at, ${KIND_ORDER}, e.book_id) < ($2::timestamptz, $3::int, $4::uuid)
+      WHERE ($2::timestamptz IS NULL
+         OR (e.at, ${KIND_ORDER}, e.book_id) < ($2::timestamptz, $3::int, $4::uuid))
+        AND ($6::text = 'all'
+         OR ($6::text IN ('started', 'finished') AND e.kind = $6::text)
+         OR ($6::text = 'mentions' AND EXISTS (
+              SELECT 1 FROM comments c JOIN comment_mentions m ON m.comment_id = c.id
+               WHERE c.book_id = e.book_id AND c.kind = e.kind AND c.deleted_at IS NULL
+                 AND m.user_id = $7::uuid AND c.user_id = ANY($8::uuid[]))))
       ORDER BY e.at DESC, ${KIND_ORDER} DESC, e.book_id DESC
       LIMIT $5`,
-    [ids, after?.at ?? null, after ? kindOrder(after.kind) : null, after?.bookId ?? null, limit + 1],
+    [
+      ids,
+      after?.at ?? null,
+      after ? kindOrder(after.kind) : null,
+      after?.bookId ?? null,
+      limit + 1,
+      filter.show,
+      filter.show === 'mentions' ? filter.viewer : null,
+      filter.show === 'mentions' ? filter.visible.filter(isUuid) : [],
+    ],
   );
   const page = rows.slice(0, limit);
   const events = page.map((row) => ({

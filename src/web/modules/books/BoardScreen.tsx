@@ -48,6 +48,13 @@ export function byMonth(events: readonly BoardEvent[], locale: string): { month:
   return months;
 }
 
+/** FR-BOARD-010: the Activity filters, in the order of their chips. */
+export const FILTERS = ['all', 'finished', 'started', 'mentions'] as const;
+export type Filter = (typeof FILTERS)[number];
+
+/** FR-BOARD-010: the chosen filter, kept while switching tabs (until the app starts again). */
+let chosenFilter: Filter = 'all';
+
 /**
  * The Activity tab (FR-BOARD-001, FR-BOARD-003, FR-GROUP-004): what people in the chosen
  * group, or all groups, started and finished, newest first. Older entries load on scroll.
@@ -56,6 +63,7 @@ export function BoardScreen() {
   const { t, locale } = useI18n();
   const groups = useGroupSwitcher();
   const [group, setGroup] = useState<string | null>(groups ? null : ALL_GROUPS);
+  const [filter, setFilter] = useState<Filter>(chosenFilter);
   const [events, setEvents] = useState<readonly BoardEvent[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -81,8 +89,11 @@ export function BoardScreen() {
 
   const page = useCallback(
     (after: string | null) =>
-      api<{ events: BoardEvent[]; next: string | null }>('GET', `books/board?group=${encodeURIComponent(group ?? ALL_GROUPS)}${after ? `&after=${encodeURIComponent(after)}` : ''}`),
-    [group],
+      api<{ events: BoardEvent[]; next: string | null }>(
+        'GET',
+        `books/board?group=${encodeURIComponent(group ?? ALL_GROUPS)}&show=${filter}${after ? `&after=${encodeURIComponent(after)}` : ''}`,
+      ),
+    [group, filter],
   );
 
   // FR-BOARD-001: the newest entries on opening, after a change of group and after one's own changes.
@@ -132,6 +143,15 @@ export function BoardScreen() {
     });
   }, []);
 
+  // FR-BOARD-010: a filter combines with the group; the list loads afresh.
+  const changeFilter = useCallback((value: Filter) => {
+    chosenFilter = value;
+    setFilter((current) => {
+      if (current !== value) setEvents(null);
+      return value;
+    });
+  }, []);
+
   // FR-BOARD-009: which bundles are open, by their newest entry; they stay open as older entries load.
   const [opens, setOpens] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
@@ -169,6 +189,14 @@ export function BoardScreen() {
       )}
       <div hidden={opened !== null}>
       {groups && <groups.Switcher value={group} onChange={changeGroup} allowAll />}
+      {/* FR-BOARD-010: filter chips under the group switcher. */}
+      <div className="board-filters" role="group" aria-label={t('books.filter.label')}>
+        {FILTERS.map((f) => (
+          <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => changeFilter(f)}>
+            {t(`books.filter.${f}`)}
+          </button>
+        ))}
+      </div>
       {failed && (
         <p className="error" role="alert">
           {t('books.boardError')}
@@ -186,8 +214,16 @@ export function BoardScreen() {
           </section>
         </Skeleton>
       )}
-      {/* NFR-UX-004: the empty state says what to do next and offers it. */}
-      {events?.length === 0 && (
+      {/* NFR-UX-004: the empty state says what to do next and offers it; FR-BOARD-010: one per filter. */}
+      {events?.length === 0 && filter !== 'all' && (
+        <div className="empty-state">
+          <p className="sub">{t(`books.filter.empty.${filter}`)}</p>
+          <button type="button" className="primary" onClick={() => changeFilter('all')}>
+            {t('books.filter.showAll')}
+          </button>
+        </div>
+      )}
+      {events?.length === 0 && filter === 'all' && (
         <div className="empty-state">
           <p className="sub">{t('books.boardEmpty')}</p>
           <button type="button" className="primary" onClick={() => goToTab('add')}>
