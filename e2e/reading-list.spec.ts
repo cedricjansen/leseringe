@@ -22,11 +22,11 @@ test('FR-LIST-001, FR-LIST-003: "Up next" starts empty; a title alone goes on th
   await expect(page.getByText('On your reading list')).toBeVisible();
   // Or on the form, which asks for nothing but the title.
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
-  await expect(page.getByRole('button', { name: 'For later' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'For later', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Which ring does it count for?')).toHaveCount(0);
   await page.getByLabel('Title', { exact: true }).fill('Der Schwarm');
   await page.getByLabel('Note', { exact: true }).fill('Dad has a copy');
-  await page.getByRole('button', { name: 'Put on my list' }).click();
+  await page.getByRole('button', { name: 'Save for later', exact: true }).click();
   await expect(page.getByRole('region', { name: 'From your reading list' }).getByRole('button')).toHaveCount(3);
 
   await page.goto('/me');

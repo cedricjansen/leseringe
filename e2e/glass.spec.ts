@@ -94,3 +94,22 @@ test('NFR-UI-013: a pressed control gives a little, but not with reduced motion'
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(scaleWhilePressed()).resolves.toBe('none');
 });
+
+test('NFR-UI-017: buttons are capsules, fields share their corners, and "Cancel" closes what is not kept', async ({ page }) => {
+  await signUp(page);
+  await startBook(page, { title: 'Kitchen', author: 'Banana Yoshimoto', ring: 'asia' });
+  await page.goto('/me');
+  await page.getByRole('button', { name: /^Reading now: Kitchen/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Mark as finished' });
+  await expect(sheet.locator('.primary')).toHaveCSS('border-radius', '26px');
+  await expect(sheet.locator('.field')).toHaveCSS('border-radius', '14px');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toHaveCount(0);
+  // For later: the title and the button name the same thing.
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
+  await page.getByRole('button', { name: 'For later', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Save for later' })).toBeVisible();
+  await expect(page.locator('.add-details .primary')).toHaveText('Save for later');
+  await expect(page.locator('.add-details .primary')).toHaveCSS('border-radius', '26px');
+});

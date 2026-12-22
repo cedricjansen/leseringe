@@ -60,7 +60,7 @@ export function StatusBar({ openTab, onState }: StatusBarProps) {
         </button>
       )}
       {finishing && (
-        <Sheet title={t('books.finish')} onClose={() => setFinishing(null)}>
+        <Sheet title={t('books.finish')} onClose={() => setFinishing(null)} closeLabel={t('confirm.cancel')}>
           <FinishForm
             book={finishing}
             onFinished={() => {

@@ -258,7 +258,10 @@ h2 {
   .glass:is(button):active:not(:disabled),
   .glass button:active:not(:disabled),
   .tabbar button:active,
-  .primary:active:not(:disabled) {
+  .primary:active:not(:disabled),
+  .alt:active:not(:disabled),
+  .tonal:active:not(:disabled),
+  .chip:active:not(:disabled) {
     scale: 0.96;
     filter: brightness(1.08);
   }
@@ -630,7 +633,7 @@ h2 {
   display: block;
   width: 100%;
   background: var(--card);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 11px 14px;
   margin-bottom: 10px;
   appearance: none;
@@ -649,14 +652,11 @@ h2 {
   background: var(--tint);
   color: #fff;
   font-weight: 600;
-  border-radius: 14px;
+  /* NFR-UI-017: a capsule, as in the approved mockup. */
+  border-radius: 26px;
   padding: 14px;
   margin: 6px 0;
-  transition: opacity 0.2s, transform 0.1s;
-}
-
-.primary:active {
-  transform: scale(0.98);
+  transition: opacity 0.2s, scale 0.1s;
 }
 
 .primary:disabled {
@@ -684,14 +684,10 @@ h2 {
   background: var(--card);
   color: var(--text);
   font-weight: 600;
-  border-radius: 14px;
+  border-radius: 26px;
   padding: 14px;
   margin: 6px 0;
-  transition: opacity 0.2s, transform 0.1s;
-}
-
-.alt:active {
-  transform: scale(0.98);
+  transition: opacity 0.2s, scale 0.1s;
 }
 
 .alt:disabled {
@@ -820,7 +816,7 @@ h2 {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: var(--card);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--sep);
   caret-color: var(--tint);
   transition: box-shadow 0.15s, transform 0.15s;
@@ -1776,7 +1772,7 @@ html[data-nav='fade']::view-transition-new(root) {
   padding: 4px 0;
   list-style: none;
   background: var(--card);
-  border-radius: 10px;
+  border-radius: 14px;
   box-shadow: 0 6px 20px #0002;
 }
 
@@ -2673,7 +2669,7 @@ body:not(:has(.status-bar)) .map-books {
 .map-card-books button.map-card-more {
   height: 35px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 18px;
   background: var(--fill);
   color: var(--tint);
   font-size: 14px;
@@ -2823,7 +2819,7 @@ body:not(:has(.status-bar)) .map-books {
   bottom: calc(var(--dock) + 154px);
   text-align: center;
   background: var(--bar);
-  border-radius: 12px;
+  border-radius: 22px;
   padding: 10px;
 }
 
@@ -5571,8 +5567,13 @@ ul.mention-list button:active {
 }
 
 /* FR-LIST-003: "Reading now" or "For later" on the Add form. */
+.segmented.when {
+  border-radius: 12px;
+}
+
 .segmented.when button {
   min-height: 40px;
+  border-radius: 10px;
   font-size: 15px;
 }
 
@@ -5680,7 +5681,7 @@ ul.mention-list button:active {
   display: block;
   height: auto;
   margin: 10px 0 0;
-  border-radius: 14px;
+  border-radius: 26px;
   background: var(--fill);
   color: var(--tint);
 }
