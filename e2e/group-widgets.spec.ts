@@ -310,3 +310,17 @@ test('FR-STATS-014: each tap compares the kilometres with something else in spac
     expect.soft(result.seen).toBe(47);
   }
 });
+
+test('FR-STATS-006: once the animations are over nothing moves any more, so the phone rests', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'americas', 'MX']] as const) await finishBook(page, await startBook(page, { title, ring, country, pages: 400 }));
+  await page.goto('/group');
+  const space = page.getByRole('region', { name: 'km travelled' });
+  await space.scrollIntoViewIfNeeded();
+  await expect(space.locator('.space-scene')).toHaveClass(/flying/);
+  await expect(space.locator('.space-scene')).not.toHaveClass(/flying/, { timeout: 15_000 });
+  // Neither what has played nor what is still further down.
+  const moving = () => page.evaluate(() => (document.querySelector('.widgets')?.getAnimations({ subtree: true }) ?? []).filter((a) => a.playState === 'running').map((a) => (a.effect as KeyframeEffect).target?.getAttribute('class')));
+  await expect.poll(moving, { timeout: 10_000 }).toEqual([]);
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { flight, laps, LIFT_OFF, smooth, type Comparison } from './space.ts';
 import { calm } from './useSeen.ts';
 
@@ -70,28 +70,52 @@ function chain(key: string): { readonly x: number; readonly y: number; readonly 
 
 const ROUND = { x: W / 2, y: H / 2 + 2, r: 50 };
 
-type Move = (svg: SVGSVGElement, time: number) => void;
-const part = (svg: SVGSVGElement, name: string) => svg.querySelector<SVGElement>(`[data-part="${name}"]`);
+type Move = (scene: HTMLElement, time: number) => void;
+const part = (scene: HTMLElement, name: string) => scene.querySelector<SVGElement>(`[data-part="${name}"]`);
+
+/**
+ * What moves lies in a picture of its own, shifted as a whole (in units of the drawing): the phone
+ * then only moves finished pictures and does not draw planets anew for every frame.
+ */
+const shift = (layer: SVGElement | null, x: number, y: number, more = '') => {
+  if (layer) layer.style.transform = `translate(${((x / W) * 100).toFixed(3)}%, ${((y / H) * 100).toFixed(3)}%)${more}`;
+};
+
+function Layer({ name, children }: { readonly name: string; readonly children: ReactNode }) {
+  return (
+    <svg data-part={name} className="space-layer" viewBox={`0 0 ${String(W)} ${String(H)}`}>
+      {children}
+    </svg>
+  );
+}
 
 const goRound = (share: number): Move => {
   const total = laps(share);
-  return (svg, time) => {
+  return (scene, time) => {
     const turns = total * (1 - (1 - time) ** 3);
-    const angle = turns * 2 * Math.PI - Math.PI / 2;
-    part(svg, 'trail')?.setAttribute('stroke-dasharray', `${String(Math.min(1, turns))} 2`);
-    part(svg, 'craft')?.setAttribute('transform', `translate(${String(ROUND.x + ROUND.r * Math.cos(angle))} ${String(ROUND.y + ROUND.r * Math.sin(angle))}) rotate(${String((angle * 180) / Math.PI + 90)})`);
+    // Once around, the trail is closed and stays as it is.
+    const trail = `${Math.min(1, turns).toFixed(3)} 2`;
+    const line = part(scene, 'trail');
+    if (line?.getAttribute('stroke-dasharray') !== trail) line?.setAttribute('stroke-dasharray', trail);
+    // The craft is drawn at the top of its way; its picture turns around the planet.
+    const craft = part(scene, 'craft');
+    if (craft) craft.style.transform = `rotate(${(turns * 360).toFixed(2)}deg)`;
   };
 };
 
 const goStraight =
   (kilometres: number, target: number, label: (km: number) => string): Move =>
-  (svg, time) => {
+  (scene, time) => {
     const { up, at, gone, rush, earth, target: near, whole, sign } = flight(kilometres, target, time);
-    const set = (name: string, attribute: string, value: string | number) => part(svg, name)?.setAttribute(attribute, String(value));
-    set('earth', 'transform', `translate(0 ${String(14 * up + 230 * earth)})`);
-    set('target', 'transform', `translate(0 ${String(-150 * (1 - near))})`);
-    set('craft', 'transform', `translate(${String(X)} ${String(H * 0.55 + (1 - up) * 20 + Math.sin(time * 60) * rush * 0.6)})`);
-    svg.querySelectorAll('[data-part="dust"] path').forEach((star, i) => {
+    const set = (name: string, attribute: string, value: string | number) => part(scene, name)?.setAttribute(attribute, String(value));
+    const show = (name: string, share: number) => {
+      const layer = part(scene, name);
+      if (layer) layer.style.opacity = String(share);
+    };
+    shift(part(scene, 'earth'), 0, 14 * up + 230 * earth);
+    shift(part(scene, 'target'), 0, -150 * (1 - near));
+    shift(part(scene, 'craft'), 0, (1 - up) * 20 + Math.sin(time * 60) * rush * 0.6);
+    scene.querySelectorAll('[data-part="dust"] path').forEach((star, i) => {
       const { x, y, size } = STARS[i] ?? { x: 0, y: 0, size: 1 };
       star.setAttribute('d', `M${String(x)} ${(((y + gone * (0.25 + size * 0.3)) % (H + 40)) - 20).toFixed(1)}v${(0.1 + rush * 34 * size).toFixed(1)}`);
     });
@@ -102,26 +126,26 @@ const goStraight =
     }
     set('marks', 'd', marks);
     set('marks', 'opacity', 1 - 0.55 * rush);
-    const reading = part(svg, 'reading');
+    const reading = part(scene, 'reading');
     if (reading) reading.textContent = label(at);
     // The group's own place on the scale falls behind as the time-lapse begins.
     set('own', 'transform', `translate(0 ${String(MIDDLE + gone - 70)})`);
     set('own', 'opacity', kilometres >= target || gone < 82 ? 0 : 1);
-    set('scale', 'opacity', 1 - whole);
-    set('whole', 'opacity', whole);
-    set('sign', 'opacity', sign);
+    show('scale', 1 - whole);
+    show('whole', whole);
+    show('sign', sign);
   };
 
-const goInRow: Move = (svg, time) =>
-  svg.querySelectorAll('[data-ship]').forEach((ship, i, all) => {
+const goInRow: Move = (scene, time) =>
+  scene.querySelectorAll<SVGElement>('[data-part="ship"]').forEach((ship, i, all) => {
     const order = all.length - 1 - i;
     const come = Math.max(0, Math.min(1, time * 2.4 - order * 0.1));
     const left = (1 - come) ** 2;
-    ship.setAttribute('transform', `translate(${String(left * 150)} ${String(left * -88)})`);
-    ship.setAttribute('opacity', String(Math.min(1, come * 3)));
+    shift(ship, left * 150, left * -88);
+    ship.style.opacity = String(Math.min(1, come * 3));
   });
 
-const goWarp: Move = (svg, time) => part(svg, 'craft')?.setAttribute('transform', `translate(${String((1 - time) ** 3 * W)} 0)`);
+const goWarp: Move = (scene, time) => shift(part(scene, 'craft'), (1 - time) ** 3 * W, 0);
 
 /** How long each kind plays (ms). */
 const TIME = { round: 2800, line: 7000, row: 2600, time: 2000 } as const;
@@ -138,14 +162,14 @@ export interface SceneWords {
  * rush past, and the whole way at the end shows the group's place on it, true to scale.
  */
 export function SpaceScene({ comparison, kilometres, play, words, onShare }: { readonly comparison: Comparison; readonly kilometres: number; readonly play: boolean; readonly words: SceneWords; /** How much of the group's kilometres has been travelled (0 to 1), as it plays. */ readonly onShare: (share: number) => void }) {
-  const svg = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const latest = useRef({ words, onShare });
   useEffect(() => {
     latest.current = { words, onShare };
   });
   const { key, kind, km } = comparison;
   useEffect(() => {
-    const picture = svg.current;
+    const picture = box.current;
     if (!picture) return undefined;
     const move = kind === 'round' ? goRound(kilometres / km) : kind === 'line' ? goStraight(kilometres, km, (at) => latest.current.words.km(at)) : kind === 'row' ? goInRow : goWarp;
     const show = (time: number) => {
@@ -161,48 +185,61 @@ export function SpaceScene({ comparison, kilometres, play, words, onShare }: { r
       started ??= now;
       const time = Math.min(1, (now - started) / TIME[kind]);
       show(time);
+      // The flame burns only on the way: a flame for ever would keep the phone drawing for ever.
+      picture.classList.toggle('flying', time < 1);
       if (time < 1) frame = requestAnimationFrame(draw);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      picture.classList.remove('flying');
+    };
   }, [key, kind, km, kilometres, play]);
 
   const own = BOTTOM - (BOTTOM - TOP) * Math.min(1, kilometres / km);
   return (
-    <svg ref={svg} className="space-scene" viewBox={`0 0 ${String(W)} ${String(H)}`} aria-hidden="true">
-      <g data-part="dust" stroke="#fff" strokeLinecap="round">
-        {STARS.map(({ x, y, size }, i) => (
-          <path key={i} d={`M${String(x)} ${String(y)}v.1`} strokeWidth={size} opacity={size * 0.6} />
-        ))}
-      </g>
+    <div ref={box} className="space-scene" aria-hidden="true">
+      <svg className="space-sky" viewBox={`0 0 ${String(W)} ${String(H)}`}>
+        <g data-part="dust" stroke="#fff" strokeLinecap="round">
+          {STARS.map(({ x, y, size }, i) => (
+            <path key={i} d={`M${String(x)} ${String(y)}v.1`} strokeWidth={size} opacity={size * 0.6} />
+          ))}
+        </g>
+      </svg>
       {kind === 'round' && (
         <>
-          <Art name={key} x={ROUND.x} y={ROUND.y} size={key === 'saturn' || key === 'ds9' ? 80 : 86} />
-          <circle cx={ROUND.x} cy={ROUND.y} r={ROUND.r} fill="none" stroke="#ffffff40" strokeWidth="3" />
-          <circle data-part="trail" cx={ROUND.x} cy={ROUND.y} r={ROUND.r} fill="none" stroke="#7cc0ff" strokeWidth="3.6" strokeLinecap="round" pathLength="1" strokeDasharray="0 2" transform={`rotate(-90 ${String(ROUND.x)} ${String(ROUND.y)})`} />
-          <g data-part="craft">
-            {key === 'earth' ? (
-              <Plane />
-            ) : (
-              <g transform="rotate(90) scale(0.72)">
-                <Rocket />
-              </g>
-            )}
-          </g>
+          <Layer name="planet">
+            <Art name={key} x={ROUND.x} y={ROUND.y} size={key === 'saturn' || key === 'ds9' ? 80 : 86} />
+            <circle cx={ROUND.x} cy={ROUND.y} r={ROUND.r} fill="none" stroke="#ffffff40" strokeWidth="3" />
+          </Layer>
+          <Layer name="orbit">
+            <circle data-part="trail" cx={ROUND.x} cy={ROUND.y} r={ROUND.r} fill="none" stroke="#7cc0ff" strokeWidth="3.6" strokeLinecap="round" pathLength="1" strokeDasharray="0 2" transform={`rotate(-90 ${String(ROUND.x)} ${String(ROUND.y)})`} />
+          </Layer>
+          <Layer name="craft">
+            <g transform={`translate(${String(ROUND.x)} ${String(ROUND.y - ROUND.r)})`}>
+              {key === 'earth' ? (
+                <Plane />
+              ) : (
+                <g transform="rotate(90) scale(0.72)">
+                  <Rocket />
+                </g>
+              )}
+            </g>
+          </Layer>
         </>
       )}
       {kind === 'line' && (
         <>
-          <g data-part="earth">
+          <Layer name="earth">
             <circle cx={X} cy={H + 92} r="128" className="space-air" />
             <Art name="earth" x={X} y={H + 92} size={300} turn={62} />
-          </g>
-          <g data-part="target">{FLAT.has(key) ? <Art name={key} x={X + 4} y={34} size={82} /> : <Art name={key} x={X - 4} y={-30} size={key === 'saturn' ? 190 : 170} />}</g>
-          <g data-part="craft">
-            <g transform="scale(1.15)">
+          </Layer>
+          <Layer name="target">{FLAT.has(key) ? <Art name={key} x={X + 4} y={34} size={82} /> : <Art name={key} x={X - 4} y={-30} size={key === 'saturn' ? 190 : 170} />}</Layer>
+          <Layer name="craft">
+            <g transform={`translate(${String(X)} ${String(H * 0.55)}) scale(1.15)`}>
               <Rocket />
             </g>
-          </g>
-          <g data-part="scale">
+          </Layer>
+          <Layer name="scale">
             <path d={`M${String(SCALE)} 0V${String(H)}`} stroke="#ffffff80" strokeWidth="1.5" />
             <path data-part="marks" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
             <g data-part="own" opacity="0">
@@ -213,8 +250,8 @@ export function SpaceScene({ comparison, kilometres, play, words, onShare }: { r
             </g>
             <text data-part="reading" x={SCALE - 10} y={MIDDLE + 3} textAnchor="end" />
             <path d={`M${String(SCALE - 8)} ${String(MIDDLE)}h16`} stroke="#ffd23f" strokeWidth="2" strokeLinecap="round" />
-          </g>
-          <g data-part="whole" opacity="0">
+          </Layer>
+          <Layer name="whole">
             <path d={`M${String(SCALE)} ${String(TOP)}V${String(BOTTOM)}`} stroke="#ffffff60" strokeWidth="3" strokeLinecap="round" />
             <path d={`M${String(SCALE)} ${String(BOTTOM)}V${String(own)}`} stroke="#7cc0ff" strokeWidth="3.6" strokeLinecap="round" />
             {[0, 0.25, 0.5, 0.75, 1].map((quarter) => (
@@ -232,33 +269,35 @@ export function SpaceScene({ comparison, kilometres, play, words, onShare }: { r
                 </text>
               </>
             )}
-          </g>
-          <g data-part="sign" opacity="0">
+          </Layer>
+          <Layer name="sign">
             <path d={`M10 ${String(H - 19)}l6 4.500-6 4.500zM16.500 ${String(H - 19)}l6 4.500-6 4.500z`} fill="#ffd23f" />
             <text x="26" y={H - 11}>
               {words.lapse}
             </text>
-          </g>
+          </Layer>
         </>
       )}
       {kind === 'row' &&
         chain(key)
           .toReversed()
           .map(({ x, y, size }, i) => (
-            <g key={i} data-ship>
+            <Layer key={i} name="ship">
               <Art name={key} x={x} y={y} size={size} />
-            </g>
+            </Layer>
           ))}
       {kind === 'time' && (
         <>
-          {[0.24, 0.34, 0.45, 0.56, 0.66, 0.74].map((y, i) => (
-            <rect key={y} x={W * 0.42 + (i % 3) * 9} y={H * y} width={W * 0.62} height={1.6 + (i % 3)} rx="1.5" className="space-warp" opacity={0.45 + (i % 3) * 0.2} />
-          ))}
-          <g data-part="craft">
+          <Layer name="warp">
+            {[0.24, 0.34, 0.45, 0.56, 0.66, 0.74].map((y, i) => (
+              <rect key={y} x={W * 0.42 + (i % 3) * 9} y={H * y} width={W * 0.62} height={1.6 + (i % 3)} rx="1.5" className="space-warp" opacity={0.45 + (i % 3) * 0.2} />
+            ))}
+          </Layer>
+          <Layer name="craft">
             <Art name={key} x={66} y={H / 2} size={108} />
-          </g>
+          </Layer>
         </>
       )}
-    </svg>
+    </div>
   );
 }
