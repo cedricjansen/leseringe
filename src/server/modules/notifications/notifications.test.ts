@@ -155,7 +155,7 @@ describe('FR-NOTIF-001: who hears what', () => {
     sent = [];
     await call(ben, 'POST', `/books/${bookId}/finish`, { rating: 5 });
     await settle();
-    expect(sent.map((s) => [s.device.endpoint, s.message.title])).toEqual([[devices.ada.endpoint, 'Ben hat ein Buch beendet']]);
+    expect(sent.map((s) => [s.device.endpoint, s.message.title])).toEqual([[devices.ada.endpoint, 'Ben hat ein Buch gelesen']]);
   });
 
   it('tells an entry\'s owner of a reaction, but not of their own, and the same news only once an hour', async () => {
