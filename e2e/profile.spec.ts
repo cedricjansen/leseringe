@@ -103,7 +103,7 @@ test('FR-PROF-001, FR-PROF-004, NFR-UI-003: the group\'s season together; member
   await page.locator('.cover-item', { hasText: 'Pachinko' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pachinko' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to Group' }).click();
+  await page.getByRole('button', { name: 'Back to Ben' }).click();
   await page.getByRole('button', { name: 'Back to Book Club' }).click();
   await expect(page.getByRole('main').getByRole('button', { name: /^Ben/ })).toBeVisible();
   await ben.context().close();
