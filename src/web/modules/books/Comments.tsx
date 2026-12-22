@@ -4,6 +4,7 @@ import { api } from '../../core/api.ts';
 import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
+import { useSession } from '../../core/session.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { bodyParts, decodeMentions, encodeMentions, type Person } from './mentions.ts';
 import { MentionField } from './MentionField.tsx';
@@ -27,6 +28,15 @@ export interface Comment {
 
 /** FR-BOARD-003, FR-BOARD-008: a start, a finish or a milestone. */
 type Kind = 'started' | 'finished' | 'ring' | 'rings';
+
+/** One entry's comments: the book entry, what happened, and on the book's page whose it is. */
+export interface EntryRef {
+  readonly bookId: string;
+  readonly kind: Kind;
+  readonly owner?: Person;
+}
+
+const pathOf = (entry: EntryRef) => `books/${entry.bookId}/comments/${entry.kind}`;
 
 /** FR-COMMENT-001: the app's limit, also kept by the server (NFR-SEC-004). */
 export const COMMENT_MAX = 1000;
@@ -86,7 +96,7 @@ export function EntryActions({
         </button>
         {bookmark}
       </div>
-      {open && <Thread bookId={bookId} kind={kind} onCount={setCount} {...(onPerson ? { onPerson } : {})} />}
+      {open && <Thread entries={[{ bookId, kind }]} onCount={setCount} {...(onPerson ? { onPerson } : {})} />}
     </>
   );
 }
@@ -123,22 +133,23 @@ function CommentBody({ comment, onPerson }: { readonly comment: Comment; readonl
   );
 }
 
+/** FR-COMMENT-003: with several entries, their comments are one conversation; the first takes new ones. */
 export function Thread({
-  bookId,
-  kind,
+  entries,
   onCount,
   onPerson,
   all = false,
 }: {
-  readonly bookId: string;
-  readonly kind: Kind;
+  readonly entries: readonly [EntryRef, ...EntryRef[]];
   readonly onCount?: (count: number) => void;
   readonly onPerson?: (person: Person) => void;
   readonly all?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { ask, dialog } = useConfirm();
-  const [comments, setComments] = useState<readonly Comment[] | null>(null);
+  const { user } = useSession();
+  // Each entry's comments by its address: the server answers a change with that entry's list.
+  const [lists, setLists] = useState<ReadonlyMap<string, readonly Comment[]> | null>(null);
   const [failed, setFailed] = useState(false);
   const [showAll, setShowAll] = useState(all);
   const [draft, setDraft] = useState('');
@@ -146,27 +157,32 @@ export function Thread({
   const [editing, setEditing] = useState<{ id: string; body: string; chosen: readonly Person[] } | null>(null);
   // FR-COMMENT-008: the people chosen after "@" in the field, and whom one may mention here.
   const [chosen, setChosen] = useState<readonly Person[]>([]);
-  const [people, setPeople] = useState<readonly Person[] | null>(null);
-  const asking = useRef(false);
+  const [peopleOf, setPeopleOf] = useState<ReadonlyMap<string, readonly Person[]>>(new Map());
+  const asking = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const editField = useRef<HTMLTextAreaElement>(null);
-  const path = `books/${bookId}/comments/${kind}`;
+  const paths = entries.map(pathOf);
+  const addresses = paths.join(' ');
+  /** The entry a shown comment is on. */
+  const pathWith = (id: string) => paths.find((p) => lists?.get(p)?.some((c) => c.id === id)) ?? pathOf(entries[0]);
+  // A reply joins the comment it answers; a new comment goes to the first entry.
+  const path = replyTo ? pathWith(replyTo.id) : pathOf(entries[0]);
   const refresh = useRefresh();
 
-  const shown = (list: readonly Comment[]) => {
-    setComments(list);
+  const shown = (at: string, list: readonly Comment[]) => {
+    setLists((current) => new Map(current).set(at, list));
     onCount?.(list.filter((c) => !c.deleted).length);
   };
 
   useEffect(() => {
     let current = true;
-    void api<{ comments: Comment[] }>('GET', path)
-      .then((result) => {
+    void Promise.all(addresses.split(' ').map(async (at) => ({ at, result: await api<{ comments: Comment[] }>('GET', at) })))
+      .then((answers) => {
         if (!current) return;
-        if (result.ok) shown(result.data.comments);
-        else setFailed(true);
+        setFailed(answers.some(({ result }) => !result.ok));
+        for (const { at, result } of answers) if (result.ok) shown(at, result.data.comments);
       })
       .catch(() => current && setFailed(true));
     return () => {
@@ -174,16 +190,17 @@ export function Thread({
     };
     // `shown` only sets state; the thread is asked for when its address changes, or on a pull.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, refresh]);
+  }, [addresses, refresh]);
 
-  const needPeople = () => {
-    if (asking.current) return;
-    asking.current = true;
-    void api<{ people: Person[] }>('GET', `${path}/people`)
-      .then((result) => result.ok && setPeople(result.data.people))
+  // Who can be mentioned depends on whose entry it is.
+  const needPeople = (at: string) => {
+    if (asking.current.has(at)) return;
+    asking.current.add(at);
+    void api<{ people: Person[] }>('GET', `${at}/people`)
+      .then((result) => result.ok && setPeopleOf((current) => new Map(current).set(at, result.data.people)))
       .catch(() => undefined)
       .finally(() => {
-        asking.current = false;
+        asking.current.delete(at);
       });
   };
 
@@ -199,7 +216,7 @@ export function Thread({
       setError(true);
       return;
     }
-    shown(result.data.comments);
+    shown(path, result.data.comments);
     setDraft('');
     setChosen([]);
     setReplyTo(null);
@@ -213,7 +230,7 @@ export function Thread({
     const result = await api<{ comments: Comment[] }>('PUT', `books/comments/${editing.id}`, { body: encodeMentions(editing.body.trim(), editing.chosen) }).catch(() => null);
     setBusy(false);
     if (result?.ok) {
-      shown(result.data.comments);
+      shown(pathWith(editing.id), result.data.comments);
       setEditing(null);
     } else setError(true);
   };
@@ -221,7 +238,7 @@ export function Thread({
   const remove = async (comment: Comment) => {
     if (!(await ask({ message: t('books.comments.confirmDelete'), confirm: t('books.comments.delete'), danger: true }))) return;
     const result = await api<{ comments: Comment[] }>('DELETE', `books/comments/${comment.id}`).catch(() => null);
-    if (result?.ok) shown(result.data.comments);
+    if (result?.ok) shown(pathWith(comment.id), result.data.comments);
     else setError(true);
   };
 
@@ -240,13 +257,23 @@ export function Thread({
       </p>
     );
   }
-  if (!comments) {
+  if (!lists) {
     return (
       <Skeleton className="thread">
         <BoneList count={1} lead="avatar" />
       </Skeleton>
     );
   }
+  const comments = paths
+    .flatMap((at) => lists.get(at) ?? [])
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const spread = paths.filter((at) => (lists.get(at)?.length ?? 0) > 0).length > 1;
+  /** FR-COMMENT-003: whose entry a comment is on, where that is not plain from its writer. */
+  const place = (comment: Comment) => {
+    const owner = spread ? entries.find((entry) => pathOf(entry) === pathWith(comment.id))?.owner : undefined;
+    if (!owner || owner.id === comment.user.id) return null;
+    return <span className="sub">{owner.id === user.id ? t('books.comments.onYours') : t('books.comments.onEntry', { name: owner.displayName })}</span>;
+  };
   const earlier = showAll ? 0 : Math.max(0, comments.length - SHOWN_AT_FIRST);
   return (
     <section className="thread" aria-label={t('books.comments.title')}>
@@ -268,6 +295,7 @@ export function Thread({
                     <time className="sub" dateTime={comment.createdAt}>
                       {when.format(new Date(comment.createdAt))}
                     </time>
+                    {place(comment)}
                     {comment.edited && <span className="sub">{t('books.comments.edited')}</span>}
                   </div>
                   {comment.answers && (
@@ -288,8 +316,8 @@ export function Thread({
                         onChange={(body) => setEditing({ ...editing, body })}
                         chosen={editing.chosen}
                         onChosen={(next) => setEditing({ ...editing, chosen: next })}
-                        people={people}
-                        onNeedPeople={needPeople}
+                        people={peopleOf.get(pathWith(comment.id)) ?? null}
+                        onNeedPeople={() => needPeople(pathWith(comment.id))}
                       />
                       <div className="comment-tools">
                         <button type="button" className="link small" onClick={() => setEditing(null)}>
@@ -350,8 +378,8 @@ export function Thread({
             onChange={setDraft}
             chosen={chosen}
             onChosen={setChosen}
-            people={people}
-            onNeedPeople={needPeople}
+            people={peopleOf.get(path) ?? null}
+            onNeedPeople={() => needPeople(path)}
           />
           <button type="submit" className="primary small send" aria-label={t('books.comments.send')} disabled={busy || !draft.trim()}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
