@@ -6,6 +6,7 @@
   "app.loading": "Wird geladen …",
   "app.offline": "Keine Verbindung. Bitte versuche es noch einmal.",
   "app.retry": "Erneut versuchen",
+  "app.broken": "Diese Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
   "tab.activity": "Aktivität",
   "tab.map": "Karte",
   "tab.add": "Neu",

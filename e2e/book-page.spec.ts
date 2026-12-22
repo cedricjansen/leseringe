@@ -37,6 +37,9 @@ test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007: a book\'s page from Ac
   await expect(page.getByRole('heading', { level: 1, name: 'Ben' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Pachinko' }).click();
 
+  await expect(page).toHaveURL(/\/activity\/book\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Pachinko' })).toBeVisible();
+
   // The address can be shared: it opens the same page, and Back leads to the tab.
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Pachinko' })).toBeVisible();

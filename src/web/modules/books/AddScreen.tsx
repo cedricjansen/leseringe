@@ -59,6 +59,8 @@ interface Found {
 const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
 const NOTE_MAX = 500;
+/** As much of a typed title as a button names. */
+const NAMED_MAX = 40;
 /** FR-BOOK-009: at most one request per 300 ms of typing. */
 const SEARCH_DELAY_MS = 300;
 
@@ -624,7 +626,7 @@ export function AddScreen() {
               </button>
             )}
             <button type="button" className="nav-action glass" onClick={ownBook}>
-              {kind === 'text' ? t('books.ownNamed', { title: typed }) : t('books.ownPlain')}
+              {kind === 'text' ? t('books.ownNamed', { title: typed.length > NAMED_MAX ? `${typed.slice(0, NAMED_MAX).trimEnd()}…` : typed }) : t('books.ownPlain')}
             </button>
           </div>
         </div>

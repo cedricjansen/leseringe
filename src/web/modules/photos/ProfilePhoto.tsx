@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { api } from '../../core/api.ts';
 import { Avatar, usePhotoVersions } from '../../core/avatar.tsx';
+import { CameraBadge } from '../../core/CameraBadge.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useSession } from '../../core/session.ts';
@@ -87,9 +88,13 @@ export function ProfilePhoto() {
 
   return (
     <div className="profile-photo">
-      <Avatar user={user} size="large" />
+      {/* The photo itself is the largest target: a tap on it, or on its badge, picks a picture. */}
+      <label htmlFor={input} className={`photo-pick${busy ? ' disabled' : ''}`}>
+        <Avatar user={user} size="large" />
+        <CameraBadge />
+      </label>
       <div className="photo-actions">
-        <input id={input} className="visually-hidden" type="file" accept="image/*" disabled={busy} onChange={(event) => void choose(event)} />
+        <input id={input} className="visually-hidden" type="file" accept="image/*" aria-label={t(has ? 'photos.change' : 'photos.add')} disabled={busy} onChange={(event) => void choose(event)} />
         <label htmlFor={input} className={`link${busy ? ' disabled' : ''}`}>
           {busy ? t('photos.saving') : t(has ? 'photos.change' : 'photos.add')}
         </label>

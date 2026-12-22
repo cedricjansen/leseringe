@@ -6,6 +6,7 @@
   "app.loading": "Hleður…",
   "app.offline": "Engin nettenging. Reyndu aftur.",
   "app.retry": "Reyna aftur",
+  "app.broken": "Ekki tókst að hlaða þessa síðu. Athugaðu nettenginguna og reyndu aftur.",
   "tab.activity": "Virkni",
   "tab.map": "Kort",
   "tab.add": "Nýtt",

@@ -25,6 +25,7 @@
   "nothingIncomplete": "Nothing found, but one of our book sources isn’t responding. Try again later or add the book yourself.",
   "ownPlain": "Add it yourself",
   "retry": "Try again",
+  "quoted": "“{text}”",
   "ownNamed": "Add “{title}” yourself",
   "searchFailed": "Book search isn’t available right now.",
   "own": "Book not found? Add your own",

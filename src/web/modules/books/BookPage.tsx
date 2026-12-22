@@ -236,7 +236,7 @@ export function BookPage({ book, back }: BookPageProps) {
                           .join(' · ')}
                       </span>
                       {reader.rating !== null && <StarLine rating={reader.rating} />}
-                      {reader.review && <span className="review">“{reader.review}”</span>}
+                      {reader.review && <span className="review">{t('books.quoted', { text: reader.review })}</span>}
                     </span>
                   </>
                 );

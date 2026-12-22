@@ -1,7 +1,8 @@
 import { forgetLinks, pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
-import { api, type AppInfo, type Session, type User } from './core/api.ts';
+import { onRefused, api, type AppInfo, type Session, type User } from './core/api.ts';
+import { ScreenBoundary } from './core/ScreenBoundary.tsx';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
 import { useCollapseOnScroll } from './core/collapse.ts';
 import { TabIcon } from './core/icons.tsx';
@@ -182,6 +183,25 @@ export function App({
     });
   }, []);
   const user = session?.user ?? null;
+  // The session ended elsewhere (it ran out, or the password was changed): show the sign-in screen,
+  // not an error on every tab. A 401 can mean other things too, so the server is asked first.
+  const signedInId = user?.id;
+  useEffect(() => {
+    if (!signedInId) return undefined;
+    let asking = false;
+    return onRefused(() => {
+      if (asking) return;
+      asking = true;
+      void loadSession()
+        .then((now) => {
+          if (!now.user) signedOut();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          asking = false;
+        });
+    });
+  }, [signedInId, loadSession, signedOut]);
   const sessionValue = useMemo(
     () => (user ? { user, update: (next: User) => setSession((current) => ({ ...current, user: next })), signedOut } : null),
     [user, signedOut],
@@ -261,13 +281,15 @@ export function App({
               {!subpage && tab === 'activity' && <InstallBanner />}
               <CoveredContext.Provider value={over !== null}>
                 <div className="beneath" hidden={over !== null}>
-                  {Screen ? (
-                    <Screen />
-                  ) : (
-                    <ProfilePhotoContext.Provider value={profilePhoto}>
-                      <MeScreen sections={meSections} settings={{ sections: settingsSections, end: settingsEnd, version, repository }} />
-                    </ProfilePhotoContext.Provider>
-                  )}
+                  <ScreenBoundary>
+                    {Screen ? (
+                      <Screen />
+                    ) : (
+                      <ProfilePhotoContext.Provider value={profilePhoto}>
+                        <MeScreen sections={meSections} settings={{ sections: settingsSections, end: settingsEnd, version, repository }} />
+                      </ProfilePhotoContext.Provider>
+                    )}
+                  </ScreenBoundary>
                 </div>
               </CoveredContext.Provider>
               {layers.map((layer, i) => (

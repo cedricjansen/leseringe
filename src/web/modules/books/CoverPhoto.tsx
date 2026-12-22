@@ -1,15 +1,9 @@
 import { useId, useState, type ChangeEvent } from 'react';
+import { Camera } from '../../core/CameraBadge.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { Sheet } from '../../core/Sheet.tsx';
 import { BookCover, isCoverPhoto } from './BookCover.tsx';
 import { CornerEditor } from './CornerEditor.tsx';
-
-const Camera = ({ size }: { readonly size: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 8h4l1.6-2.5h6.8L17 8h4v11H3z" />
-    <circle cx="12" cy="13" r="3.6" />
-  </svg>
-);
 
 /**
  * FR-BOOK-018: a book's cover with a camera badge: photograph the cover, or choose a photo, pull

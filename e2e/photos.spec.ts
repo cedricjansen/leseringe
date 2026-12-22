@@ -13,7 +13,8 @@ test('FR-PROF-002, FR-ACC-006, NFR-SEC-010: a profile photo set in "Edit profile
   await signUp(page, 'Ada');
   await startBook(page, { title: 'Der Schwarm', ring: 'europe', country: 'DE' });
   await page.goto('/me');
-  await page.getByRole('button', { name: 'Edit profile' }).click();
+  // The photo itself, with its camera badge, leads there as well as the button.
+  await page.getByRole('button', { name: 'Your profile photo' }).click();
   const card = page.getByRole('dialog', { name: 'Edit profile' });
   // Without a photo: the initial.
   await expect(card.locator('span.avatar')).toHaveText('A');

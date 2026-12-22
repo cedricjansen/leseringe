@@ -37,6 +37,13 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' 
   }
 }
 
+/** FR-ACC-002: told whenever the server refuses for want of a session, e.g. one ended elsewhere. */
+const refusedListeners = new Set<() => void>();
+export function onRefused(listener: () => void): () => void {
+  refusedListeners.add(listener);
+  return () => refusedListeners.delete(listener);
+}
+
 async function ask<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>> {
   const response = await fetch(`/api/${path}`, {
     method,
@@ -50,6 +57,7 @@ async function ask<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path:
   } catch {
     data = { error: 'unexpected' };
   }
+  if (response.status === 401) for (const listener of refusedListeners) listener();
   return { ok: response.ok, status: response.status, data: data as T & { error?: string; retryAfter?: number } };
 }
 
