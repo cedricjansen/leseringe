@@ -126,9 +126,10 @@ describe('NFR-SEC-019: devices may only name a browser push service', () => {
   it('refuses other addresses and malformed keys', async () => {
     const ada = await person('Ada');
     const good = device();
+    // A key starts with the byte 4: one that is random throughout would be right once in 256 runs.
     for (const body of [
       { ...good, endpoint: 'https://169.254.169.254/latest', language: 'en' },
-      { ...good, keys: { ...good.keys, p256dh: randomBytes(65).toString('base64url') }, language: 'en' },
+      { ...good, keys: { ...good.keys, p256dh: Buffer.concat([Buffer.from([5]), randomBytes(64)]).toString('base64url') }, language: 'en' },
       { ...good, keys: { ...good.keys, auth: 'short' }, language: 'en' },
       { ...good, language: 'fr' },
       { ...good, language: 'en', extra: 1 },
