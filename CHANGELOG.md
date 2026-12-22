@@ -2,6 +2,28 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.4.0 (2026-12-22)
+
+### Features
+
+- group admins invite with a QR code on a ticket, remembered on their device
+- a finished book is celebrated: its ring spins into place with confetti
+- the kilometres travel through space, around planets or straight there with a time-lapse
+- the journey counts its kilometres and can show the shortest way
+- the timeline writes the five rings, pages end in grey rings, and books that stand up now and then
+- departure board, book tower, passport and the shortest route for the group
+- a reading journey on a dotted world map, and the regions still unexplored
+- group widgets below the members: reading now, pages and kilometres
+- a book needs a country and its pages, entered with a dial when unknown
+
+### Fixes
+
+- the comment field's hint stays on one line; a round send arrow, and the field grows with the words
+- the celebration's own scrolling leaves the tab bar as it is
+- a small button for the shortest journey, so the map stays the main thing
+- a button offers the shortest journey instead of a switch
+- solid rings at the end of the timeline, without gaps or crossing lines
+
 ## 1.3.0 (2026-12-21)
 
 ### Features
