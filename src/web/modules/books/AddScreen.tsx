@@ -4,7 +4,8 @@ import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { transition } from '../../core/transition.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
-import { BookCover } from './BookCover.tsx';
+import { BookCover, isCoverPhoto } from './BookCover.tsx';
+import { CoverPhoto } from './CoverPhoto.tsx';
 import { onList, queryKind } from './searchQuery.ts';
 import { Scanner } from './Scanner.tsx';
 import { countryOptions } from './countries.ts';
@@ -41,7 +42,7 @@ const draftOf = (book: NextBook): Draft => ({
   author: book.author,
   coverUrl: book.coverUrl,
   isbn: book.isbn ?? null,
-  own: book.entry !== undefined && !book.author && !book.coverUrl && !book.isbn,
+  own: book.entry !== undefined && !book.author && (!book.coverUrl || isCoverPhoto(book.coverUrl)) && !book.isbn,
   ...(book.entry === undefined ? {} : { entry: book.entry }),
 });
 const choiceOf = (book: NextBook | null): CountryChoice | null => (book?.ring && book.country ? { ring: book.ring, code: book.country } : null);
@@ -95,6 +96,9 @@ export function AddScreen() {
   const [draft, setDraft] = useState<Draft>(
     suggested ? draftOf(suggested) : { title: '', author: '', coverUrl: null, isbn: null, own: true },
   );
+  // FR-BOOK-018: a photo of the cover: from one's groups, or the reader's own; null once taken away.
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const coverUrl = photo === undefined ? draft.coverUrl : photo;
   const [ring, setRing] = useState<string | null>(suggested?.ring ?? null);
   const [country, setCountry] = useState<CountryChoice | null>(choiceOf(suggested));
   // FR-BOOK-017: always shown, filled in with what the book services know.
@@ -164,8 +168,13 @@ export function AddScreen() {
     if (!lookUp) return undefined;
     let current = true;
     const query = new URLSearchParams({ title: lookUp.title, ...(lookUp.author ? { author: lookUp.author } : {}), ...(lookUp.isbn ? { isbn: lookUp.isbn } : {}) });
-    void api<{ details: { pages?: number } }>('GET', `books/details?${query.toString()}`)
-      .then((result) => (result.ok ? result.data.details.pages : undefined))
+    void api<{ details: { pages?: number }; coverUrl?: string | null }>('GET', `books/details?${query.toString()}`)
+      .then((result) => {
+        if (!result.ok) return undefined;
+        const { coverUrl: shared, details } = result.data;
+        if (current && shared && !lookUp.coverUrl) setPhoto((chosen) => (chosen === undefined ? shared : chosen));
+        return details.pages;
+      })
       .catch(() => undefined)
       .then((found) => {
         if (!current) return;
@@ -231,6 +240,7 @@ export function AddScreen() {
   const choose = (next: Draft, known: NextBook | null = null) =>
     transition('forward', () => {
       setDraft(next);
+      setPhoto(undefined);
       setRing(known?.ring ?? null);
       setCountry(choiceOf(known));
       setPages(known?.pages ?? null);
@@ -253,7 +263,7 @@ export function AddScreen() {
     if (busy || !title) return;
     setBusy(true);
     setError(null);
-    const kept = await addToList({ title, author: book.author?.trim() || null, coverUrl: book.coverUrl ?? null, isbn: book.isbn ?? null, note: note.trim() || null });
+    const kept = await addToList({ title, author: book.author?.trim() || null, coverUrl: book.coverUrl ?? null, noCover: step === 'details' && photo === null, isbn: book.isbn ?? null, note: note.trim() || null });
     setBusy(false);
     if (typeof kept === 'string') {
       if (step === 'details') setError(kept === 'full' ? 'books.list.full' : 'books.error');
@@ -270,11 +280,13 @@ export function AddScreen() {
     else type('');
   }
 
+  // Left out, the server uses a photo from one's groups if there is one; null says none is wanted.
+  const coverSent = photo === null ? null : (coverUrl ?? undefined);
   async function start(event: FormEvent) {
     event.preventDefault();
     const title = draft.title.trim();
     if (when === 'later') {
-      await keep(title, draft);
+      await keep(title, { ...draft, coverUrl });
       return;
     }
     if (busy || !title || !ring || !country || pagesMissing) return;
@@ -285,7 +297,7 @@ export function AddScreen() {
       title,
       ring,
       ...(author ? { author } : {}),
-      ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
+      ...(coverSent === undefined ? {} : { coverUrl: coverSent }),
       ...(draft.isbn ? { isbn: draft.isbn } : {}),
       country: country.code,
       ...(pages !== null ? { pages } : {}),
@@ -334,28 +346,31 @@ export function AddScreen() {
           </div>
         )}
         {draft.own ? (
-          <>
-            <input
-              className="field"
-              aria-label={t('books.title')}
-              placeholder={t('books.title')}
-              value={draft.title}
-              maxLength={TITLE_MAX}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              autoFocus
-            />
-            <input
-              className="field"
-              aria-label={t('books.author')}
-              placeholder={t('books.author')}
-              value={draft.author}
-              maxLength={AUTHOR_MAX}
-              onChange={(e) => setDraft({ ...draft, author: e.target.value })}
-            />
-          </>
+          <div className="chosen own-book">
+            <CoverPhoto title={draft.title} ring={ring} coverUrl={coverUrl} onChange={setPhoto} />
+            <div className="grow">
+              <input
+                className="field"
+                aria-label={t('books.title')}
+                placeholder={t('books.title')}
+                value={draft.title}
+                maxLength={TITLE_MAX}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                autoFocus
+              />
+              <input
+                className="field"
+                aria-label={t('books.author')}
+                placeholder={t('books.author')}
+                value={draft.author}
+                maxLength={AUTHOR_MAX}
+                onChange={(e) => setDraft({ ...draft, author: e.target.value })}
+              />
+            </div>
+          </div>
         ) : (
           <div className="chosen">
-            <BookCover title={draft.title} ring={ring} coverUrl={draft.coverUrl} />
+            {draft.coverUrl && !isCoverPhoto(draft.coverUrl) ? <BookCover title={draft.title} ring={ring} coverUrl={draft.coverUrl} /> : <CoverPhoto title={draft.title} ring={ring} coverUrl={coverUrl} onChange={setPhoto} />}
             <span className="grow">
               <b>{draft.title}</b>
               {draft.author && <span className="sub">{draft.author}</span>}

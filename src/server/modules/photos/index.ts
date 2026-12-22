@@ -1,14 +1,13 @@
 import { z } from 'zod';
+import { NotAPhotoError, UPLOAD_TYPES } from '../../core/image.ts';
 import { defineModule } from '../../core/module.ts';
 import { BINARY_BODY } from '../../core/security/schemas.ts';
 import { id } from '../../core/security/text.ts';
 import { peopleOf, sharesGroup } from '../groups/index.ts';
 import { photoOf, photoVersions, removePhoto, savePhoto } from './db/photos.ts';
-import { makePhoto, NotAPhotoError } from './image.ts';
+import { makePhoto } from './image.ts';
 
 const notFound = { error: 'not_found' };
-/** Types a browser may send; what the file really is, the server checks itself. */
-const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * Profile photos (T17, FR-PROF-002, NFR-SEC-010), under /api/photos. A photo is seen only by

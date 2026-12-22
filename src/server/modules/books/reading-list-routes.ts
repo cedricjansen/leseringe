@@ -3,12 +3,13 @@ import { z } from 'zod';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { peopleOf, sharesGroup } from '../groups/index.ts';
+import { cover, coverToKeep } from './cover-routes.ts';
 import { filledRings } from './db/books.ts';
 import { addToList, ownList, removeFromList, setNote, tickOff } from './db/reading-list.ts';
 import { MAX_PAGES } from './pages.ts';
 import { isCountryOf, RINGS, type Ring } from './regions.ts';
 import { currentSeason } from './seasons.ts';
-import { isAllowedCover, normalIsbn } from './sources.ts';
+import { normalIsbn } from './sources.ts';
 
 const note = text(LIMITS.review, { min: 0 });
 
@@ -35,7 +36,7 @@ export function readingListRoutes(scope: FastifyInstance, ctx: ModuleContext): v
         body: z.strictObject({
           title: text(LIMITS.title),
           author: text(LIMITS.author, { min: 0 }).optional(),
-          coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
+          coverUrl: cover.nullable().optional(),
           isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
           ring: z.enum(RINGS).optional(),
           country: z.string().regex(/^[A-Z]{2}$/).optional(),
@@ -46,16 +47,15 @@ export function readingListRoutes(scope: FastifyInstance, ctx: ModuleContext): v
       },
     },
     async (request, reply) => {
-      const body = request.body as { title: string; author?: string; coverUrl?: string; isbn?: string; ring?: Ring; country?: string; pages?: number; note?: string; from?: string };
+      const body = request.body as { title: string; author?: string; coverUrl?: string | null; isbn?: string; ring?: Ring; country?: string; pages?: number; note?: string; from?: string };
       if (body.country !== undefined && (body.ring === undefined || !isCountryOf(body.ring, body.country))) return reply.code(400).send({ error: 'invalid_input' });
       const user = me(request);
       // FR-GROUP-003: only someone sharing a group is remembered, and never oneself.
       const from = body.from !== undefined && body.from !== user && (await sharesGroup(ctx.db, user, body.from)) ? body.from : null;
+      const named = { title: body.title, author: body.author || null, isbn: body.isbn === undefined ? null : normalIsbn(body.isbn) };
       const result = await addToList(ctx.db, user, {
-        title: body.title,
-        author: body.author || null,
-        coverUrl: body.coverUrl ?? null,
-        isbn: body.isbn === undefined ? null : normalIsbn(body.isbn),
+        ...named,
+        coverUrl: await coverToKeep(ctx.db, user, named, body.coverUrl),
         ring: body.ring ?? null,
         country: body.country ?? null,
         pages: body.pages ?? null,

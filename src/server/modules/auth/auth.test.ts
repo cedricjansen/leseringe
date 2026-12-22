@@ -874,7 +874,7 @@ describe('FR-ACC-001: deleting one\'s account', () => {
     expect((await session(app, cookie)).user).toBeNull();
 
     expect(await count('SELECT 1 FROM users WHERE id = $1', [user.id])).toBe(0);
-    for (const table of ['books', 'reactions', 'photos', 'notification_settings', 'sessions', 'auth_accounts', 'memberships']) {
+    for (const table of ['books', 'reactions', 'photos', 'cover_photos', 'notification_settings', 'sessions', 'auth_accounts', 'memberships']) {
       expect(await count(`SELECT 1 FROM ${table} WHERE user_id = $1`, [user.id]), table).toBe(0);
     }
     expect(await count('SELECT 1 FROM books WHERE id = $1', [rows[0]?.id])).toBe(0);

@@ -124,7 +124,7 @@ describe('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007: a book\'s page', (
     const own = await read(ada, 'Quiet', null, null);
     const answer = await app.inject({ method: 'GET', url: `/api/books/${own}/details`, headers: { ...sameOrigin, 'x-test-user': ada } });
     expect(answer.statusCode).toBe(200);
-    expect(answer.json()).toEqual({ details: {} });
+    expect(answer.json()).toEqual({ details: {}, coverUrl: null });
   });
 
   it('FR-PAGE-002: kept details are used for a month, an empty answer for a day', async () => {
