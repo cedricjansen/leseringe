@@ -58,7 +58,7 @@ const searchKey = (query: string) => query.toLocaleLowerCase().replace(/\s+/gu, 
 
 /**
  * The Add tab (T10): search a book library or enter a book oneself, choose its ring and
- * country, add the pages where the book services know none, and start reading. As in the mockup's add sheet.
+ * country, check or enter its pages, and start reading. As in the mockup's add sheet.
  */
 export function AddScreen() {
   const { t, locale } = useI18n();
@@ -74,9 +74,9 @@ export function AddScreen() {
   );
   const [ring, setRing] = useState<string | null>(null);
   const [country, setCountry] = useState<CountryChoice | null>(null);
-  // FR-BOOK-017: the reader is asked for the pages only when the book services know none.
+  // FR-BOOK-017: always shown, filled in with what the book services know.
   const [pages, setPages] = useState<number | null>(null);
-  const [askPages, setAskPages] = useState(false);
+  const [foundPages, setFoundPages] = useState<number | 'waiting' | 'none'>('waiting');
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   // FR-BOOK-009: all of the user's books, to mark results already on the list.
@@ -125,15 +125,20 @@ export function AddScreen() {
     };
   }, [listed, refresh]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  // FR-BOOK-017: looked up as soon as the book is chosen, so the question comes early or not at all.
+  // FR-BOOK-017: looked up as soon as the book is chosen; what the reader entered meanwhile stays.
   const lookUp = step === 'details' && !draft.own ? draft : null;
   useEffect(() => {
     if (!lookUp) return undefined;
     let current = true;
     const query = new URLSearchParams({ title: lookUp.title, ...(lookUp.author ? { author: lookUp.author } : {}), ...(lookUp.isbn ? { isbn: lookUp.isbn } : {}) });
     void api<{ details: { pages?: number } }>('GET', `books/details?${query.toString()}`)
-      .then((result) => current && setAskPages(!result.ok || result.data.details.pages === undefined))
-      .catch(() => current && setAskPages(true));
+      .then((result) => (result.ok ? result.data.details.pages : undefined))
+      .catch(() => undefined)
+      .then((found) => {
+        if (!current) return;
+        setFoundPages(found ?? 'none');
+        if (found !== undefined) setPages((entered) => entered ?? found);
+      });
     return () => {
       current = false;
     };
@@ -191,7 +196,7 @@ export function AddScreen() {
       setRing(null);
       setCountry(null);
       setPages(null);
-      setAskPages(next.own);
+      setFoundPages(next.own ? 'none' : 'waiting');
       setError(null);
       setNotice(null);
       setStep('details');
@@ -200,10 +205,13 @@ export function AddScreen() {
 
   const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, locale) : []), [regions, locale]);
 
+  // While the services are still asked, the server can look the count up itself.
+  const pagesMissing = pages === null && (draft.own || foundPages !== 'waiting');
+
   async function start(event: FormEvent) {
     event.preventDefault();
     const title = draft.title.trim();
-    if (busy || !title || !ring || !country || (askPages && pages === null)) return;
+    if (busy || !title || !ring || !country || pagesMissing) return;
     setBusy(true);
     setError(null);
     const author = draft.author.trim();
@@ -214,13 +222,13 @@ export function AddScreen() {
       ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
       ...(draft.isbn ? { isbn: draft.isbn } : {}),
       country: country.code,
-      ...(askPages && pages !== null ? { pages } : {}),
+      ...(pages !== null ? { pages } : {}),
     }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
       // FR-BOOK-017: the services could not say after all.
       if (result?.data.error === 'pages_needed') {
-        setAskPages(true);
+        setFoundPages('none');
         return;
       }
       setError('books.error');
@@ -296,15 +304,13 @@ export function AddScreen() {
         />
         <p className="section-footer">{t('books.whereHelp')}</p>
 
-        {askPages && (
-          <>
-            <p className="section-title">{t('books.pages')}</p>
-            <PagesDial value={pages} onChange={setPages} />
-            <p className="section-footer">{t(draft.own ? 'books.pages.helpOwn' : 'books.pages.help')}</p>
-          </>
-        )}
+        <p className="section-title">{t('books.pages')}</p>
+        <PagesDial value={pages} onChange={setPages} />
+        <p className="section-footer" role="status">
+          {t(draft.own ? 'books.pages.helpOwn' : foundPages === 'waiting' ? 'books.pages.waiting' : foundPages === 'none' ? 'books.pages.help' : 'books.pages.found', { count: foundPages })}
+        </p>
 
-        <button type="submit" className="primary" disabled={busy || !ring || !country || !draft.title.trim() || (askPages && pages === null)}>
+        <button type="submit" className="primary" disabled={busy || !ring || !country || !draft.title.trim() || pagesMissing}>
           {t('books.start')}
         </button>
         <div role="alert" className="error">

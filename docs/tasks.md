@@ -75,5 +75,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T57 | Journey: kilometres count up as the plane travels; a button shows the shortest journey | FR-STATS-015 | T54, T55 | done |
 | T58 | Kilometres compared with things in space, around them or straight there with a time-lapse (look: docs/design/mockup-space.html) | FR-STATS-014 | T53 | done |
 | T59 | Invite button for group admins on the Group tab: a ticket with a QR code; the admin's device remembers the link (look: docs/design/mockup-celebration-qr.html) | FR-GROUP-014, FR-GROUP-015 | T30 | done |
+| T60 | Adding a book always shows its page count, filled in when the services know it | FR-BOOK-017 | T52 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |
