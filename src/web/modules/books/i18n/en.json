@@ -44,6 +44,8 @@
   "pages.none": "Not entered yet",
   "pages.help": "We found no page count, so please add it. Drag slowly for single pages, flick for hundreds.",
   "pages.helpOwn": "Drag slowly for single pages, flick for hundreds.",
+  "pages.found": "Found automatically: {count} pages. Change it if your edition differs.",
+  "pages.waiting": "Looking up the page count …",
   "noCountry": "No country",
   "start": "Start reading",
   "started": "“{title}” is on your list now. Enjoy reading!",

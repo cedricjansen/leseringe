@@ -7,7 +7,7 @@ async function choose(page: Page, country: string): Promise<void> {
   await page.getByRole('option', { name: country }).click();
 }
 
-test('FR-BOOK-017: pages are asked for only when the services know none; the dial goes slowly by one and fast by many', async ({ page }) => {
+test('FR-BOOK-017: pages always show, filled in when the services know them; the dial goes slowly by one and fast by many', async ({ page }) => {
   await signUp(page);
   await page.route('**/api/books/search?**', (route) =>
     route.fulfill({ json: { failed: false, results: ['Known', 'Unknown'].map((title) => ({ title, author: null, coverUrl: null, year: null, isbn: null })) } }),
@@ -20,7 +20,15 @@ test('FR-BOOK-017: pages are asked for only when the services know none; the dia
   await answered;
   await choose(page, 'Germany');
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeEnabled();
-  await expect(page.getByLabel('Pages', { exact: true })).toHaveCount(0);
+  // Filled in, named as found, and changeable for another edition.
+  await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('321');
+  await expect(page.getByText('Found automatically: 321 pages.')).toBeVisible();
+  await page.getByLabel('Pages', { exact: true }).fill('340');
+  const started = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/books'));
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  expect((await started).postDataJSON()).toMatchObject({ title: 'Known', pages: 340 });
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('nown');
+  await page.getByRole('button', { name: /^Known/ }).click();
 
   await page.locator('.nav-back').click();
   await page.getByRole('button', { name: 'Unknown', exact: true }).click();
@@ -34,7 +42,8 @@ test('FR-BOOK-017: pages are asked for only when the services know none; the dia
   await expect(start).toBeEnabled();
 
   const dial = page.getByRole('slider', { name: 'Page dial' });
-  await dial.scrollIntoViewIfNeeded();
+  // Clear of the row of the book being read, which floats above the tab bar.
+  await dial.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const box = await dial.boundingBox();
   if (!box) throw new Error('No dial.');
   const x = box.x + box.width / 2;

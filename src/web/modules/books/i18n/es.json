@@ -44,6 +44,8 @@
   "pages.none": "Sin indicar",
   "pages.help": "No encontramos el número de páginas; agrégalo, por favor. Arrastra despacio para ir de una en una, desliza rápido para avanzar cientos.",
   "pages.helpOwn": "Arrastra despacio para ir de una en una, desliza rápido para avanzar cientos.",
+  "pages.found": "Encontrado automáticamente: {count} páginas. Cámbialo si tu edición es distinta.",
+  "pages.waiting": "Buscando el número de páginas …",
   "noCountry": "Sin país",
   "start": "Empezar a leer",
   "started": "“{title}” ya está en tu lista. ¡Disfruta la lectura!",

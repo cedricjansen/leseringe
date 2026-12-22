@@ -44,6 +44,8 @@
   "pages.none": "Noch nicht eingetragen",
   "pages.help": "Wir haben keine Seitenzahl gefunden, bitte trag sie ein. Langsam ziehen für einzelne Seiten, wischen für Hunderte.",
   "pages.helpOwn": "Langsam ziehen für einzelne Seiten, wischen für Hunderte.",
+  "pages.found": "Automatisch gefunden: {count} Seiten. Ändere es, wenn deine Ausgabe abweicht.",
+  "pages.waiting": "Die Seitenzahl wird gesucht …",
   "noCountry": "Kein Land",
   "start": "Lesen beginnen",
   "started": "„{title}“ steht jetzt auf deiner Liste. Viel Spaß beim Lesen!",
