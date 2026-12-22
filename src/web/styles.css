@@ -4110,8 +4110,8 @@ blockquote.answers {
   margin-bottom: 12px;
 }
 
-.page-thread > .sub {
-  margin: 0;
+.page-thread .thread {
+  margin-top: 0;
 }
 
 /* NFR-UX-009: pull to refresh. The screen follows the finger; the rings draw in above it. */

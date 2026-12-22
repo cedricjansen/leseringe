@@ -98,7 +98,6 @@ test('FR-COMMENT-007, FR-COMMENT-003: the last two show first; the book page gat
   await page.getByRole('main').getByRole('button', { name: 'Momo', exact: true }).first().click();
   const thread = page.locator('.page-thread');
   await expect(thread).toHaveCount(1);
-  await expect(thread).toContainText('Ben · finished it');
   await expect(thread.locator('.comment-body')).toHaveText(['One', 'Two', 'Three']);
   await ben.context().close();
 });
@@ -126,4 +125,60 @@ test('NFR-UX-004: the comment field shows its hint on one line in every language
     await field.fill('One line of words after another, more than fit beside the button');
     expect(await field.evaluate((el) => el.clientHeight)).toBeGreaterThan(height + 15);
   }
+});
+
+test('FR-COMMENT-003: a book several people read has one conversation: one list by time, one field, replies stay with their entry', async ({ page, browser }) => {
+  await signUp(page, 'Ada');
+  const link = await groupLink(page, 'Readers');
+  const context = await browser.newContext(devices['iPhone 15']);
+  const ben = await context.newPage();
+  await signUp(ben, 'Ben', link);
+  const his = await startBook(ben, { title: 'Pachinko', ring: 'asia' });
+  await finishBook(ben, his);
+  const mine = await startBook(page, { title: 'Pachinko', ring: 'asia' });
+  await finishBook(page, mine);
+  const on = (book: string) => async () => ((await (await page.request.get(`/api/books/${book}/comments/finished`)).json()) as { comments: { body: string }[] }).comments.map((c) => c.body);
+
+  // The one field is there before the first comment; opened from Ben's entry, it writes there.
+  await page.goto(`/activity/book/${his}`);
+  const thread = page.locator('.page-thread');
+  const field = thread.getByRole('textbox', { name: 'Write a comment' });
+  await expect(field).toHaveCount(1);
+  await field.fill('First, to Ben');
+  await thread.getByRole('button', { name: 'Send' }).click();
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben']);
+  // On a single entry nobody needs to be told whose it is.
+  await expect(thread.getByText('on Ben’s entry')).toHaveCount(0);
+
+  // Opened from Ada's entry: the same conversation, new comments go to hers.
+  await page.goto(`/activity/book/${mine}`);
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben']);
+  await field.fill('Second, on mine');
+  await thread.getByRole('button', { name: 'Send' }).click();
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, on mine']);
+  await expect(thread.getByText('on Ben’s entry')).toHaveCount(1);
+
+  // A reply joins the entry of the comment it answers, wherever the page was opened from.
+  await thread.locator('.comment').first().getByRole('button', { name: 'Reply' }).click();
+  await field.fill('Third, a reply');
+  await thread.getByRole('button', { name: 'Send' }).click();
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, on mine', 'Third, a reply']);
+  await expect.poll(on(his)).toEqual(['First, to Ben', 'Third, a reply']);
+  await expect.poll(on(mine)).toEqual(['Second, on mine']);
+
+  // Editing and deleting change only that comment.
+  await thread.locator('.comment').nth(1).getByRole('button', { name: 'Edit' }).click();
+  await thread.getByRole('textbox', { name: 'Edit comment' }).fill('Second, changed');
+  await thread.getByRole('button', { name: 'Save' }).click();
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, changed', 'Third, a reply']);
+  await thread.locator('.comment').nth(2).getByRole('button', { name: 'Delete' }).click();
+  await confirmSheet(page, 'Delete');
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, changed']);
+
+  // Ben sees the same, with Ada's comment on his entry named as his.
+  await ben.goto(`/activity/book/${his}`);
+  await expect(ben.locator('.page-thread .comment-body')).toHaveText(['First, to Ben', 'Second, changed']);
+  await expect(ben.locator('.page-thread').getByText('on your entry')).toHaveCount(1);
+  await ben.locator('.page-thread').scrollIntoViewIfNeeded();
+  await context.close();
 });

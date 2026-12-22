@@ -17,7 +17,7 @@ import { booksChanged } from './data.ts';
 import { showToast } from '../../core/toast.tsx';
 import { Bookmark } from './Bookmark.tsx';
 import { flagOf } from './countries.ts';
-import { Thread } from './Comments.tsx';
+import { Thread, type EntryRef } from './Comments.tsx';
 import { shopLinks } from './shops.ts';
 import { StarLine } from './Rings.tsx';
 
@@ -75,6 +75,18 @@ function named(locale: string, type: 'language' | 'region', code: string): strin
   } catch {
     return code;
   }
+}
+
+/** FR-COMMENT-003: the entries with comments, after the one that takes new comments. */
+function conversationOf(readers: readonly Reader[], first: Reader | undefined): [EntryRef, ...EntryRef[]] | null {
+  if (!first) return null;
+  const home: EntryRef = { bookId: first.bookId, kind: first.status === 'started' ? 'started' : 'finished', owner: first.user };
+  const others = readers.flatMap((reader) =>
+    (['started', 'finished'] as const)
+      .filter((kind) => reader.comments[kind] > 0 && !(reader.bookId === home.bookId && kind === home.kind))
+      .map((kind): EntryRef => ({ bookId: reader.bookId, kind, owner: reader.user })),
+  );
+  return [home, ...others];
 }
 
 /**
@@ -151,6 +163,8 @@ export function BookPage({ book, back }: BookPageProps) {
   const description = details?.description ?? [];
   // The entry the page was opened from.
   const whose = 'bookId' in book ? page?.readers.find((reader) => reader.bookId === book.bookId) : undefined;
+
+  const conversation = page ? conversationOf(page.readers, whose ?? page.readers.find((reader) => reader.user.id === user.id) ?? page.readers[0]) : null;
 
   return (
     <div className="book-page">
@@ -253,25 +267,13 @@ export function BookPage({ book, back }: BookPageProps) {
             </div>
           )}
 
-          {/* FR-COMMENT-003: the threads of every entry about this book, each named by whose it is. */}
-          {page.readers.some((r) => r.comments.started + r.comments.finished > 0) && (
+          {/* FR-COMMENT-003: the comments on every entry about this book, as one conversation. */}
+          {conversation && (
             <>
               <p className="section-title">{t('books.comments.title')}</p>
-              {page.readers.flatMap((reader) =>
-                (['finished', 'started'] as const)
-                  .filter((kind) => reader.comments[kind] > 0)
-                  .map((kind) => (
-                    <div key={`${reader.bookId}-${kind}`} className="card page-thread">
-                      <p className="sub">
-                        {t('books.comments.onEntry', {
-                          name: reader.user.id === user.id ? t('books.page.you', { name: reader.user.displayName }) : reader.user.displayName,
-                          what: t(`books.comments.${kind}`),
-                        })}
-                      </p>
-                      <Thread bookId={reader.bookId} kind={kind} all {...(person ? { onPerson } : {})} />
-                    </div>
-                  )),
-              )}
+              <div className="card page-thread">
+                <Thread entries={conversation} all {...(person ? { onPerson } : {})} />
+              </div>
             </>
           )}
 
