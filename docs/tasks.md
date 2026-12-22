@@ -72,6 +72,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T54 | Group widgets: journey map per person, unexplored regions | FR-STATS-003, FR-STATS-009 | T53 | done |
 | T55 | Group widgets: top countries as a departure board, book tower with own drawings, passport | FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012 | T54 | done |
 | T56 | Rings at the end of every page, written by the timeline's line on Activity; books of the tower standing up now and then (look: docs/design/mockup-rings-footer.html) | FR-STATS-013, NFR-UI-016, FR-BOARD-012 | T55 | done |
-| T57 | Journey: kilometres count up as the plane travels; switch to the shortest journey | FR-STATS-015 | T54, T55 | done |
+| T57 | Journey: kilometres count up as the plane travels; a button shows the shortest journey | FR-STATS-015 | T54, T55 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |
