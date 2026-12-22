@@ -23,6 +23,8 @@ describe('FR-STATS-004: kilometres', () => {
     const at = (i: number) => stopOf(books[i] as SeasonBook);
     expect(groupKilometres(books)).toBe(Math.round(distance(at(1), at(2)) + distance(at(2), at(0)) + distance(at(3), at(4))));
     expect(journeyOf(books, 'ada').map((b) => b.book.country)).toEqual(['DE', 'PL', 'FR']);
+    // FR-STATS-003: the whole group as one journey.
+    expect(journeyOf(books, null).map((b) => b.book.country)).toEqual(['DE', 'DE', 'PL', 'JP', 'FR']);
     expect(groupKilometres([])).toBe(0);
   });
 
