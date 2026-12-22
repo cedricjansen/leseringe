@@ -4,7 +4,7 @@ import { useI18n } from '../../core/i18n.ts';
 import { fall } from '../books/index.ts';
 import type { Ring } from '../map/index.ts';
 import { pagesRead, type SeasonBook } from './journey.ts';
-import { BOOK_WIDTH, CM_PER_PAGE, pickThing, scene, type Shape, type Thing } from './things.ts';
+import { BOOK_HEIGHT, BOOK_WIDTH, CM_PER_PAGE, NOTICES, pickThing, scene, STANDS_UP, type Shape, type Thing } from './things.ts';
 import { calm, useSeen } from './useSeen.ts';
 
 const COLOURS: Readonly<Record<string, string>> = { B: 'var(--ring-europe)', Y: 'var(--ring-asia)', G: 'var(--ring-oceania)', R: 'var(--ring-americas)', K: 'var(--art-dark)' };
@@ -56,7 +56,7 @@ interface Piece {
 /** FR-STATS-007: the group's pages as one pile of books, beside or under something about as tall. */
 export function BookTower({ finished }: { readonly finished: readonly SeasonBook[] }) {
   const { t } = useI18n();
-  const { pages } = pagesRead(finished);
+  const { pages, known } = pagesRead(finished);
   return (
     <section className="card widget half tall" aria-label={t('stats.tower')}>
       {pages === 0 ? (
@@ -65,18 +65,31 @@ export function BookTower({ finished }: { readonly finished: readonly SeasonBook
           <p className="sub">{t('stats.tower.empty')}</p>
         </>
       ) : (
-        <Pile key={pages} finished={finished} cm={pages * CM_PER_PAGE} />
+        <Pile key={pages} finished={finished} lying={pages * CM_PER_PAGE} standing={known * BOOK_HEIGHT} />
       )}
     </section>
   );
 }
 
-function Pile({ finished, cm }: { readonly finished: readonly SeasonBook[]; readonly cm: number }) {
+interface Shown {
+  readonly thing: Thing | null;
+  /** FR-STATS-013: the books stand on top of each other instead of lying. */
+  readonly upright: boolean;
+  readonly notice: number;
+  readonly round: number;
+}
+
+function Pile({ finished, lying, standing }: { readonly finished: readonly SeasonBook[]; readonly lying: number; readonly standing: number }) {
   const { t, locale } = useI18n();
   const [box, seen] = useSeen<HTMLButtonElement>(0.5);
   const pile = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useState(() => ({ thing: pickThing(cm, recentThings()), round: 0 }));
-  const { thing, round } = shown;
+  const choose = (notice: number, round: number): Shown => {
+    const upright = Math.random() < STANDS_UP;
+    return { thing: pickThing(upright ? standing : lying, recentThings()), upright, notice: upright ? (notice + 1) % NOTICES : notice, round };
+  };
+  const [shown, setShown] = useState(() => choose(Math.floor(Math.random() * NOTICES), 0));
+  const { thing, upright, notice, round } = shown;
+  const cm = upright ? standing : lying;
 
   // The lowest book is the first one finished.
   const pieces = useMemo(() => {
@@ -95,11 +108,11 @@ function Pile({ finished, cm }: { readonly finished: readonly SeasonBook[]; read
     const falling = Array.from(pile.current?.querySelectorAll<HTMLElement>('[data-falls]') ?? []);
     const running = falling.map((element) => {
       const order = Number(element.dataset['falls']);
-      const { keyframes, delay, duration } = fall(order, falling.length);
+      const { keyframes, delay, duration } = fall(order, falling.length, Math.random, upright ? 2.2 : 1);
       return element.animate(keyframes, { delay, duration, fill: 'backwards' });
     });
     return () => running.forEach((animation) => animation.cancel());
-  }, [seen, round]);
+  }, [seen, round, upright]);
 
   if (!thing) return null;
   const { scale, onTop } = scene(cm, thing);
@@ -123,7 +136,7 @@ function Pile({ finished, cm }: { readonly finished: readonly SeasonBook[]; read
   );
   const again = () => {
     nudge();
-    setShown({ thing: pickThing(cm, recentThings()), round: round + 1 });
+    setShown(choose(notice, round + 1));
   };
   return (
     <button ref={box} type="button" className={`widget-tile${seen ? ' play' : ''}`} onClick={again}>
@@ -143,7 +156,7 @@ function Pile({ finished, cm }: { readonly finished: readonly SeasonBook[]; read
                     key={j}
                     className="tower-book"
                     // Width and thickness share one scale: a real book's proportions at every height.
-                    style={{ width: BOOK_WIDTH * scale * (0.94 + ((pages * 7 + i * 13 + j * 5) % 13) / 100), height: pages * CM_PER_PAGE * scale, marginLeft: (((i * 17 + j * 5) % 7) - 3) * 0.12 * scale, background: `var(--ring-${ring})` }}
+                    style={{ width: BOOK_WIDTH * scale * (0.94 + ((pages * 7 + i * 13 + j * 5) % 13) / 100), height: (upright ? BOOK_HEIGHT : pages * CM_PER_PAGE) * scale, marginLeft: (((i * 17 + j * 5) % 7) - 3) * (upright ? 0.35 : 0.12) * scale, background: `var(--ring-${ring})` }}
                   />
                 ))}
               </span>
@@ -154,7 +167,8 @@ function Pile({ finished, cm }: { readonly finished: readonly SeasonBook[]; read
       </span>
       <span>
         <b className="tower-height">{t('stats.tower.about', { height: length(cm) })}</b>
-        <span className="sub tower-comparison">{comparison}</span>
+        <span className={`sub tower-comparison${upright ? ' short' : ''}`}>{comparison}</span>
+        {upright && <span className="tower-notice">{t(`stats.tower.notice.${String(notice)}`, { height: length(lying) })}</span>}
       </span>
     </button>
   );

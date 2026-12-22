@@ -11,6 +11,7 @@
   --fill: #7676801f;
   --dot: #c9c9d1;
   --art-dark: #2b2b30;
+  --ring-quiet: #b9b9c0;
   --bar: #f9f9f9d9;
   --empty: #c7c7cc;
   --segment-on: #fff;
@@ -54,6 +55,7 @@
     --fill: #7676803d;
     --dot: #48484d;
     --art-dark: #62626c;
+    --ring-quiet: #5b5b61;
     --bar: #161616d9;
     --empty: #48484a;
     --segment-on: #636366;
@@ -82,6 +84,7 @@
   --fill: #7676803d;
   --dot: #48484d;
   --art-dark: #62626c;
+  --ring-quiet: #5b5b61;
   --bar: #161616d9;
   --empty: #48484a;
   --segment-on: #636366;
@@ -5003,5 +5006,42 @@ ul.mention-list button:active {
   .leaf,
   .passport-book {
     transition: none;
+  }
+}
+
+/* FR-STATS-013: under the comparison, never over it: the card grows with its words. */
+.tower-comparison.short {
+  min-height: 0;
+}
+
+.tower-notice {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tint);
+}
+
+/* NFR-UI-016: the rings in grey where a page ends. */
+.rings-footer {
+  width: 104px;
+  margin: 44px auto 12px;
+}
+
+.rings-footer .logo circle {
+  stroke: var(--ring-quiet);
+}
+
+/* FR-BOARD-012: goes on where the timeline's line ends, out to the right edge of the screen. */
+.timeline-end {
+  display: block;
+  width: calc(100% + 16px);
+  height: 230px;
+}
+
+/* A narrow phone: the whole scene smaller, in the same proportions, so it stays inside the card. */
+@media (max-width: 359px) {
+  .tower > * {
+    zoom: 0.84;
   }
 }

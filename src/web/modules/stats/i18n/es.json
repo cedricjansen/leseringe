@@ -208,5 +208,8 @@
   "passport.room": "Espacio para vuestro próximo país",
   "passport.hint": "Toca una página para pasarla",
   "passport.next": "Página siguiente",
-  "passport.back": "Página anterior"
+  "passport.back": "Página anterior",
+  "tower.notice.0": "¡Alguien puso los libros de pie! Tumbados son solo {height}.",
+  "tower.notice.1": "Eso es trampa: tumbados son {height}.",
+  "tower.notice.2": "No respiréis, por favor. Bien apilados: {height}."
 }

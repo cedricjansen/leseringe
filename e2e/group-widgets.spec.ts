@@ -112,6 +112,11 @@ test('FR-STATS-003, FR-STATS-009: a member\'s journey on the schematic map, and 
 });
 
 test('FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012: departure board, book tower, passport and the detour', async ({ page }) => {
+  // The books never stand up here (FR-STATS-013 has a test of its own).
+  await page.addInitScript(() => {
+    const random = Math.random.bind(Math);
+    Math.random = () => 0.2 + random() * 0.8;
+  });
   await signUp(page, 'Ada');
   await groupLink(page, 'Readers');
   for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'europe', 'BA'], ['D', 'africa', 'NG'], ['E', 'americas', 'MX'], ['F', 'asia', 'JP']] as const) await finishBook(page, await startBook(page, { title, ring, country, pages: 1400 }));
@@ -152,4 +157,56 @@ test('FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012: departure board, b
   await expect(passport.getByRole('button', { name: 'Next page' })).toBeDisabled();
   await passport.getByRole('button', { name: 'Previous page' }).tap();
   await expect(passport.getByText('Tap a page to turn it')).toBeVisible();
+});
+
+test('FR-STATS-013: standing books say so below the comparison, never over it, in every language and on a narrow phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Always the one time in five.
+  await page.addInitScript(() => {
+    const random = Math.random.bind(Math);
+    Math.random = () => random() * 0.199;
+  });
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  for (const [title, ring] of [['A', 'europe'], ['B', 'asia'], ['C', 'africa']] as const) await finishBook(page, await startBook(page, { title, ring, pages: 400 }));
+  for (const [language, tower, notices] of [
+    ['en', 'Book tower', /Lying down it is only 6\scm|lying down it is 6\scm|Properly stacked: 6\scm/],
+    ['de', 'Bücherturm', /Liegend sind es nur 6\scm|Liegend sind es 6\scm|gestapelt: 6\scm/],
+    ['es', 'Torre de libros', /Tumbados son solo 6\scm|tumbados son 6\scm|apilados: 6\scm/],
+  ] as const) {
+    const kept = await page.request.put('/api/auth/language', { headers: { origin: 'http://localhost:4317' }, data: { language } });
+    expect(kept.ok()).toBe(true);
+    for (const width of [393, 320]) {
+      await page.setViewportSize({ width, height: 660 });
+      await page.goto('/group');
+      const card = page.getByRole('region', { name: tower });
+      await card.scrollIntoViewIfNeeded();
+      const seen = new Set<string>();
+      for (let i = 0; i < 6; i++) {
+        const notice = card.locator('.tower-notice');
+        await expect(notice).toHaveText(notices);
+        seen.add((await notice.textContent()) ?? '');
+        // 3 books of 21 cm.
+        await expect(card.locator('.tower-height')).toContainText('63');
+        const problems = await card.evaluate((element) => {
+          const box = (selector: string) => (element.querySelector(selector) as HTMLElement).getBoundingClientRect();
+          const [frame, tower_, height, comparison, note] = [element.getBoundingClientRect(), box('.tower'), box('.tower-height'), box('.tower-comparison'), box('.tower-notice')];
+          const found: string[] = [];
+          if (height.top < tower_.bottom) found.push('height over tower');
+          if (comparison.top < height.bottom - 1) found.push('comparison over height');
+          if (note.top < comparison.bottom) found.push('notice over comparison');
+          if (note.bottom > frame.bottom - 8) found.push('notice leaves the card');
+          if (Array.from(element.querySelectorAll('.tower-notice, .tower-comparison')).some((e) => e.scrollWidth > e.clientWidth + 1)) found.push('words cut off');
+          for (const drawn of element.querySelectorAll('.tower > *')) {
+            const { left, right } = drawn.getBoundingClientRect();
+            if (left < frame.left + 2 || right > frame.right - 2) found.push('drawing leaves the card');
+          }
+          return found;
+        });
+        expect(problems, `${language} ${String(width)}`).toEqual([]);
+        await card.getByRole('button').tap();
+      }
+      expect(seen.size).toBe(3);
+    }
+  }
 });

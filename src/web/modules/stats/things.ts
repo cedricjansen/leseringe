@@ -18,6 +18,12 @@ export const THINGS = data as unknown as readonly Thing[];
 export const BOOK_WIDTH = 14;
 export const CM_PER_PAGE = 0.005;
 
+/** FR-STATS-013: how tall a book is that stands upright, and how often the tower stands them up. */
+export const BOOK_HEIGHT = 21;
+export const STANDS_UP = 0.2;
+/** How many funny notices there are for it, in turn. */
+export const NOTICES = 3;
+
 /** At most this much taller or shorter. */
 const NEAR = 1.4;
 const ENOUGH = 8;
