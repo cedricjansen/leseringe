@@ -78,5 +78,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T60 | Adding a book always shows its page count, filled in when the services know it | FR-BOOK-017 | T52 | done |
 | T61 | Reading list: kept on the server, "Up next" on the profile, its page with notes, filters, ticking off and "Pick for me", "For later" on the Add screen (look F: docs/design/mockup-reading-list.html) | FR-LIST-001, FR-LIST-003, FR-LIST-004, FR-LIST-005, FR-LIST-006, FR-LIST-007 | T60 | done |
 | T62 | Bookmark in all agreed places; other people's lists on their profiles, who else wants to read a book (docs/design/mockup-reading-list-places.html) | FR-LIST-002, FR-LIST-008 | T61 | done |
+| T64 | A tap on the season's rings on the Group tab drops them again | FR-PROF-006 | T50 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |
