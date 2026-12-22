@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { nudge } from '../../core/haptics.ts';
 import { useI18n } from '../../core/i18n.ts';
-import { AROUND_EARTH, flightTime, flown, groupKilometres, pagesRead, type SeasonBook } from './journey.ts';
+import { groupKilometres, pagesRead, type SeasonBook } from './journey.ts';
 import { savedKilometres } from './shortest.ts';
-import { calm, useSeen } from './useSeen.ts';
+import { bigNumber, HOME, nameOf, pickComparison, spaceWords } from './space.ts';
+import { SpaceScene } from './SpaceScene.tsx';
+import { useSeen } from './useSeen.ts';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -56,71 +59,78 @@ export function PagesWidget({ finished }: { readonly finished: readonly SeasonBo
   );
 }
 
-const ORBIT = 37;
+/** Shown since the app was opened: no comparison comes back before all have had their turn. */
+const shownBefore = new Set<string>();
 
-/** FR-STATS-004: how far the group has travelled through its books: a plane circles the globe. */
+/**
+ * FR-STATS-004, FR-STATS-014: how far the group has travelled through its books, compared with things
+ * in space. A tap brings another comparison. The words have their fixed room, so the page never moves.
+ */
 export function KilometresWidget({ finished }: { readonly finished: readonly SeasonBook[] }) {
+  const kilometres = groupKilometres(finished);
+  const saved = useMemo(() => savedKilometres(finished), [finished]);
+  // Other kilometres are another trip.
+  return <SpaceTrip key={kilometres} kilometres={kilometres} saved={saved} />;
+}
+
+function SpaceTrip({ kilometres, saved }: { readonly kilometres: number; readonly saved: number }) {
   const { t, locale } = useI18n();
   const [box, seen] = useSeen<HTMLElement>();
   const number = useRef<HTMLSpanElement>(null);
-  const trail = useRef<SVGCircleElement>(null);
-  const plane = useRef<SVGPathElement>(null);
-  const kilometres = groupKilometres(finished);
-  const saved = useMemo(() => savedKilometres(finished), [finished]);
+  const choose = () => ({ comparison: kilometres > 0 ? pickComparison(shownBefore, kilometres) : HOME, ownJoke: Math.random() < 0.5 });
+  const [shown, setShown] = useState(() => ({ ...choose(), round: 0 }));
+  const { comparison, ownJoke, round } = shown;
   const format = new Intl.NumberFormat(locale);
   const total = format.format(kilometres);
-  const rounds = kilometres / AROUND_EARTH;
-
-  useEffect(() => {
-    if (!seen) return undefined;
-    const digits = new Intl.NumberFormat(locale);
-    const show = (km: number) => {
-      const turns = km / AROUND_EARTH;
-      const angle = turns * 2 * Math.PI - Math.PI / 2;
-      if (number.current) number.current.textContent = digits.format(Math.round(km));
-      trail.current?.setAttribute('stroke-dasharray', `${String(turns % 1)} 2`);
-      plane.current?.setAttribute('transform', `translate(${String(60 + ORBIT * Math.cos(angle))} ${String(46 + ORBIT * Math.sin(angle))}) rotate(${String((angle * 180) / Math.PI + 90)})`);
-    };
-    if (calm() || kilometres === 0) {
-      show(kilometres);
-      return undefined;
-    }
-    const time = flightTime(kilometres);
-    let started: number | null = null;
-    let frame = requestAnimationFrame(function fly(now) {
-      started ??= now;
-      const share = (now - started) / time;
-      show(flown(kilometres, share));
-      if (share < 1) frame = requestAnimationFrame(fly);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [seen, kilometres, locale]);
-
-  return (
-    <section ref={box} className="card widget half" aria-label={t('stats.km')}>
-      <svg className="orbit" viewBox="0 0 120 92" aria-hidden="true">
-        <circle cx="60" cy="46" r="25" fill="var(--ring-europe)" />
-        <path d="M45 34q8-9 15-5t2 9-7 5-3 8-7-6zM66 45q9-3 13 2t-4 13-8-2z" fill="#fff" opacity="0.85" />
-        <circle cx="60" cy="46" r={ORBIT} fill="none" stroke="var(--fill)" strokeWidth="4" />
-        <circle ref={trail} cx="60" cy="46" r={ORBIT} fill="none" stroke="var(--tint)" strokeWidth="4" strokeLinecap="round" pathLength="1" strokeDasharray="0 2" transform="rotate(-90 60 46)" />
-        <path ref={plane} d="M9 0L-6 -6L-3 0L-6 6Z" fill="var(--tint)" stroke="var(--card)" strokeWidth="1.5" transform="translate(60 9)" />
-      </svg>
-      <p className="widget-number small">
+  const { text, joke } = spaceWords(comparison, kilometres, locale, t, ownJoke);
+  // FR-STATS-012: the detour made by reading in this order, where there is no joke.
+  const detour = saved > 0 ? t('stats.km.saved', { km: format.format(saved) }) : t('stats.km.shortest');
+  const words = (
+    <span className="space-words">
+      <span className="widget-number small">
         <span className="visually-hidden">{total}</span>
         <span ref={number} aria-hidden="true">
           {format.format(0)}
         </span>
-      </p>
+      </span>
       <b>{t('stats.km')}</b>
-      <p className="sub">
-        {kilometres === 0
-          ? t('stats.km.empty')
-          : rounds < 1
-            ? t('stats.km.part', { percent: Math.max(1, Math.round(rounds * 100)) })
-            : t('stats.km.rounds', { count: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rounds) })}
-      </p>
-      {/* FR-STATS-012: the detour made by reading in this order. */}
-      {kilometres > 0 && <p className="km-saved">{saved > 0 ? t('stats.km.saved', { km: format.format(saved) }) : t('stats.km.shortest')}</p>}
+      <span className="space-comparison">{kilometres === 0 ? t('stats.km.empty') : text}</span>
+      {kilometres > 0 && <span className="space-joke">{joke ?? detour}</span>}
+    </span>
+  );
+  const scene = (
+    <SpaceScene
+      key={round}
+      comparison={comparison}
+      kilometres={kilometres}
+      play={seen}
+      words={{ you: t('stats.space.you'), lapse: t('stats.space.lapse'), km: (km) => t('stats.space.km', { km: bigNumber(km >= 1e6 ? Number(km.toPrecision(3)) : Math.round(km), locale, t) }) }}
+      onShare={(share) => {
+        if (number.current) number.current.textContent = format.format(Math.round(kilometres * share));
+      }}
+    />
+  );
+  return (
+    <section ref={box} className="card widget half widget-space" aria-label={t('stats.km')}>
+      {kilometres === 0 ? (
+        <div className="space-trip">
+          {scene}
+          {words}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="space-trip"
+          data-comparison={nameOf(comparison)}
+          onClick={() => {
+            nudge();
+            setShown({ ...choose(), round: round + 1 });
+          }}
+        >
+          {scene}
+          {words}
+        </button>
+      )}
     </section>
   );
 }

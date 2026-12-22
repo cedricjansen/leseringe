@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AROUND_EARTH, distance, flightTime, flown, groupKilometres, journeyOf, pagesRead, stopOf, type SeasonBook } from './journey.ts';
+import { distance, groupKilometres, journeyOf, pagesRead, stopOf, type SeasonBook } from './journey.ts';
 
 let next = 0;
 const book = (user: string, country: string | null, finishedAt: string, more: Partial<SeasonBook['book']> & { pin?: [number, number] } = {}): SeasonBook => {
@@ -35,15 +35,6 @@ describe('FR-STATS-004: kilometres', () => {
 
   it('a book without a country counts from the middle of its continent', () => {
     expect(stopOf(book('ada', null, '2027-01-01', { ring: 'africa' }))).toEqual([20, 5]);
-  });
-
-  it('the plane is slow for few kilometres and fast for many, and sets off gently', () => {
-    const speed = (km: number) => km / flightTime(km);
-    expect(speed(900)).toBeLessThan(speed(40_000));
-    expect(speed(40_000)).toBeLessThan(speed(400_000));
-    expect(flown(1000, 0.1)).toBeLessThan(50);
-    expect(flown(1000, 1)).toBe(1000);
-    expect(flown(AROUND_EARTH, 2)).toBe(AROUND_EARTH);
   });
 });
 

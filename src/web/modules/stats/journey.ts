@@ -23,9 +23,8 @@ export interface GroupStats {
   readonly finished: readonly SeasonBook[];
 }
 
-/** The Earth's mean radius and its way around, in kilometres. */
+/** The Earth's mean radius, in kilometres. */
 const RADIUS = 6371;
-export const AROUND_EARTH = 40_075;
 const RAD = Math.PI / 180;
 
 type Vector = readonly [number, number, number];
@@ -69,12 +68,3 @@ export function pagesRead(finished: readonly SeasonBook[]): { readonly pages: nu
   const counts = finished.flatMap((entry) => (entry.book.pages === null ? [] : [entry.book.pages]));
   return { pages: counts.reduce((sum, n) => sum + n, 0), known: counts.length, books: finished.length };
 }
-
-/** FR-STATS-004: how long the plane flies (ms): a little longer for more rounds, so few kilometres go slowly and many fast. */
-export const flightTime = (kilometres: number): number => 3200 + Math.min(1800, (kilometres / AROUND_EARTH) * 300);
-
-/** FR-STATS-004: how far it has flown at a share (0 to 1) of that time: setting off and landing gently. */
-export const flown = (kilometres: number, share: number): number => {
-  const p = Math.max(0, Math.min(1, share));
-  return kilometres * p * p * (3 - 2 * p);
-};
