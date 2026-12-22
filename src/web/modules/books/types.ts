@@ -14,6 +14,8 @@ export interface Book {
   readonly season: number | null;
   /** FR-BOOK-017: null only for books added before this was asked. */
   readonly pages: number | null;
+  /** FR-PAGE-002: the ISBN it was started with, when known. */
+  readonly isbn?: string | null;
 }
 
 export interface Regions {
@@ -29,6 +31,8 @@ export interface Profile {
   readonly rings: readonly string[];
   readonly reading: readonly Book[];
   readonly finished: readonly Book[];
+  /** FR-LIST-008: what someone else wants to read; left out for one's own profile. */
+  readonly list?: readonly (Pick<Book, 'id' | 'title' | 'author' | 'coverUrl' | 'country' | 'pages'> & { readonly ring: string | null; readonly isbn: string | null })[];
 }
 
 /** FR-RING-003: the rings in their fixed order. */

@@ -12,6 +12,7 @@ import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { PagesDial } from './PagesDial.tsx';
 import { booksChanged, loadRegions, rememberFinished, takeLater, takeNext, type NextBook } from './data.ts';
 import { addToList, nextOf, useReadingList } from './readingList.ts';
+import { Bookmark } from './Bookmark.tsx';
 import { PickSheet } from './PickSheet.tsx';
 import { showToast } from '../../core/toast.tsx';
 import { InfoGlyph } from '../../core/icons.tsx';
@@ -115,6 +116,8 @@ export function AddScreen() {
   const field = useRef<HTMLInputElement>(null);
   // FR-BOOK-013: the barcode scanner, open or not.
   const [scanning, setScanning] = useState(false);
+  // FR-LIST-002: the ISBN just scanned: its book is offered to start or to keep.
+  const [scanned, setScanned] = useState<string | null>(null);
   const [listed, setListed] = useState(0);
   // NFR-UX-009: the reading list asks again on a pull.
   const refresh = useRefresh();
@@ -252,7 +255,7 @@ export function AddScreen() {
     setError(null);
     const kept = await addToList({ title, author: book.author?.trim() || null, coverUrl: book.coverUrl ?? null, isbn: book.isbn ?? null, note: note.trim() || null });
     setBusy(false);
-    if (kept !== 'ok') {
+    if (typeof kept === 'string') {
       if (step === 'details') setError(kept === 'full' ? 'books.list.full' : 'books.error');
       else showToast(t(kept === 'full' ? 'books.list.full' : 'books.error'));
       return;
@@ -421,6 +424,7 @@ export function AddScreen() {
   const typed = query.trim();
   const kind = typed.length >= 2 ? queryKind(typed) : 'text';
   const results = answer?.results ?? [];
+  const inHand = scanned !== null && scanned === typed && results.length === 1 ? results[0] : undefined;
   const nothing = !searching && answer !== null && results.length === 0;
 
   return (
@@ -464,6 +468,7 @@ export function AddScreen() {
           onClose={() => setScanning(false)}
           onIsbn={(isbn) => {
             setScanning(false);
+            setScanned(isbn);
             type(isbn);
           }}
         />
@@ -522,15 +527,13 @@ export function AddScreen() {
               </p>
               <div className="suggest-covers">
                 {suggestions.map((book) => (
-                  <button
-                    key={`${book.title}|${book.author ?? ''}`}
-                    type="button"
-                    className="suggest"
-                    onClick={() => choose({ title: book.title, author: book.author ?? '', coverUrl: book.coverUrl, isbn: null, own: false })}
-                  >
-                    <BookCover title={book.title} coverUrl={book.coverUrl} />
-                    <span className="suggest-title">{book.title}</span>
-                  </button>
+                  <div key={`${book.title}|${book.author ?? ''}`} className="cover-cell">
+                    <button type="button" className="suggest" onClick={() => choose({ title: book.title, author: book.author ?? '', coverUrl: book.coverUrl, isbn: null, own: false })}>
+                      <BookCover title={book.title} coverUrl={book.coverUrl} />
+                      <span className="suggest-title">{book.title}</span>
+                    </button>
+                    <Bookmark book={book} />
+                  </div>
                 ))}
               </div>
             </section>
@@ -544,7 +547,23 @@ export function AddScreen() {
           <BoneList count={3} lead="cover" />
         </Skeleton>
       )}
-      {results.length > 0 && (
+      {inHand && (
+        <div className="card scanned">
+          <div className="chosen">
+            <BookCover title={inHand.title} coverUrl={inHand.coverUrl} />
+            <span className="grow">
+              <b>{inHand.title}</b>
+              <span className="sub">{[inHand.author, inHand.year].filter(Boolean).join(' · ')}</span>
+              {onList(inHand, mine) && <span className="on-list">{t('books.onList')}</span>}
+            </span>
+          </div>
+          {!onList(inHand, mine) && <Bookmark book={inHand} big />}
+          <button type="button" className="link own" onClick={() => choose({ title: inHand.title, author: inHand.author ?? '', coverUrl: inHand.coverUrl, isbn: inHand.isbn, own: false })}>
+            {t('books.list.startNow')}
+          </button>
+        </div>
+      )}
+      {results.length > 0 && !inHand && (
         <>
           <p className="section-title">{results.length === 1 ? t('books.resultOne') : t('books.results', { count: results.length })}</p>
           <div className={`list results${searching ? ' stale' : ''}`} aria-busy={searching}>
@@ -562,6 +581,7 @@ export function AddScreen() {
                     {onList(found, mine) && <span className="on-list">{t('books.onList')}</span>}
                   </span>
                 </button>
+                {!onList(found, mine) && <Bookmark book={found} />}
                 {/* FR-PAGE-001: the book's page, before starting it. */}
                 <button
                   type="button"

@@ -100,7 +100,7 @@ test('FR-PROF-001, FR-PROF-004, NFR-UI-003: the group\'s season together; member
   await expect(page.locator('.cover-title', { hasText: 'Pachinko' })).toBeVisible();
   await expect(page.locator('.cover-title', { hasText: 'Next One' })).toBeVisible();
   // Someone else's books cannot be changed: a cover opens the book's page (FR-PAGE-001), not an editor.
-  await page.getByRole('main').getByRole('button', { name: /Pachinko/ }).click();
+  await page.locator('.cover-item', { hasText: 'Pachinko' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pachinko' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to Group' }).click();

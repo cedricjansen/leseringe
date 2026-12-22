@@ -169,7 +169,7 @@ test('FR-BOOK-009, FR-BOOK-010, FR-BOOK-014: glass search field, ISBN and DOI re
   await expect(page.getByRole('search')).toHaveCSS('border-radius', '25px');
   expect(await page.getByRole('search').evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
   await expect(field).toHaveAttribute('placeholder', 'Title, author, ISBN or DOI');
-  await expect(page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm', exact: true })).toBeVisible();
 
   // While typing: results with author and year, a count, and a mark for books already on the list.
   await field.fill('Adichie');
@@ -198,7 +198,7 @@ test('FR-BOOK-009, FR-BOOK-010, FR-BOOK-014: glass search field, ISBN and DOI re
   await expect(field).toBeFocused();
 
   // A suggestion starts that book.
-  await page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm' }).click();
+  await page.getByRole('region', { name: 'Read in your groups' }).getByRole('button', { name: 'Der Schwarm', exact: true }).click();
   await expect(page.getByText('Frank Schätzing')).toBeVisible();
   await ben.context().close();
 });

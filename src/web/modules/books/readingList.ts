@@ -95,12 +95,15 @@ export interface NewEntry {
 }
 
 /** FR-LIST-002, FR-LIST-003: puts a book on the list. */
-export async function addToList(entry: NewEntry): Promise<'ok' | 'full' | 'failed'> {
-  const known = Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null && value !== undefined && value !== ''));
-  const result = await api<{ error?: string }>('POST', 'books/list', known).catch(() => null);
+export async function addToList(entry: NewEntry): Promise<{ readonly id: string } | 'full' | 'failed'> {
+  // Only what the list keeps: a bookmark hands over a whole book. Unknown fields stay out.
+  const { title, author, coverUrl, isbn, ring, country, pages, note, from } = entry;
+  const kept = { title, author, coverUrl, isbn, ring, country, pages, note, from };
+  const known = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== null && value !== undefined && value !== ''));
+  const result = await api<{ error?: string; id: string }>('POST', 'books/list', known).catch(() => null);
   if (!result?.ok) return result?.data.error === 'list_full' ? 'full' : 'failed';
   await load();
-  return 'ok';
+  return { id: result.data.id };
 }
 
 async function change(method: 'PUT' | 'DELETE', path: string, body?: object): Promise<boolean> {
@@ -108,7 +111,7 @@ async function change(method: 'PUT' | 'DELETE', path: string, body?: object): Pr
   await load();
   return result?.ok === true;
 }
-export const removeEntry = (entry: ListEntry) => change('DELETE', entry.id);
+export const removeById = (id: string) => change('DELETE', id);
 export const tickOff = (entry: ListEntry, read: boolean) => change('PUT', `${entry.id}/read`, { read });
 export const saveNote = (entry: ListEntry, note: string) => change('PUT', entry.id, { note });
 

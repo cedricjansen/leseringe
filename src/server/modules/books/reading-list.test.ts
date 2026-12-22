@@ -56,6 +56,8 @@ describe('FR-LIST-001 to FR-LIST-008: the reading list', () => {
   it('FR-LIST-001, FR-LIST-002, FR-LIST-003: keeps a title alone or a whole book, each book once, newest first', async () => {
     const ada = await person('Ada');
     expect((await add(ada, { title: 'That book about octopuses', note: 'Saw it at the airport' })).statusCode).toBe(201);
+    // Newest first by the order of adding, also when the clock is set back in between.
+    await database.pool.query(`UPDATE reading_list SET added_at = now() + interval '1 hour' WHERE user_id = $1`, [ada]);
     expect((await add(ada, { title: 'Pachinko', author: 'Min Jin Lee', ring: 'asia', country: 'KR', pages: 490 })).statusCode).toBe(201);
     expect((await add(ada, { title: 'pachinko!', author: 'min jin lee' })).statusCode).toBe(200);
     const { entries } = await listOf(ada);

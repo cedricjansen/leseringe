@@ -1,12 +1,14 @@
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
+import { useSession } from '../../core/session.ts';
 import { openBook, openOnMap } from '../../core/navigate.ts';
-import { BookCover } from '../books/index.ts';
+import { BookCover, Bookmark } from '../books/index.ts';
 import type { SeasonBook } from './journey.ts';
 
 /** FR-STATS-010: what the members are reading now; the pin opens the map there. */
 export function ReadingNow({ reading, hasMap }: { readonly reading: readonly SeasonBook[]; readonly hasMap: boolean }) {
   const { t } = useI18n();
+  const { user: me } = useSession();
   return (
     <section className="card widget" aria-label={t('stats.reading')}>
       <h2 className="widget-title">{t('stats.reading')}</h2>
@@ -34,6 +36,7 @@ export function ReadingNow({ reading, hasMap }: { readonly reading: readonly Sea
               <span className="now-who">
                 <Avatar user={user} />
                 <span className="one">{user.displayName}</span>
+                {user.id !== me.id && <Bookmark book={book} from={user.id} />}
               </span>
             </li>
           ))}

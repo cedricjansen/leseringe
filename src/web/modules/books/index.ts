@@ -9,6 +9,8 @@ import { StatusBar } from './StatusBar.tsx';
 
 // For the map (T16): covers, the rings' countries, and a signal when books change.
 export { BookCover } from './BookCover.tsx';
+// FR-LIST-002: on the map's card and under "Reading now" on the Group tab.
+export { Bookmark } from './Bookmark.tsx';
 export { loadRegions, onBooksChanged } from './data.ts';
 // FR-STATS-007: the book tower falls as the rings do.
 export { fall } from './stacks.ts';

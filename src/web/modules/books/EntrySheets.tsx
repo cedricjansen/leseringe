@@ -4,7 +4,7 @@ import { Sheet } from '../../core/Sheet.tsx';
 import { showToast } from '../../core/toast.tsx';
 import { BookCover } from './BookCover.tsx';
 import { EntryHint } from './EntryHint.tsx';
-import { addToList, again, fillsRing, removeEntry, saveNote, startEntry, tickOff, type ListEntry } from './readingList.ts';
+import { addToList, again, fillsRing, removeById, saveNote, startEntry, tickOff, type ListEntry } from './readingList.ts';
 
 /** What is open over the list: an entry, or the question whether a read book counts. */
 export interface OpenEntry {
@@ -29,9 +29,9 @@ export function EntrySheets({ open, rings, onChange }: { readonly open: OpenEntr
   };
   const remove = async () => {
     onChange(null);
-    if (!(await removeEntry(entry))) return failed();
+    if (!(await removeById(entry.id))) return failed();
     const back = { ...again(entry), note: note.trim() || null };
-    showToast(t('books.list.removed'), { label: t('books.list.undo'), run: () => void addToList(back).then((result) => result === 'ok' || failed()) });
+    showToast(t('books.list.removed'), { label: t('books.list.undo'), run: () => void addToList(back).then((result) => typeof result !== 'string' || failed()) });
   };
   const tick = async () => {
     onChange(null);

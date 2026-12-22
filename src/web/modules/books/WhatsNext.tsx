@@ -4,6 +4,7 @@ import { api } from '../../core/api.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { goToTab } from '../../core/navigate.ts';
 import { BookCover } from './BookCover.tsx';
+import { Bookmark } from './Bookmark.tsx';
 import { offerNext } from './data.ts';
 import { StarLine } from './Rings.tsx';
 
@@ -47,19 +48,19 @@ export function WhatsNext() {
       <div className="list">
         {suggestions.length === 0 && <div className="row sub">{t('books.next.none')}</div>}
         {suggestions.map((book) => (
-          <button key={`${book.title}|${book.author ?? ''}`} type="button" className="row" onClick={() => start(book)}>
-            <BookCover title={book.title} coverUrl={book.coverUrl} small />
-            <span className="grow">
-              <b className="one">{book.title}</b>
-              {book.author && <span className="sub one">{book.author}</span>}
-              <span className="sub">
-                {book.rating !== null && <StarLine rating={Math.round(book.rating)} />} {book.readers === 1 ? t('books.next.reader') : t('books.next.readers', { count: book.readers })}
+          <div key={`${book.title}|${book.author ?? ''}`} className="result-row">
+            <button type="button" className="row" onClick={() => start(book)}>
+              <BookCover title={book.title} coverUrl={book.coverUrl} small />
+              <span className="grow">
+                <b className="one">{book.title}</b>
+                {book.author && <span className="sub one">{book.author}</span>}
+                <span className="sub">
+                  {book.rating !== null && <StarLine rating={Math.round(book.rating)} />} {book.readers === 1 ? t('books.next.reader') : t('books.next.readers', { count: book.readers })}
+                </span>
               </span>
-            </span>
-            <span className="chevron-right sub" aria-hidden="true">
-              ›
-            </span>
-          </button>
+            </button>
+            <Bookmark book={book} />
+          </div>
         ))}
         <button type="button" className="row link-row" onClick={() => goToTab('add')}>
           <span className="grow link">{t('books.next.find')}</span>

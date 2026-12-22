@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { openBook } from '../../core/navigate.ts';
-import { BookCover } from '../books/index.ts';
+import { BookCover, Bookmark } from '../books/index.ts';
 import type { MapPin } from './pins.ts';
 import { personCards, sheetPlace } from './sheet.ts';
 
@@ -114,6 +114,7 @@ export function ClusterSheet({
                     <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
                     <span className="map-card-title">{book.title}</span>
                   </button>
+                  {card.user.id !== me && <Bookmark book={book} from={card.user.id} />}
                 </li>
               ))}
               {card.books.length > MAX_BOOKS && (

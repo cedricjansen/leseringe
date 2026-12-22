@@ -5587,3 +5587,92 @@ ul.mention-list button:active {
   min-height: 72px;
   text-align: center;
 }
+
+/* FR-LIST-002: the bookmark: a round icon, filled once the book is on the list; with words on the book page. */
+.bookmark {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-items: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--tint);
+  font: inherit;
+}
+
+.bookmark svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.bookmark.on svg {
+  fill: currentColor;
+  transform: scale(1.12);
+}
+
+.result-row .bookmark {
+  margin-right: 4px;
+}
+
+/* Beside the reactions: as low as they are, but as easy to hit. */
+.entry-actions .bookmark {
+  height: 30px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+
+.entry-actions .bookmark::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+
+.bookmark.words {
+  margin: 10px auto 6px;
+  padding: 0 20px 0 16px;
+  background: var(--tint);
+  color: #fff;
+  font-weight: 600;
+}
+
+.bookmark.words.on {
+  background: var(--fill);
+  color: var(--tint);
+}
+
+.bookmark.primary {
+  display: block;
+  height: auto;
+  color: #fff;
+}
+
+.bookmark.primary.on {
+  background: var(--fill);
+  color: var(--tint);
+}
+
+.cover-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.map-card-books li .bookmark {
+  margin-left: auto;
+  color: var(--tint);
+}
+
+.now-who .bookmark {
+  margin: -11px -8px -11px auto;
+}
+
+.cover-flight {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+}

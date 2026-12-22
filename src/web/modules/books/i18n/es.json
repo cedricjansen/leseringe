@@ -230,5 +230,11 @@
   "list.readTitle": "Ya leído",
   "list.words": "Para después, tal cual",
   "list.wordsSub": "“{title}”",
-  "list.wordsAdd": "Agregar"
+  "list.wordsAdd": "Agregar",
+  "list.mark": "Lista de lectura: {title}",
+  "list.want": "Quiero leerlo",
+  "list.marked": "En tu lista",
+  "list.keep": "Guardar para después",
+  "list.startNow": "Empezar a leer ahora",
+  "list.theirs": "{name} quiere leer"
 }

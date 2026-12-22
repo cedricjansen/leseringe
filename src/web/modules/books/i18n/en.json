@@ -230,5 +230,11 @@
   "list.readTitle": "Already read",
   "list.words": "For later, as it is",
   "list.wordsSub": "“{title}”",
-  "list.wordsAdd": "Add"
+  "list.wordsAdd": "Add",
+  "list.mark": "Reading list: {title}",
+  "list.want": "Want to read",
+  "list.marked": "On your list",
+  "list.keep": "Keep for later",
+  "list.startNow": "Start reading now",
+  "list.theirs": "{name} wants to read"
 }

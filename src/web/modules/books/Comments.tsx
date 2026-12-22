@@ -1,5 +1,5 @@
 import { useRefresh } from '../../core/refresh.ts';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../core/api.ts';
 import { Avatar } from '../../core/avatar.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
@@ -51,10 +51,13 @@ export function EntryActions({
   reactions,
   comments,
   onPerson,
+  bookmark,
 }: {
   readonly bookId: string;
   readonly kind: Kind;
   readonly reactions: readonly Reaction[];
+  /** FR-LIST-002: puts someone else's book on one's reading list. */
+  readonly bookmark?: ReactNode;
   readonly comments: number;
   /** FR-COMMENT-008: opens a mentioned person's profile. */
   readonly onPerson?: (person: Person) => void;
@@ -81,6 +84,7 @@ export function EntryActions({
           <ChatGlyph />
           {count > 0 && <span>{count}</span>}
         </button>
+        {bookmark}
       </div>
       {open && <Thread bookId={bookId} kind={kind} onCount={setCount} {...(onPerson ? { onPerson } : {})} />}
     </>
