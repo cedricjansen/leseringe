@@ -29,7 +29,7 @@ test('FR-STATS-001, FR-STATS-002, FR-STATS-004, FR-STATS-010, FR-STATS-011: the 
   await expect(page.getByRole('region', { name: 'pages read' }).getByRole('img', { name: '1,234' })).toBeAttached();
   const kilometres = page.getByRole('region', { name: 'km travelled' });
   await kilometres.scrollIntoViewIfNeeded();
-  await expect(kilometres).toContainText(/% of the way around the Earth/);
+  await expect(kilometres.getByRole('button')).toHaveAttribute('data-comparison', /:(round|line|row|time)$/);
   // The count ends at the total that screen readers hear from the start.
   const total = (await kilometres.locator('.widget-number .visually-hidden').textContent()) ?? '';
   expect(Number(total.replace(/\D/g, ''))).toBeGreaterThan(8000);
@@ -123,7 +123,12 @@ test('FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012: departure board, b
   await page.goto('/group');
 
   // FR-STATS-012: Germany, Japan and back to Bosnia was a detour.
-  await expect(page.getByRole('region', { name: 'km travelled' })).toContainText(/[\d,]+ km detour/);
+  // It shows where a comparison has no joke, so after a few taps.
+  const space = page.getByRole('region', { name: 'km travelled' });
+  await expect(async () => {
+    await space.getByRole('button').tap();
+    await expect(space).toContainText(/[\d,]+ km of it were a detour/, { timeout: 200 });
+  }).toPass();
 
   // FR-STATS-007: 8,400 pages are 42 cm; each tap compares with something else.
   const tower = page.getByRole('region', { name: 'Book tower' });
@@ -251,4 +256,54 @@ test('FR-STATS-015: the journey counts its kilometres as the plane travels, and 
   await journey.getByRole('button', { name: 'As read' }).tap();
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(asRead));
   await expect(journey.locator('.journey-route-read')).toHaveCount(0);
+});
+
+test('FR-STATS-014: each tap compares the kilometres with something else in space; nothing around it moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // In the order of the list, each joke's own turn included.
+  await page.addInitScript(() => {
+    Math.random = () => 0.3;
+  });
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'europe', 'FR'], ['D', 'africa', 'NG'], ['E', 'americas', 'MX']] as const) await finishBook(page, await startBook(page, { title, ring, country, pages: 400 }));
+  for (const [language, width] of [['en', 393], ['de', 393], ['es', 393], ['en', 320], ['de', 320], ['es', 320], ['de', 768]] as const) {
+    const kept = await page.request.put('/api/auth/language', { headers: { origin: 'http://localhost:4317' }, data: { language } });
+    expect(kept.ok()).toBe(true);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/group');
+    const card = page.locator('.widget-space');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator('.space-scene')).toBeVisible();
+    // All comparisons, one after the other, by tapping.
+    const result = await card.evaluate(async (element) => {
+      const seen = new Set<string>();
+      const problems = new Set<string>();
+      const place = () => Array.from(document.querySelectorAll('.widgets > *')).map((e) => `${String(e.getBoundingClientRect().height.toFixed(0))}`).join();
+      const before = place();
+      for (let i = 0; i < 47; i++) {
+        const button = element.querySelector('button');
+        if (!button) throw new Error('no button');
+        const name = button.dataset['comparison'] ?? '';
+        seen.add(name);
+        if (place() !== before) problems.add(`${name} moves the page`);
+        const frame = element.getBoundingClientRect();
+        const parts = Array.from(element.querySelectorAll('.space-scene, .space-words > *')).map((e) => e.getBoundingClientRect());
+        parts.slice(1).forEach((part, k) => {
+          if (part.top < (parts[k]?.bottom ?? 0) - 1) problems.add(`${name}: words overlap`);
+        });
+        if ((parts.at(-1)?.bottom ?? 0) > frame.bottom - 8) problems.add(`${name}: words leave the card`);
+        for (const e of element.querySelectorAll('.space-words > *')) if (e.scrollWidth > e.clientWidth + 1) problems.add(`${name}: words cut off`);
+        for (const text of element.querySelectorAll('.space-scene text')) {
+          const { left, right, width: wide } = text.getBoundingClientRect();
+          if (wide > 0 && (left < frame.left || right > frame.right)) problems.add(`${name}: "${text.textContent}" leaves the picture`);
+        }
+        button.click();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+      return { seen: seen.size, problems: [...problems] };
+    });
+    expect.soft(result.problems, `${language} ${String(width)}`).toEqual([]);
+    expect.soft(result.seen).toBe(47);
+  }
 });

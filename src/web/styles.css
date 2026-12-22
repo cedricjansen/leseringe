@@ -4381,13 +4381,6 @@ ul.mention-list button:active {
 }
 
 /* FR-STATS-004 */
-.orbit {
-  display: block;
-  width: 100%;
-  height: 92px;
-  margin-bottom: 8px;
-}
-
 /* FR-STATS-011: above the tab bar, and above "Reading now" when it shows. */
 .scroll-hint {
   position: absolute;
@@ -4636,13 +4629,6 @@ ul.mention-list button:active {
   .journey-pin-body {
     animation: none;
   }
-}
-
-/* FR-STATS-012 */
-.widget .km-saved {
-  margin-top: 8px;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 /* FR-STATS-005: an airport's departure board. */
@@ -5095,4 +5081,96 @@ ul.mention-list button:active {
   content: '';
   position: absolute;
   inset: -10px -4px;
+}
+
+/* FR-STATS-014: a window into space, dark in both themes. */
+.widgets > .widget-space {
+  padding: 0;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(circle at 80% 8%, #2f2766, #10122b 55%, #07081a);
+}
+
+.space-trip {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  text-align: left;
+}
+
+/* As wide as the card, but no taller than this on a wide screen: the sky goes on at its sides. */
+.space-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  overflow: visible;
+  mask: linear-gradient(#000 91%, transparent);
+}
+
+.space-scene text {
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: #fff;
+  stroke: #0d0f24;
+  stroke-width: 2.6;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.space-air {
+  fill: #7cc8ff40;
+}
+
+.space-warp {
+  fill: #5ab8ff;
+}
+
+.space-words {
+  display: block;
+  padding: 6px 14px 14px;
+}
+
+.space-words > * {
+  display: block;
+}
+
+.space-comparison,
+.space-joke {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* Room for the longest words, so nothing on the page moves when they change. */
+.space-comparison {
+  min-height: 2.7em;
+  margin-top: 2px;
+  color: #b9bcd8;
+}
+
+.space-joke {
+  min-height: 2.7em;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+@media (max-width: 374px) {
+  .space-comparison,
+  .space-joke {
+    min-height: 4.05em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flame {
+    animation: flame 0.18s infinite alternate;
+  }
+}
+
+@keyframes flame {
+  to {
+    transform: scaleY(0.8);
+  }
 }
