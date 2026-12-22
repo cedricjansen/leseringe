@@ -5,6 +5,7 @@ import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useMePages, useProfilePhoto, useSession } from '../../core/session.ts';
 import { Avatar } from '../../core/avatar.tsx';
+import { CameraBadge } from '../../core/CameraBadge.tsx';
 import { Sheet } from '../../core/Sheet.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
 import { RowIcon } from '../../core/icons.tsx';
@@ -43,10 +44,18 @@ function useAccount(): { account: Account | null; reload: () => void } {
 export function ProfileHeader() {
   const { t } = useI18n();
   const { user } = useSession();
+  const photo = useProfilePhoto();
   const [editing, setEditing] = useState(false);
   return (
     <div className="profile-head">
-      <Avatar user={user} size="large" />
+      {photo ? (
+        <button type="button" className="photo-pick" aria-label={t('auth.profile.photo')} onClick={() => setEditing(true)}>
+          <Avatar user={user} size="large" />
+          <CameraBadge />
+        </button>
+      ) : (
+        <Avatar user={user} size="large" />
+      )}
       <h2 className="one">{user.displayName}</h2>
       <button type="button" className="tonal" onClick={() => setEditing(true)}>
         <EditGlyph />

@@ -25,6 +25,7 @@
   "nothingIncomplete": "No encontramos nada, pero una de nuestras fuentes no responde. Inténtalo más tarde o agrega el libro tú mismo.",
   "ownPlain": "Agregarlo tú mismo",
   "retry": "Reintentar",
+  "quoted": "“{text}”",
   "ownNamed": "Agregar “{title}” por tu cuenta",
   "searchFailed": "La búsqueda de libros no está disponible ahora.",
   "own": "¿No encuentras el libro? Agrégalo tú",

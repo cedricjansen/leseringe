@@ -6,6 +6,7 @@
   "app.loading": "Loading…",
   "app.offline": "No connection. Please try again.",
   "app.retry": "Try again",
+  "app.broken": "This screen couldn’t be loaded. Check your connection and try again.",
   "tab.activity": "Activity",
   "tab.map": "Map",
   "tab.add": "Add",

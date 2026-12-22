@@ -25,6 +25,7 @@
   "nothingIncomplete": "Nichts gefunden, aber eine unserer Buchquellen antwortet gerade nicht. Versuch es später noch einmal oder trag das Buch selbst ein.",
   "ownPlain": "Selbst eintragen",
   "retry": "Erneut versuchen",
+  "quoted": "„{text}“",
   "ownNamed": "„{title}“ selbst eintragen",
   "searchFailed": "Die Buchsuche ist gerade nicht erreichbar.",
   "own": "Nicht gefunden? Buch selbst eintragen",

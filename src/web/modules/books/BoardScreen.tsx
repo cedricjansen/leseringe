@@ -382,7 +382,7 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
                 <StarLine rating={book.rating} />
               </div>
             )}
-            {book.review && <div className="review">“{book.review}”</div>}
+            {book.review && <div className="review">{t('books.quoted', { text: book.review })}</div>}
             <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
             <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} bookmark={bookmark} {...(onPerson ? { onPerson } : {})} />
           </div>

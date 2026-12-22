@@ -89,6 +89,7 @@
   "passwordsMatch": "The passwords match.",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
+  "profile.photo": "Your profile photo",
   "profile.edit": "Edit profile",
   "profile.save": "Save",
   "profile.nameHelp": "Shown to people in your groups.",

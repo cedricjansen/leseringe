@@ -6,6 +6,7 @@
   "app.loading": "Cargando…",
   "app.offline": "Sin conexión. Inténtalo de nuevo.",
   "app.retry": "Reintentar",
+  "app.broken": "No se pudo cargar esta pantalla. Revisa tu conexión e inténtalo de nuevo.",
   "tab.activity": "Actividad",
   "tab.map": "Mapa",
   "tab.add": "Agregar",
