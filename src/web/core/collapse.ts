@@ -15,6 +15,17 @@ export function nextCollapsed(previous: number, current: number): boolean | null
   return current > previous;
 }
 
+/** Elements the app itself has just scrolled. */
+const byApp = new WeakSet<Element>();
+
+/** Scrolls an element for the app, not the reader: the bars stay as they are (NFR-UI-005). */
+export function scrollQuietly(element: Element, top: number): void {
+  const before = element.scrollTop;
+  element.scrollTop = top;
+  // Without a movement there is no scroll event to pass over.
+  if (element.scrollTop !== before) byApp.add(element);
+}
+
 /**
  * Follows the scrolling of the element with this id; `reset` brings the bars back when it changes.
  * `expand` brings them back on request, e.g. when the one tab left of a folded bar is tapped
@@ -30,6 +41,10 @@ export function useCollapseOnScroll(id: string, reset: unknown): { readonly coll
     if (!element) return undefined;
     let last = element.scrollTop;
     const onScroll = () => {
+      if (byApp.delete(element)) {
+        last = element.scrollTop;
+        return;
+      }
       const next = nextCollapsed(last, element.scrollTop);
       if (next === null) return;
       last = element.scrollTop;

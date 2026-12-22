@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { scrollQuietly } from '../../core/collapse.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { BookCover } from './BookCover.tsx';
 import { confettiOn, type Moment } from './celebration.ts';
@@ -108,7 +109,8 @@ export function Celebration({
       // Shelf and rings both in view, as far as they fit.
       const shelf = cover()?.getBoundingClientRect();
       const rings = document.querySelector('#main .profile-rings .rings')?.getBoundingClientRect();
-      if (shelf && rings) main.scrollTop += Math.max(0, Math.min(shelf.bottom - (page.bottom - 110), rings.top - page.top - 24));
+      const bars = Math.min(page.bottom, ...[...document.querySelectorAll('.tabbar, .status-bar')].map((bar) => bar.getBoundingClientRect().top));
+      if (shelf && rings) scrollQuietly(main, main.scrollTop + Math.max(0, Math.min(shelf.bottom - (bars - 32), rings.top - page.top - 24)));
 
       const centre = { x: page.left + page.width / 2, y: page.top + Math.max(170, page.height * 0.4) };
       volume.style.left = `${String(centre.x - BOOK.width / 2)}px`;

@@ -30,6 +30,9 @@ test('FR-PROF-005: a finished book lands on the shelf and its ring in its place;
   // No milestone, no words; and it ends by itself.
   await expect(page.locator('.party-words')).toHaveCount(0);
   await expect(party).toHaveCount(0);
+  // The page moved to show the shelf, but the tab bar did not tuck in for it (NFR-UI-005).
+  await expect(page.locator('.app')).not.toHaveClass(/collapsed/);
+  await expect(page.getByRole('button', { name: 'Add, pick your next book' })).toBeVisible();
   // Once per finish: not on the next visit.
   const tabs = page.getByRole('navigation', { name: 'Screens' });
   await tabs.getByRole('button', { name: 'Group' }).click();
