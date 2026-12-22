@@ -2803,19 +2803,20 @@ body:not(:has(.status-bar)) .map-books {
   right: 64px;
   /* Level with the info button, the group's fourth. */
   top: calc(96px + 132px + env(safe-area-inset-top));
-  max-width: min(260px, calc(100% - 90px));
+  max-width: calc(100% - 90px);
   margin: 0;
-  padding: 10px 14px;
+  padding: 6px 0;
   border-radius: 16px;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 14px;
+  list-style: none;
 }
 
-.map-credit span {
-  white-space: nowrap;
-}
-
+/* One name per line, each easy to tap. */
 .map-credit a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
   color: var(--tint);
   text-decoration: none;
 }
