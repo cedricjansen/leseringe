@@ -8,7 +8,7 @@ import { ALL_GROUPS, loadGroupChoice, saveGroupChoice } from '../../core/groupCh
 import { useI18n } from '../../core/i18n.ts';
 import type { GroupSwitcherProps } from '../../core/module.ts';
 import { Sheet } from '../../core/Sheet.tsx';
-import { usePersonViews } from '../../core/session.ts';
+import { useGroupWidgets, usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
 import { NavBar } from '../../core/NavBar.tsx';
 import { QrCode } from '../../core/QrCode.tsx';
@@ -381,6 +381,7 @@ function GroupDetails({ detail, onOpenPerson }: { readonly detail: GroupDetail; 
   const { t, language } = useI18n();
   // NFR-UI-003, FR-PROF-001: with a module showing people, members get their dots and a profile.
   const views = usePersonViews();
+  const widgets = useGroupWidgets();
   return (
     <>
       {views?.GroupSeason && <views.GroupSeason groupId={detail.id} />}
@@ -412,6 +413,8 @@ function GroupDetails({ detail, onOpenPerson }: { readonly detail: GroupDetail; 
           );
         })}
       </div>
+      {/* FR-STATS-001: below the members, which stay where they are. */}
+      {widgets && <widgets.Widgets key={detail.id} groupId={detail.id} />}
     </>
   );
 }

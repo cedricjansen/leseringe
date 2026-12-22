@@ -49,6 +49,11 @@ export interface GroupSwitcherProps {
   readonly allowAll: boolean;
 }
 
+/** FR-STATS-001: what a group's page gives the widgets below its members. */
+export interface GroupWidgetsProps {
+  readonly groupId: string;
+}
+
 /** FR-STATUS-002, FR-STATUS-003: what the shell gives the status row. */
 export interface StatusBarProps {
   readonly openTab: (tab: TabId) => void;
@@ -90,6 +95,8 @@ export interface WebModule {
   readonly statusBar?: ComponentType<StatusBarProps>;
   /** Views of a person for other modules' screens. */
   readonly person?: PersonViews;
+  /** FR-STATS-001: widgets about a group, below its members. */
+  readonly groupWidgets?: ComponentType<GroupWidgetsProps>;
   /** FR-PAGE-001: a book's page, shown over the current tab (one module offers it). */
   readonly bookPage?: ComponentType<BookPageProps>;
   /** FR-PROF-002: whose profile photos exist, for every Avatar in the app. */

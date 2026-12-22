@@ -42,3 +42,17 @@ export function openBook(book: BookRef): void {
   window.history.pushState({ book: true }, '', bookAddress(tab, book));
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
+
+/** FR-STATS-010: opens the Map tab at a book's pin. */
+export function openOnMap(bookId: string): void {
+  window.history.pushState(null, '', `/map?pin=${encodeURIComponent(bookId)}`);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+/** FR-STATS-010: the pin the Map tab was opened at, once: the address is then the tab's own again. */
+export function takePin(): string | null {
+  const pin = new URLSearchParams(window.location.search).get('pin');
+  if (window.location.pathname !== '/map' || !pin || !ID.test(pin)) return null;
+  window.history.replaceState(window.history.state, '', '/map');
+  return pin.toLowerCase();
+}

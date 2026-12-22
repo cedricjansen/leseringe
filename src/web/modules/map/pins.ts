@@ -100,10 +100,15 @@ export function hash(text: string): number {
 /** Pins of one place spread this far (degrees), so zooming in splits them (FR-MAP-004). */
 const SPREAD = 0.6;
 
+/** Where a book's country is on the map, or the middle of its ring's continent without one (FR-MAP-005). */
+export function bookPlace(book: Pick<MapPin['book'], 'ring' | 'country'>): LonLat {
+  const country = book.country ?? '';
+  return IN_RING[`${book.ring}:${country}`] ?? POINTS[country] ?? EXTRA_POINTS[country] ?? RING_CENTRES[book.ring];
+}
+
 /** Where a book's pin sits: its country, else its continent, nudged a little by the book. */
 export function pinPosition(book: Pick<MapPin['book'], 'id' | 'ring' | 'country'>): LonLat {
-  const country = book.country ?? '';
-  const [lon, lat] = IN_RING[`${book.ring}:${country}`] ?? POINTS[country] ?? EXTRA_POINTS[country] ?? RING_CENTRES[book.ring];
+  const [lon, lat] = bookPlace(book);
   const h = hash(book.id);
   const angle = ((h % 3600) / 3600) * 2 * Math.PI;
   const distance = SPREAD * Math.sqrt(((h >>> 12) % 1000) / 1000);

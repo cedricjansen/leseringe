@@ -22,6 +22,8 @@ modules:
   books: { enabled: true }
   # T16: the world map; its data comes through the app from OpenFreeMap.
   map: { enabled: true }
+  # T53: widgets about the group's season on the Group tab.
+  stats: { enabled: true }
   # T17: profile photos, re-encoded by the server.
   photos: { enabled: true }
   # T19: push notifications; on a server only once the secret PUSH_KEY exists.

@@ -6,6 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
+import { takePin } from '../../core/navigate.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { useGroupSwitcher, useSession } from '../../core/session.ts';
@@ -23,6 +24,8 @@ setWorkerUrl(workerUrl);
 /** The whole world, as first shown without pins. */
 const WORLD = { center: [15, 30] as [number, number], zoom: 0.8 };
 const MIN_ZOOM = 0;
+/** FR-STATS-010: how near the map goes to a pin it was opened at. */
+const PIN_ZOOM = 5;
 const MAX_ZOOM = 12;
 
 function readColours(): MapColours {
@@ -84,6 +87,8 @@ export default function MapScreen() {
   const markers = useRef(new Map<string, Marker>());
   const byBook = useRef(new Map<string, MapPin>());
   const fitted = useRef(false);
+  // FR-STATS-010: the pin the map was opened at, from the Group tab.
+  const [opened] = useState(takePin);
   // Whether the map has loaded once. (maplibre's isStyleLoaded() is also false while tiles
   // load, and its "load" event comes only once.)
   const ready = useRef(false);
@@ -268,6 +273,12 @@ export default function MapScreen() {
       markers.current.clear();
       if (!fitted.current && data.features.length > 0) {
         fitted.current = true;
+        const pin = opened === null ? undefined : byBook.current.get(opened);
+        if (pin) {
+          instance.jumpTo({ center: [...placeOf(pin)] as [number, number], zoom: PIN_ZOOM });
+          setShown([pin]);
+          return;
+        }
         const lons = data.features.map((f) => f.geometry.coordinates[0]);
         const lats = data.features.map((f) => f.geometry.coordinates[1]);
         const west = Math.min(...lons);
@@ -291,7 +302,7 @@ export default function MapScreen() {
     return () => {
       instance.off('load', place);
     };
-  }, [pins, tint, language]);
+  }, [pins, tint, language, opened]);
 
   // FR-MAP-006: while a pin is moved, its country stands out, the pin can be dragged (or a place
   // tapped) inside it, and it springs back from anywhere outside.

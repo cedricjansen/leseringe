@@ -1,0 +1,19 @@
+{
+  "title": "Nuestra temporada",
+  "failed": "No se pudieron cargar los widgets. Desliza hacia abajo para intentarlo de nuevo.",
+  "hint": "{pages} páginas y más",
+  "hint.empty": "Ver nuestra temporada",
+  "reading": "Leyendo ahora",
+  "reading.empty": "Nadie está leyendo ahora. Empieza un libro y aparecerá aquí.",
+  "reading.open": "{title}, lo lee {name}",
+  "reading.map": "Mostrar “{title}” en el mapa",
+  "pages": "páginas leídas",
+  "pages.empty": "Termina un libro para empezar a contar.",
+  "pages.one": "de 1 libro",
+  "pages.all": "de {count} libros",
+  "pages.some": "de {known} de {count} libros",
+  "km": "km recorridos",
+  "km.empty": "El viaje empieza con el segundo libro terminado de alguien.",
+  "km.part": "{percent}% de la vuelta al mundo",
+  "km.rounds": "{count}× la vuelta al mundo"
+}

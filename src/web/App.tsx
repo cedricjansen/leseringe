@@ -11,7 +11,7 @@ import { InstallBanner } from './core/InstallBanner.tsx';
 import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
 import { bookFromLocation } from './core/navigate.ts';
 import { PullIndicator, usePullToRefresh } from './core/PullToRefresh.tsx';
-import { GroupSwitcherContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
+import { GroupSwitcherContext, GroupWidgetsContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
 import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabDots, type TabDotsProps, type TabId, type WebRegistry } from './core/module.ts';
 
@@ -132,6 +132,8 @@ export function App({
   const person = registry.find((m) => m.person && enabled.includes(m.name))?.person ?? null;
   const Switcher = registry.find((m) => m.groupSwitcher && enabled.includes(m.name))?.groupSwitcher;
   const groupSwitcher = useMemo(() => (Switcher ? { Switcher } : null), [Switcher]);
+  const Widgets = registry.find((m) => m.groupWidgets && enabled.includes(m.name))?.groupWidgets;
+  const groupWidgets = useMemo(() => (Widgets ? { Widgets, hasMap: screens.some((s) => s.tab === 'map') } : null), [Widgets, screens]);
   const StatusBar = registry.find((m) => m.statusBar && enabled.includes(m.name))?.statusBar;
   const photos = registry.find((m) => m.photos && enabled.includes(m.name))?.photos ?? null;
   // FR-BOARD-007: the modules' watchers name the tabs with a dot.
@@ -247,6 +249,7 @@ export function App({
         <PersonContext.Provider value={person}>
           <PhotoContext.Provider value={photos}>
           <GroupSwitcherContext.Provider value={groupSwitcher}>
+          <GroupWidgetsContext.Provider value={groupWidgets}>
           <SubpageContext.Provider value={enterSubpage}>
             <div className="enter" key={tab}>
               {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
@@ -266,6 +269,7 @@ export function App({
               {book && BookPage && <BookPage key={bookKey} book={book} back={{ label: t(`tab.${tab}`), onClick: closeBook }} />}
             </div>
           </SubpageContext.Provider>
+          </GroupWidgetsContext.Provider>
           </GroupSwitcherContext.Provider>
           </PhotoContext.Provider>
         </PersonContext.Provider>

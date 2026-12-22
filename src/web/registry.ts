@@ -5,6 +5,7 @@ import { groupsWebModule } from './modules/groups/index.ts';
 import { mapWebModule } from './modules/map/index.ts';
 import { notificationsWebModule } from './modules/notifications/index.ts';
 import { photosWebModule } from './modules/photos/index.ts';
+import { statsWebModule } from './modules/stats/index.ts';
 
 /**
  * Screens of every module built into the app. To add one: create its folder under
@@ -12,4 +13,4 @@ import { photosWebModule } from './modules/photos/index.ts';
  * (one's photo and name, then the profile, as in the mockup) and on the Settings screen
  * (the account, then notifications).
  */
-export const webRegistry: WebRegistry = [authWebModule, booksWebModule, photosWebModule, notificationsWebModule, groupsWebModule, mapWebModule];
+export const webRegistry: WebRegistry = [authWebModule, booksWebModule, photosWebModule, notificationsWebModule, groupsWebModule, mapWebModule, statsWebModule];
