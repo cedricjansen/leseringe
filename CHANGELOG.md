@@ -2,6 +2,20 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.6.0 (2026-12-22)
+
+### Features
+
+- one shared conversation on a book's page
+- photograph a book's cover, straightened between four corners
+- a tap on someone's photo opens their profile
+- change one's email address, confirmed by a code sent to the new one
+
+### Fixes
+
+- a clear way to one's photo, no blank app, and long texts that fit
+- every screen on the way back stays as it was left
+
 ## 1.5.0 (2026-12-22)
 
 ### Features
