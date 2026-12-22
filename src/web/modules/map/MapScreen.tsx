@@ -462,16 +462,15 @@ export default function MapScreen() {
         </button>
       </div>
       {credit && (
-        <p id="map-credit" className="map-credit glass">
-          {CREDITS.map(({ name, url }, index) => (
-            <span key={url}>
-              {index > 0 && ' · '}
+        <ul id="map-credit" className="map-credit glass">
+          {CREDITS.map(({ name, url }) => (
+            <li key={url}>
               <a href={url} target="_blank" rel="noopener noreferrer">
                 {name}
               </a>
-            </span>
+            </li>
           ))}
-        </p>
+        </ul>
       )}
       {shown && shown.length > 0 && !move && (
         <ClusterSheet

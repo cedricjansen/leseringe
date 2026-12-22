@@ -23,7 +23,18 @@ test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, NFR-UI-012: the group\'s books as pi
   const controls = page.getByRole('toolbar', { name: 'Map controls' });
   await expect(controls.getByRole('button')).toHaveText(['', '', '', '']);
   await controls.getByRole('button', { name: 'Map info' }).tap();
-  await expect(page.locator('#map-credit')).toContainText('OpenStreetMap');
+  const credit = page.locator('#map-credit');
+  await expect(credit).toContainText('OpenStreetMap');
+  // Every name stays inside the bubble, and the bubble beside the controls, also on a small phone.
+  for (const width of [320, viewport?.width ?? 393]) {
+    await page.setViewportSize({ width, height: viewport?.height ?? 740 });
+    const fits = await credit.evaluate((bubble) => {
+      const b = bubble.getBoundingClientRect();
+      const tools = document.querySelector('[role=toolbar]')?.getBoundingClientRect();
+      return { left: b.left >= 0, beside: b.right <= (tools?.left ?? 0), names: [...bubble.querySelectorAll('a')].map((a) => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= b.right) };
+    });
+    expect(fits).toEqual({ left: true, beside: true, names: [true, true, true, true] });
+  }
   await expect(controls.getByRole('button', { name: 'Map info' })).toHaveAttribute('aria-expanded', 'true');
   await controls.getByRole('button', { name: 'Map info' }).tap();
   await expect(page.locator('#map-credit')).toHaveCount(0);
