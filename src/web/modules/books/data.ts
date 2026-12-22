@@ -49,15 +49,15 @@ export function forgetRings(): void {
   dots.clear();
 }
 
-/** A ring just filled by finishing a book, shown with a swell when the profile shows again. */
-let justFilled: string | null = null;
-export const rememberFilled = (ring: string | null) => {
-  justFilled = ring;
+/** FR-PROF-005: the book just finished, celebrated once when the profile shows next. */
+let justFinished: string | null = null;
+export const rememberFinished = (bookId: string) => {
+  justFinished = bookId;
 };
-export function takeFilled(): string | null {
-  const ring = justFilled;
-  justFilled = null;
-  return ring;
+export function takeFinished(): string | null {
+  const bookId = justFinished;
+  justFinished = null;
+  return bookId;
 }
 
 /** The user's books changed (started, finished, edited): the status bar and lists ask again. */
