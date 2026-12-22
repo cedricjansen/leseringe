@@ -1651,9 +1651,20 @@ html[data-nav='fade']::view-transition-new(root) {
 
 .chosen {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  margin: 6px 0 4px;
+  margin: 6px 0 18px;
+}
+
+/* The book at the top of a form, below "Reading now" or "For later". */
+.segmented + .chosen {
+  margin-top: 20px;
+}
+
+/* The main button keeps its distance from the note, review or book above it. */
+.field + .primary,
+.picked + .primary {
+  margin-top: 18px;
 }
 
 /* FR-RING-001: the ring picker, as in the mockup. */
@@ -5574,7 +5585,6 @@ ul.mention-list button:active {
   display: block;
 }
 
-.sheet .chosen + .field,
 .sheet .sub + .list {
   margin-top: 14px;
 }
@@ -5669,6 +5679,7 @@ ul.mention-list button:active {
 .bookmark.second {
   display: block;
   height: auto;
+  margin: 10px 0 0;
   border-radius: 14px;
   background: var(--fill);
   color: var(--tint);
