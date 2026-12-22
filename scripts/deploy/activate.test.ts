@@ -113,7 +113,7 @@ describe('NFR-DEP-003 / NFR-DEP-004: a failed deployment leaves the previous rel
     const port = await freePort();
     const steps = await stepsFor(base, port, {
       '1.0.0-aaaaaaa': 'CREATE TABLE examples (id int PRIMARY KEY)',
-      '1.1.0-bbbbbbb': 'ALTER TABLE examples ADD COLUMN note text',
+      '1.1.0-bbbbbbb': 'ALTER TABLE examples ADD COLUMN remark text',
     });
     makeRelease(base, '1.0.0-aaaaaaa', 'ok');
     await activate({ base, release: '1.0.0-aaaaaaa', keepReleases: 3, keepDumps: 5, steps });
@@ -127,14 +127,14 @@ describe('NFR-DEP-003 / NFR-DEP-004: a failed deployment leaves the previous rel
     expect(await steps.check('1.0.0-aaaaaaa')).toBe(true);
     // The migration stays (it keeps the previous release working); the data is intact.
     const columns = await database.pool.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'examples' ORDER BY 1");
-    expect(columns.rows.map((r: { column_name: string }) => r.column_name)).toEqual(['id', 'note']);
+    expect(columns.rows.map((r: { column_name: string }) => r.column_name)).toEqual(['id', 'remark']);
     expect((await database.pool.query('SELECT id FROM examples')).rows).toEqual([{ id: 1 }]);
     // The dump was taken before the migration.
     const dumps = readdirSync(join(base, 'dumps')).sort();
     expect(dumps).toHaveLength(2);
     const dump = gunzipSync(readFileSync(join(base, 'dumps', dumps[1] ?? ''))).toString('utf8');
     expect(dump).toMatch(/CREATE TABLE public\.examples/);
-    expect(dump).not.toMatch(/note text/);
+    expect(dump).not.toMatch(/remark text/);
     expect(dumps[1]).toMatch(/_before_1\.1\.0-bbbbbbb\.sql\.gz$/);
   });
 
