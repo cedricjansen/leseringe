@@ -2,6 +2,8 @@ import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { BookCover } from './BookCover.tsx';
+import { Bookmark } from './Bookmark.tsx';
+import { openBook } from '../../core/navigate.ts';
 import { momentOf } from './celebration.ts';
 import { Celebration } from './Celebration.tsx';
 import { loadProfile } from './data.ts';
@@ -75,6 +77,8 @@ export function ProfileView({
     );
   }
 
+  // FR-LIST-002: someone else's books carry a bookmark.
+  const from = profile.user.you ? undefined : profile.user.id;
   const index = profile.seasons.indexOf(profile.season);
   const older = profile.seasons[index + 1];
   const newer = index > 0 ? profile.seasons[index - 1] : undefined;
@@ -131,14 +135,34 @@ export function ProfileView({
       ) : (
         <>
           <p className="section-title">{t('books.readingNow')}</p>
-          <CoverGrid books={profile.reading} onOpen={onOpen} />
+          <CoverGrid books={profile.reading} onOpen={onOpen} from={from} />
         </>
       )}
       {upNext}
       <p className="section-title">{t('books.finishedBooks')}</p>
       <div className="profile-shelf">
-        <CoverGrid books={profile.finished} onOpen={onOpen} awaited={awaited?.id} />
+        <CoverGrid books={profile.finished} onOpen={onOpen} awaited={awaited?.id} from={from} />
       </div>
+      {/* FR-LIST-008: what someone else wants to read, to copy to one's own list. */}
+      {profile.list && profile.list.length > 0 && (
+        <>
+          <p className="section-title">{t('books.list.theirs', { name: profile.user.displayName })}</p>
+          <div className="list">
+            {profile.list.map((book) => (
+              <div key={book.id} className="result-row">
+                <button type="button" className="row" onClick={() => openBook({ title: book.title, author: book.author, isbn: book.isbn, coverUrl: book.coverUrl })}>
+                  <BookCover title={book.title} ring={book.ring} coverUrl={book.coverUrl} small />
+                  <span className="grow">
+                    <b className="one">{book.title}</b>
+                    {book.author && <span className="sub one">{book.author}</span>}
+                  </span>
+                </button>
+                <Bookmark book={book} from={from} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       {star && !come.over && (
         <Celebration
           key={star.id}
@@ -155,7 +179,7 @@ export function ProfileView({
 }
 
 /** FR-PROF-003: the books as covers, with title and stars below; each opens the book. */
-function CoverGrid({ books, onOpen, awaited }: { readonly books: readonly Book[]; readonly onOpen?: ((book: Book) => void) | undefined; readonly awaited?: string | undefined }) {
+function CoverGrid({ books, onOpen, awaited, from }: { readonly from?: string | undefined; readonly books: readonly Book[]; readonly onOpen?: ((book: Book) => void) | undefined; readonly awaited?: string | undefined }) {
   const { t } = useI18n();
   if (books.length === 0) {
     return (
@@ -175,6 +199,15 @@ function CoverGrid({ books, onOpen, awaited }: { readonly books: readonly Book[]
           </>
         );
         const className = `cover-item${book.id === awaited ? ' awaited' : ''}`;
+        if (from !== undefined)
+          return (
+            <div key={book.id} className="cover-cell">
+              <button type="button" className={className} onClick={() => onOpen?.(book)}>
+                {inner}
+              </button>
+              <Bookmark book={book} from={from} />
+            </div>
+          );
         return onOpen ? (
           <button key={book.id} type="button" className={className} data-book={book.id} onClick={() => onOpen(book)}>
             {inner}

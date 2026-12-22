@@ -60,7 +60,12 @@ test('FR-BOOK-013: the scan button reads the ISBN on the back, searches it, and 
   await expect(page.getByLabel('Search title, author, ISBN or DOI')).toHaveValue('9780307271082', { timeout: 15_000 });
   await expect(page.getByRole('dialog', { name: 'Scan the barcode' })).toHaveCount(0);
   await expect(page.getByText('ISBN recognised')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Americanah/ })).toBeVisible();
+  // FR-LIST-002: the book in hand: keep it for later, or start it.
+  const inHand = page.locator('.scanned');
+  await expect(inHand).toContainText('Americanah');
+  await expect(inHand.getByRole('button', { name: 'Start reading now' })).toBeVisible();
+  await inHand.getByRole('button', { name: 'Keep for later' }).click();
+  await expect(inHand.getByRole('button', { name: 'On your list' })).toBeVisible();
   expect(searched).toEqual(['9780307271082']);
   // The camera is used only while the scanner is open.
   expect(await stopped(page)).toBe(true);

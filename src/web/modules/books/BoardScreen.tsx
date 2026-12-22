@@ -11,6 +11,7 @@ import { firstNew, openActivity } from './seen.ts';
 import { Bone, Skeleton } from '../../core/Skeleton.tsx';
 import { Avatar } from '../../core/avatar.tsx';
 import { BookCover } from './BookCover.tsx';
+import { Bookmark } from './Bookmark.tsx';
 import { onBooksChanged } from './data.ts';
 import { EntryActions } from './Comments.tsx';
 import { MilestoneCard } from './Milestone.tsx';
@@ -346,6 +347,9 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
     () => setHearts((n) => n + 1),
     () => openBook({ bookId: book.id }),
   );
+  // FR-LIST-002: other people's books only.
+  const { user: me } = useSession();
+  const bookmark = event.user.id === me.id ? null : <Bookmark book={book} from={event.user.id} />;
   return event.kind === 'ring' || event.kind === 'rings' ? (
       <MilestoneCard kind={event.kind} place={event.place ?? 1} user={event.user} book={book} at={event.at} reactions={event.reactions} />
     ) : (
@@ -372,7 +376,7 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
               <b>{book.title}</b>
             </button>
             {book.author && <div className="sub">{book.author}</div>}
-            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
+            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} bookmark={bookmark} {...(onPerson ? { onPerson } : {})} />
           </div>
         </div>
       ) : (
@@ -403,7 +407,7 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
             )}
             {book.review && <div className="review">“{book.review}”</div>}
             <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
-            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} {...(onPerson ? { onPerson } : {})} />
+            <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} bookmark={bookmark} {...(onPerson ? { onPerson } : {})} />
           </div>
         </div>
       )}

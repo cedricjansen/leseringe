@@ -17,6 +17,8 @@ export interface MapPin {
     readonly status: 'started' | 'finished';
     readonly startedAt: string;
     readonly finishedAt: string | null;
+    readonly isbn?: string | null;
+    readonly pages?: number | null;
   };
   /** FR-MAP-006: where the reader put the pin; null for its automatic place. */
   readonly pin: LonLat | null;

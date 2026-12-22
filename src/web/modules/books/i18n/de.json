@@ -230,5 +230,11 @@
   "list.readTitle": "Schon gelesen",
   "list.words": "Für später, so wie es ist",
   "list.wordsSub": "„{title}“",
-  "list.wordsAdd": "Merken"
+  "list.wordsAdd": "Merken",
+  "list.mark": "Leseliste: {title}",
+  "list.want": "Möchte ich lesen",
+  "list.marked": "Auf deiner Liste",
+  "list.keep": "Für später merken",
+  "list.startNow": "Jetzt lesen",
+  "list.theirs": "{name} möchte lesen"
 }

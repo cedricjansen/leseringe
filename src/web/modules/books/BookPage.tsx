@@ -10,6 +10,7 @@ import type { BookRef } from '../../core/navigate.ts';
 import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
+import { Bookmark } from './Bookmark.tsx';
 import { flagOf } from './countries.ts';
 import { Thread } from './Comments.tsx';
 import { shopLinks } from './shops.ts';
@@ -36,6 +37,8 @@ interface Page {
   readonly rating: { readonly average: number; readonly count: number } | null;
   readonly readers: readonly Reader[];
   readonly mine: { readonly bookId: string; readonly status: 'started' | 'finished' } | null;
+  /** FR-LIST-008: who else wants to read it. */
+  readonly wanted: readonly { readonly id: string; readonly displayName: string }[];
 }
 
 /** FR-PAGE-002: every field may be missing; missing ones are left out. */
@@ -142,6 +145,8 @@ export function BookPage({ book, back }: BookPageProps) {
       ]
     : [];
   const description = details?.description ?? [];
+  // The entry the page was opened from.
+  const whose = 'bookId' in book ? page?.readers.find((reader) => reader.bookId === book.bookId) : undefined;
 
   return (
     <div className="book-page">
@@ -181,6 +186,19 @@ export function BookPage({ book, back }: BookPageProps) {
                 <span className="sub">{t('books.page.noRatings')}</span>
               )}
             </p>
+            {/* FR-LIST-002: for a book one has not started; whose page it is, is remembered. */}
+            {!page.mine && (
+              <Bookmark
+                words
+                book={{ title: page.title, author: page.author, coverUrl: page.coverUrl, isbn: page.isbn, ring: whose?.ring ?? null, country: whose?.country ?? null, pages: details?.pages ?? null }}
+                from={whose?.user.id}
+              />
+            )}
+            {page.wanted.length > 0 && (
+              <p className="sub">
+                {t(page.wanted.length === 1 ? 'books.list.alsoOne' : 'books.list.also', { names: new Intl.ListFormat(locale).format(page.wanted.map((person) => person.displayName)) })}
+              </p>
+            )}
             {/* One's own entry is named (FR-PAGE-006, "Read this too", was withdrawn). */}
             {page.mine && <p className="sub">{t(page.mine.status === 'started' ? 'books.page.youRead' : 'books.page.youFinished')}</p>}
           </section>
