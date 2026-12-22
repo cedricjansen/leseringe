@@ -91,7 +91,7 @@ test('FR-BOOK-003, FR-BOOK-016, FR-BOOK-017, FR-RING-001: a book of one\'s own, 
   await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('637');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Kafka am Strand” is in “Reading now”.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('main').getByText('Reading now')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Reading now', { exact: true })).toBeVisible();
   await expect(page.getByText('Asia', { exact: true })).toBeVisible();
 });
 
