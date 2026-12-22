@@ -8,6 +8,7 @@ import { useSession } from '../../core/session.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { bodyParts, decodeMentions, encodeMentions, type Person } from './mentions.ts';
 import { MentionField } from './MentionField.tsx';
+import { threaded } from './threads.ts';
 import { Reactions, type Reaction } from './Reactions.tsx';
 
 /** FR-COMMENT-001 to FR-COMMENT-006: a comment as the server gives it to this viewer. */
@@ -19,6 +20,8 @@ export interface Comment {
   readonly edited: boolean;
   readonly deleted: boolean;
   readonly answers: { readonly id: string; readonly user: { readonly id: string; readonly displayName: string }; readonly excerpt: string } | null;
+  /** FR-COMMENT-009: the shown comment it stands under. */
+  readonly under: string | null;
   readonly reactions: readonly Reaction[];
   readonly canEdit: boolean;
   readonly canDelete: boolean;
@@ -42,6 +45,17 @@ const pathOf = (entry: EntryRef) => `books/${entry.bookId}/comments/${entry.kind
 export const COMMENT_MAX = 1000;
 /** FR-COMMENT-007: the last comments shown when a thread opens. */
 const SHOWN_AT_FIRST = 2;
+/** How long a comment stays marked after a tap on its quote. */
+const FOUND_MS = 1600;
+
+/** FR-COMMENT-009: from the line of the thread to the reply, with an arrow's head. */
+function ReplyArrow() {
+  return (
+    <svg className="reply-arrow" viewBox="0 0 22 28" width="22" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 0v10a12 12 0 0012 12h6M15 18l4 4-4 4" />
+    </svg>
+  );
+}
 
 function ChatGlyph() {
   return (
@@ -161,6 +175,8 @@ export function Thread({
   const asking = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const [found, setFound] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const editField = useRef<HTMLTextAreaElement>(null);
   const paths = entries.map(pathOf);
@@ -248,6 +264,19 @@ export function Thread({
     field.current?.focus();
   };
 
+  // FR-COMMENT-009: from a quote to the comment it quotes, marked for a moment.
+  const jumpTo = (id: string) => {
+    setShowAll(true);
+    setFound(id);
+  };
+  useEffect(() => {
+    if (found === null) return undefined;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.current?.querySelector(`[data-comment="${found}"]`)?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    const timer = setTimeout(() => setFound(null), FOUND_MS);
+    return () => clearTimeout(timer);
+  }, [found]);
+
   const when = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   if (failed) {
@@ -264,9 +293,7 @@ export function Thread({
       </Skeleton>
     );
   }
-  const comments = paths
-    .flatMap((at) => lists.get(at) ?? [])
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const comments = paths.flatMap((at) => lists.get(at) ?? []);
   const spread = paths.filter((at) => (lists.get(at)?.length ?? 0) > 0).length > 1;
   /** FR-COMMENT-003: whose entry a comment is on, where that is not plain from its writer. */
   const place = (comment: Comment) => {
@@ -275,8 +302,10 @@ export function Thread({
     return <span className="sub">{owner.id === user.id ? t('books.comments.onYours') : t('books.comments.onEntry', { name: owner.displayName })}</span>;
   };
   const earlier = showAll ? 0 : Math.max(0, comments.length - SHOWN_AT_FIRST);
+  // FR-COMMENT-009: threads; the latest comments only until all are asked for (FR-COMMENT-007).
+  const items = threaded(comments, earlier > 0 ? SHOWN_AT_FIRST : undefined);
   return (
-    <section className="thread" aria-label={t('books.comments.title')}>
+    <section ref={section} className="thread" aria-label={t('books.comments.title')}>
       {dialog}
       {earlier > 0 && (
         <button type="button" className="link small" onClick={() => setShowAll(true)}>
@@ -285,8 +314,13 @@ export function Thread({
       )}
       {comments.length > 0 && (
         <ul className="comments">
-          {comments.slice(earlier).map((comment) => (
-            <li key={comment.id} className={`comment${comment.deleted ? ' deleted' : ''}`}>
+          {items.map(({ comment, reply: isReply, more }) => (
+            <li
+              key={comment.id}
+              data-comment={comment.id}
+              className={['comment', comment.deleted ? 'deleted' : '', isReply ? 'reply' : '', more ? 'more' : '', found === comment.id ? 'found' : ''].filter(Boolean).join(' ')}
+            >
+              {isReply && <ReplyArrow />}
               <PersonPhoto user={comment.user} onPerson={onPerson} />
               <div className="comment-main">
                 <div className="bubble">
@@ -300,7 +334,9 @@ export function Thread({
                   </div>
                   {comment.answers && (
                     <blockquote className="answers" aria-label={t('books.comments.answers', { name: comment.answers.user.displayName })}>
-                      <b>{comment.answers.user.displayName}</b> {comment.answers.excerpt}
+                      <button type="button" title={t('books.comments.toAnswered')} onClick={() => comment.answers && jumpTo(comment.answers.id)}>
+                        <b>{comment.answers.user.displayName}</b> {comment.answers.excerpt}
+                      </button>
                     </blockquote>
                   )}
                   {comment.deleted ? (
@@ -361,7 +397,10 @@ export function Thread({
       <form className="composer" onSubmit={(e) => void send(e)}>
         {replyTo && (
           <div className="replying sub">
-            <span className="grow one">{t('books.comments.replyingTo', { name: replyTo.user.displayName })}</span>
+            <span className="grow replying-quote">
+              <b className="one">{t('books.comments.replyingTo', { name: replyTo.user.displayName })}</b>
+              <span className="one">{decodeMentions(replyTo.body, replyTo.mentions).text}</span>
+            </span>
             <button type="button" className="link small" aria-label={t('books.comments.cancelReply')} onClick={() => setReplyTo(null)}>
               ×
             </button>
@@ -381,7 +420,10 @@ export function Thread({
             people={peopleOf.get(path) ?? null}
             onNeedPeople={() => needPeople(path)}
           />
-          <button type="submit" className="primary small send" aria-label={t('books.comments.send')} disabled={busy || !draft.trim()}>
+          <button type="submit" className="primary small send" aria-label={t('books.comments.send')}
+            // NFR-UX-010: the field keeps the focus, so nothing moves under the finger.
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={busy || !draft.trim()}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
             </svg>

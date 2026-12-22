@@ -1,9 +1,9 @@
 {
   "title": "Notificaciones",
-  "device": "Notificaciones en este dispositivo",
-  "reactions": "Reacciones a mis publicaciones",
-  "finished": "Alguien terminó un libro",
-  "started": "Alguien empezó un libro",
+  "device": "En este dispositivo",
+  "reactions": "Reacciones",
+  "finished": "Libros terminados",
+  "started": "Libros empezados",
   "test": "Enviar una notificación de prueba",
   "testSent": "Enviada. Debería aparecer en un momento.",
   "denied": "Las notificaciones están bloqueadas para esta app. Permítelas en los ajustes de tu dispositivo o navegador y vuelve a intentarlo.",
@@ -11,6 +11,6 @@
   "tooMany": "Son suficientes pruebas por ahora. Inténtalo más tarde.",
   "homeScreenFirst": "En iPhone y iPad, primero agrega la app a tu pantalla de inicio y ábrela desde ahí. Después podrás activar aquí las notificaciones.",
   "unsupported": "Este navegador no admite notificaciones.",
-  "comments": "Comentarios y respuestas para mí",
-  "mentions": "Menciones de mí"
+  "comments": "Comentarios",
+  "mentions": "Menciones"
 }

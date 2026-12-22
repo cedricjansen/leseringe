@@ -1,9 +1,9 @@
 {
   "title": "Benachrichtigungen",
-  "device": "Benachrichtigungen auf diesem Gerät",
-  "reactions": "Reaktionen auf meine Beiträge",
-  "finished": "Jemand hat ein Buch gelesen",
-  "started": "Jemand hat ein Buch angefangen",
+  "device": "Auf diesem Gerät",
+  "reactions": "Reaktionen",
+  "finished": "Gelesene Bücher",
+  "started": "Angefangene Bücher",
   "test": "Test-Benachrichtigung senden",
   "testSent": "Gesendet. Sie sollte gleich erscheinen.",
   "denied": "Benachrichtigungen sind für diese App blockiert. Erlaube sie in den Einstellungen deines Geräts oder Browsers und versuch es dann noch einmal.",
@@ -11,6 +11,6 @@
   "tooMany": "Das waren genug Tests. Bitte versuch es später noch einmal.",
   "homeScreenFirst": "Auf iPhone und iPad musst du die App zuerst zum Home-Bildschirm hinzufügen und von dort öffnen. Dann kannst du Benachrichtigungen hier einschalten.",
   "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
-  "comments": "Kommentare und Antworten an mich",
-  "mentions": "Erwähnungen von mir"
+  "comments": "Kommentare",
+  "mentions": "Erwähnungen"
 }

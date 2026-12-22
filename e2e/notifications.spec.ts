@@ -49,29 +49,33 @@ test.beforeEach(async ({ context }) => {
 test('FR-NOTIF-001: notifications are switched on per device, and each kind can be turned off', async ({ page }) => {
   await signUp(page, 'Ada');
   await openSettings(page);
-  const device = page.getByRole('switch', { name: 'Notifications on this device' });
+  const device = page.getByRole('switch', { name: 'On this device' });
   await expect(device).not.toBeChecked();
   // The choices show once the device is on; all of them are on at first.
-  await expect(page.getByRole('switch', { name: 'Reactions to my posts' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Reactions' })).toHaveCount(0);
   await device.click();
   await expect(device).toBeChecked();
   // FR-COMMENT-005, FR-COMMENT-008: comments and mentions are switchable too.
-  for (const name of ['Reactions to my posts', 'Comments and replies to me', 'Mentions of me', 'Someone finished a book', 'Someone started a book']) {
+  for (const name of ['Reactions', 'Comments', 'Mentions', 'Finished books', 'Started books']) {
     await expect(page.getByRole('switch', { name })).toBeChecked();
   }
-  await page.getByRole('switch', { name: 'Someone started a book' }).click();
-  await expect(page.getByRole('switch', { name: 'Someone started a book' })).not.toBeChecked();
+  // NFR-UI-018: the kinds stand indented under the device's title.
+  const left = (name: string) => page.locator('.list .row').filter({ hasText: name }).locator('.grow').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(await left('Reactions')).toBe(await left('On this device'));
+  expect(await page.locator('.sub-row').count()).toBe(6);
+  await page.getByRole('switch', { name: 'Started books' }).click();
+  await expect(page.getByRole('switch', { name: 'Started books' })).not.toBeChecked();
   await page.waitForResponse((r) => r.url().endsWith('/api/notifications/settings'));
-  await page.getByRole('switch', { name: 'Mentions of me' }).click();
+  await page.getByRole('switch', { name: 'Mentions' }).click();
   await page.waitForResponse((r) => r.url().endsWith('/api/notifications/settings'));
 
   // Both are kept: the device is still on after a reload, and the choice too.
   await openSettings(page);
   await expect(device).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Someone started a book' })).not.toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Someone finished a book' })).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Mentions of me' })).not.toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Comments and replies to me' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Started books' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Finished books' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Mentions' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Comments' })).toBeChecked();
 
   await device.click();
   await expect(device).not.toBeChecked();

@@ -1,9 +1,9 @@
 {
   "title": "Notifications",
-  "device": "Notifications on this device",
-  "reactions": "Reactions to my posts",
-  "finished": "Someone finished a book",
-  "started": "Someone started a book",
+  "device": "On this device",
+  "reactions": "Reactions",
+  "finished": "Finished books",
+  "started": "Started books",
   "test": "Send a test notification",
   "testSent": "Sent. It should appear in a moment.",
   "denied": "Notifications are blocked for this app. Allow them in the settings of your device or browser, then try again.",
@@ -11,6 +11,6 @@
   "tooMany": "That’s enough tests for now. Please try again later.",
   "homeScreenFirst": "On iPhone and iPad, first add the app to your home screen and open it from there. Then you can turn on notifications here.",
   "unsupported": "This browser doesn’t support notifications.",
-  "comments": "Comments and replies to me",
-  "mentions": "Mentions of me"
+  "comments": "Comments",
+  "mentions": "Mentions"
 }

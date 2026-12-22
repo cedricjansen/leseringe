@@ -13,6 +13,8 @@ export interface Comment {
   readonly deleted: boolean;
   /** The comment it answers, when the viewer may see that one and it is not deleted. */
   readonly answers: { readonly id: string; readonly user: { readonly id: string; readonly displayName: string }; readonly excerpt: string } | null;
+  /** FR-COMMENT-009: the shown comment it answers, also a deleted one; null when the viewer cannot see it. */
+  readonly under: string | null;
   readonly reactions: readonly Reaction[];
   readonly canEdit: boolean;
   readonly canDelete: boolean;
@@ -247,6 +249,7 @@ export async function threadOf(
               excerpt: excerpt(parent.body, new Map((mentions.get(parent.id) ?? []).map((m) => [m.id, m.displayName])), someone),
             }
           : null,
+      under: parent?.id ?? null,
       reactions: deleted ? [] : (reactions.get(row.id) ?? []),
       canEdit: !deleted && row.user_id === viewerId,
       canDelete: !deleted && (row.user_id === viewerId || ruled.has(row.user_id)),

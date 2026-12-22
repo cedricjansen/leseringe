@@ -13,6 +13,7 @@ import { BookCover } from './BookCover.tsx';
 import { Bookmark } from './Bookmark.tsx';
 import { onBooksChanged } from './data.ts';
 import { EntryActions } from './Comments.tsx';
+import { Review } from './Review.tsx';
 import { MilestoneCard } from './Milestone.tsx';
 import { bundled } from './bundle.ts';
 import type { Person } from './mentions.ts';
@@ -382,7 +383,7 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
                 <StarLine rating={book.rating} />
               </div>
             )}
-            {book.review && <div className="review">{t('books.quoted', { text: book.review })}</div>}
+            {book.review && <Review text={book.review} />}
             <div className="sub">{t('books.board.added', { date: day.format(new Date(book.startedAt)) })}</div>
             <EntryActions bookId={book.id} kind={event.kind} reactions={event.reactions} comments={event.comments} bookmark={bookmark} {...(onPerson ? { onPerson } : {})} />
           </div>

@@ -397,7 +397,7 @@ h2 {
   display: flex;
   padding: 6px;
   border-radius: 33px;
-  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.3s, right 0.3s;
+  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.3s, right 0.3s, translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s;
 }
 
 .tabbar button {
@@ -2224,7 +2224,7 @@ textarea.field {
   color: var(--text);
   border-radius: 26px;
   view-transition-name: status-bar;
-  transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+  transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s, left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
     height 0.35s, border-radius 0.35s;
 }
 
@@ -4010,13 +4010,128 @@ ul.comments {
 
 blockquote.answers {
   margin: 4px 0 2px;
-  padding: 2px 0 2px 8px;
   border-left: 3px solid var(--tint);
   color: var(--sub);
   font-size: 13px;
+}
+
+blockquote.answers button {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 0 2px 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* FR-COMMENT-009: replies stand indented under their comment; a line leads down from its photo. */
+.comment {
+  position: relative;
+}
+
+.comment.reply {
+  margin-left: 36px;
+}
+
+.reply-arrow {
+  position: absolute;
+  left: -23px;
+  top: -8px;
+  color: color-mix(in srgb, var(--sub) 55%, var(--card));
+}
+
+.comment.more::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 32px;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--sub) 55%, var(--card));
+}
+
+.comment.reply.more::before {
+  left: -23px;
+  top: -8px;
+}
+
+.comment .bubble {
+  transition: box-shadow 0.3s;
+}
+
+.comment.found .bubble {
+  box-shadow: 0 0 0 2px var(--tint);
+}
+
+/* The field comes into view with some room around it. */
+.thread textarea {
+  scroll-margin: 90px 0 24px;
+}
+
+/* NFR-UX-010: while a comment is written on a touch screen, the bars at the bottom step aside. */
+@media (pointer: coarse) {
+  .app:has(.thread textarea:focus) .tabbar,
+  .app:has(.thread textarea:focus) .status-bar {
+    translate: 0 calc(100% + 100px);
+    visibility: hidden;
+  }
+
+  .app:has(.thread textarea:focus)::after {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar,
+  .status-bar,
+  .comment .bubble {
+    transition: none;
+  }
+}
+
+/* NFR-UI-018: parts of the row above, indented to its title, as in iOS Settings. */
+.row.sub-row {
+  position: relative;
+  min-height: 46px;
+  padding: 8px 16px 8px 58px;
+  border-top: none;
+  font-size: 15px;
+}
+
+.row.sub-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 58px;
+  right: 0;
+  border-top: 0.5px solid var(--sep);
+}
+
+/* FR-BOOK-019 */
+.review {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reader-entry + .reader-entry {
+  border-top: 0.5px solid var(--sep);
+}
+
+.reader-entry .review-text {
+  margin: -8px 16px 0 62px;
+  padding-bottom: 12px;
+}
+
+.replying-quote {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--tint);
 }
 
 .comment-tools {
@@ -4095,6 +4210,7 @@ blockquote.answers {
 }
 
 .replying {
+  margin: 12px 0 8px;
   display: flex;
   align-items: center;
   font-size: 13px;

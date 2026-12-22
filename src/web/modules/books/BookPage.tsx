@@ -18,6 +18,7 @@ import { showToast } from '../../core/toast.tsx';
 import { Bookmark } from './Bookmark.tsx';
 import { flagOf } from './countries.ts';
 import { Thread, type EntryRef } from './Comments.tsx';
+import { Review } from './Review.tsx';
 import { shopLinks } from './shops.ts';
 import { StarLine } from './Rings.tsx';
 
@@ -250,17 +251,20 @@ export function BookPage({ book, back }: BookPageProps) {
                           .join(' · ')}
                       </span>
                       {reader.rating !== null && <StarLine rating={reader.rating} />}
-                      {reader.review && <span className="review">{t('books.quoted', { text: reader.review })}</span>}
                     </span>
                   </>
                 );
-                return person && !you ? (
-                  <button key={reader.bookId} type="button" className="row reader" onClick={() => onPerson(reader.user)}>
-                    {inner}
-                  </button>
-                ) : (
-                  <div key={reader.bookId} className="row reader">
-                    {inner}
+                return (
+                  <div key={reader.bookId} className="reader-entry">
+                    {person && !you ? (
+                      <button type="button" className="row reader" onClick={() => onPerson(reader.user)}>
+                        {inner}
+                      </button>
+                    ) : (
+                      <div className="row reader">{inner}</div>
+                    )}
+                    {/* Beside the row, not in it: "Read more" is a button of its own (FR-BOOK-019). */}
+                    {reader.review && <Review text={reader.review} />}
                   </div>
                 );
               })}
