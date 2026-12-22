@@ -4028,35 +4028,53 @@ blockquote.answers button {
   white-space: nowrap;
 }
 
-/* FR-COMMENT-009: replies stand indented under their comment; a line leads down from its photo. */
+/*
+ * FR-COMMENT-009: a reply stands a small step further in than the comment it answers. A line leads
+ * down from the middle of that comment's photo (28 wide, on replies 22) to the reply's arrow.
+ */
 .comment {
+  --depth: 0;
+  --in: 24px;
+  --line: color-mix(in srgb, var(--sub) 55%, var(--card));
   position: relative;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding-left: calc(var(--depth) * var(--in));
 }
 
-.comment.reply {
-  margin-left: 36px;
+.comment.reply .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
 }
 
 .reply-arrow {
+  --from: calc(var(--depth) - 1);
   position: absolute;
-  left: -23px;
-  top: -8px;
-  color: color-mix(in srgb, var(--sub) 55%, var(--card));
+  left: calc(var(--from) * var(--in) + 13px - min(var(--from), 1) * 3px);
+  top: -4px;
+  color: var(--line);
 }
 
-.comment.more::before {
+.reply-arrow.down {
+  left: calc(var(--depth) * var(--in) + 6px);
+  top: -9px;
+}
+
+.thread-line,
+.comment.answered::before {
+  --at: var(--step, var(--depth));
   content: '';
   position: absolute;
-  left: 13px;
-  top: 32px;
+  left: calc(var(--at) * var(--in) + 13px - min(var(--at), 1) * 3px);
+  top: -4px;
   bottom: 0;
   width: 2px;
-  background: color-mix(in srgb, var(--sub) 55%, var(--card));
+  background: var(--line);
 }
 
-.comment.reply.more::before {
-  left: -23px;
-  top: -8px;
+.comment.answered::before {
+  top: calc(32px - min(var(--depth), 1) * 6px);
 }
 
 .comment .bubble {

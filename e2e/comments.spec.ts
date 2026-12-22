@@ -205,9 +205,19 @@ test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow a
   await expect(bodies.nth(3)).toHaveText('Between 0');
   await expect(thread.locator('.comment.reply')).toHaveCount(2);
   await expect(thread.locator('.reply-arrow')).toHaveCount(2);
-  const left = (n: number) => thread.locator('.comment').nth(n).evaluate((el) => el.getBoundingClientRect().left);
-  expect(await left(1)).toBeGreaterThan(await left(0));
-  expect(await left(2)).toBe(await left(1));
+  // Each arrow starts under the photo of the one it answers: Reply under One, Answer under Reply.
+  const middle = (n: number) => thread.locator('.comment').nth(n).locator('.avatar').first().evaluate((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
+  const start = (n: number) => thread.locator('.comment').nth(n).locator('.reply-arrow').evaluate((el) => el.getBoundingClientRect().left + 1);
+  expect(await start(1)).toBeCloseTo(await middle(0), 0);
+  expect(await start(2)).toBeCloseTo(await middle(1), 0);
+  expect(await middle(2)).toBeGreaterThan(await middle(1));
+  // However deep the exchange, the text keeps its room.
+  let last = await post('Deep 0', one);
+  for (let i = 1; i < 6; i++) last = await post(`Deep ${String(i)}`, last);
+  await page.reload();
+  const deepest = thread.locator('.comment').filter({ has: page.locator('.comment-body', { hasText: 'Deep 5' }) });
+  await expect(deepest.locator('.reply-arrow.down')).toHaveCount(1);
+  expect(await deepest.locator('.bubble').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(170);
 
   // Writing: the bars go, the field quotes what it answers; leaving the field brings them back.
   const bar = page.locator('.tabbar');
@@ -219,14 +229,14 @@ test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow a
   await thread.getByRole('textbox', { name: 'Write a comment' }).fill('Later reply');
   // Send works at once and keeps the field.
   await thread.getByRole('button', { name: 'Send' }).click();
-  await expect(bodies.nth(3)).toHaveText('Later reply');
+  await expect(bodies.nth(9)).toHaveText('Later reply');
   await expect(bar).toBeHidden();
   await thread.getByRole('textbox', { name: 'Write a comment' }).blur();
   await expect(bar).toBeVisible();
 
   // A tap on the quote leads to the comment.
   await page.locator('#main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
-  await thread.locator('.comment').nth(3).locator('blockquote button').click();
+  await thread.locator('.comment').nth(9).locator('blockquote button').click();
   await expect(thread.locator('.comment').nth(0)).toHaveClass(/found/);
   await expect(thread.locator('.comment').nth(0)).toBeInViewport();
   await expect(thread.locator('.comment.found')).toHaveCount(0);
