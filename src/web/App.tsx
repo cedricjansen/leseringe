@@ -11,12 +11,12 @@ import { RingsFooter } from './core/RingsFooter.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
 import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
-import { bookFromLocation, openedHere, personFromLocation, placeKept } from './core/navigate.ts';
+import { bookAt, layersAt, openedHere, placeKept, type Layer } from './core/navigate.ts';
 import { PersonPage } from './core/PersonPage.tsx';
 import { PullIndicator, usePullToRefresh } from './core/PullToRefresh.tsx';
 import { GroupSwitcherContext, GroupWidgetsContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
-import { enabledScreens, tabFromPath, visibleTabs, type StatusState, type TabDots, type TabDotsProps, type TabId, type WebRegistry } from './core/module.ts';
+import { enabledScreens, tabFromPath, visibleTabs, type BookPageProps, type StatusState, type TabDots, type TabDotsProps, type TabId, type WebRegistry } from './core/module.ts';
 
 export interface AppProps {
   readonly registry: WebRegistry;
@@ -148,17 +148,11 @@ export function App({
   const dotOn = (id: TabId): string | undefined => (id === 'me' ? undefined : Object.values(dots).find((d) => d[id])?.[id]);
 
   const BookPage = registry.find((m) => m.bookPage && enabled.includes(m.name))?.bookPage;
-  const [pathname = '/'] = path.split(/(?=\?)/);
-  // One reference per address, so the page does not ask for its book again on every redraw.
-  // FR-PROF-007: a profile opened from a book's page keeps that page beneath it.
-  const profile = useMemo(() => (person ? personFromLocation(pathname) : null), [person, pathname]);
-  const bookPath = profile ? (profile.over ?? null) : path;
-  const book = useMemo(() => {
-    const [bookPathname = '/', bookSearch = ''] = (bookPath ?? '/').split(/(?=\?)/);
-    return BookPage ? bookFromLocation(bookPathname, bookSearch) : null;
-  }, [BookPage, bookPath]);
-  /** What lies over the tab: a book's page or a person's profile. */
-  const over = book || profile ? path : null;
+  // FR-PAGE-001, FR-PROF-007: books' pages and profiles over the tab. All of them stay as they were
+  // left, only the topmost shows.
+  const layers = useMemo(() => layersAt(path).filter((layer) => (layer.person ? person : BookPage)), [path, person, BookPage]);
+  const over = layers.length > 0 ? path : null;
+  const nameBelow = (i: number) => layers[i - 1]?.person?.displayName ?? layers[i]?.from ?? t(`tab.${tab}`);
 
   const open = (next: TabId) => {
     // Tapping a tab, also the current one while a page lies over it, shows the tab itself.
@@ -203,14 +197,15 @@ export function App({
   // NFR-UX-009: pull down from the top to reload, once signed in.
   const pulled = usePullToRefresh(ready && signedIn);
 
-  // FR-PAGE-001, FR-PROF-007: the screen beneath keeps its place; Back returns to it.
-  const lastOver = useRef<string | null>(null);
+  // The screen beneath keeps its place, and Back returns to it; a newly opened one starts at its top.
+  const shown = `${tab} ${over ?? ''}`;
+  const lastShown = useRef(shown);
   useLayoutEffect(() => {
     const main = document.getElementById('main');
-    if (!main || lastOver.current === over) return;
+    if (!main || lastShown.current === shown) return;
     main.scrollTop = placeKept();
-    lastOver.current = over;
-  }, [over]);
+    lastShown.current = shown;
+  }, [shown]);
   const closeOver = () => {
     if (openedHere()) {
       window.history.back();
@@ -275,14 +270,13 @@ export function App({
                   )}
                 </div>
               </CoveredContext.Provider>
-              {book && BookPage && (
-                <CoveredContext.Provider value={profile !== null}>
-                  <div className="beneath" hidden={profile !== null}>
-                    <BookPage key={bookPath} book={book} back={{ label: t(`tab.${tab}`), onClick: closeOver }} />
+              {layers.map((layer, i) => (
+                <CoveredContext.Provider key={`${String(i)} ${layer.path}`} value={i < layers.length - 1}>
+                  <div className="beneath" hidden={i < layers.length - 1}>
+                    <LayerPage layer={layer} BookPage={BookPage} back={{ label: nameBelow(i), onClick: closeOver }} />
                   </div>
                 </CoveredContext.Provider>
-              )}
-              {profile && <PersonPage key={over} person={profile} back={{ label: profile.from ?? t(`tab.${tab}`), onClick: closeOver }} />}
+              ))}
               {/* NFR-UI-016: not on the map, which does not scroll; Activity's timeline ends in rings of its own (FR-BOARD-012). */}
               {(over !== null || subpage || (tab !== 'map' && tab !== 'activity')) && <RingsFooter />}
             </div>
@@ -349,6 +343,13 @@ export function App({
       </div>
     </I18nContext.Provider>
   );
+}
+
+/** A page over the tab. One reference per address, so a book's page does not ask again on every redraw. */
+function LayerPage({ layer, BookPage, back }: { readonly layer: Layer; readonly BookPage: ComponentType<BookPageProps> | undefined; readonly back: BookPageProps['back'] }) {
+  const book = useMemo(() => bookAt(layer.path), [layer.path]);
+  if (layer.person) return <PersonPage person={layer.person} back={back} />;
+  return book && BookPage ? <BookPage book={book} back={back} /> : null;
 }
 
 /** FR-BOARD-007: one module's dot watcher, with a steady callback so it reports only on change. */
