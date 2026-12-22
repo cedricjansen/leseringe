@@ -6,8 +6,11 @@ import { useGroupWidgets } from '../../core/session.ts';
 import { Skeleton } from '../../core/Skeleton.tsx';
 import { onBooksChanged } from '../books/index.ts';
 import { pagesRead, type GroupStats } from './journey.ts';
+import { BookTower } from './BookTower.tsx';
+import { DepartureBoard } from './DepartureBoard.tsx';
 import { JourneyWidget } from './Journey.tsx';
 import { KilometresWidget, PagesWidget } from './NumberWidgets.tsx';
+import { Passport } from './Passport.tsx';
 import { ReadingNow } from './ReadingNow.tsx';
 import { ScrollHint } from './ScrollHint.tsx';
 import { Unexplored } from './Unexplored.tsx';
@@ -16,7 +19,7 @@ import { Unexplored } from './Unexplored.tsx';
  * FR-STATS-001: the group's season as widgets of different sizes, below the members. Totals are the
  * group's; nobody is ranked (FR-PROF-004).
  */
-export function GroupWidgets({ groupId, members }: GroupWidgetsProps) {
+export function GroupWidgets({ groupId, groupName, members }: GroupWidgetsProps) {
   const { t, locale } = useI18n();
   const hasMap = useGroupWidgets()?.hasMap ?? false;
   const [stats, setStats] = useState<GroupStats | null>(null);
@@ -61,8 +64,11 @@ export function GroupWidgets({ groupId, members }: GroupWidgetsProps) {
       </div>
       <PagesWidget finished={stats.finished} />
       <JourneyWidget finished={stats.finished} members={members} />
+      <BookTower finished={stats.finished} />
       <KilometresWidget finished={stats.finished} />
       <Unexplored finished={stats.finished} />
+      <DepartureBoard finished={stats.finished} />
+      <Passport finished={stats.finished} season={stats.season} groupName={groupName} members={members} />
       <ScrollHint text={pages > 0 ? t('stats.hint', { pages: new Intl.NumberFormat(locale).format(pages) }) : t('stats.hint.empty')} to={title} first={first} />
     </div>
   );

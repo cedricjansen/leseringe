@@ -10,6 +10,7 @@
   --tint: #007aff;
   --fill: #7676801f;
   --dot: #c9c9d1;
+  --art-dark: #2b2b30;
   --bar: #f9f9f9d9;
   --empty: #c7c7cc;
   --segment-on: #fff;
@@ -52,6 +53,7 @@
     --tint: #0a84ff;
     --fill: #7676803d;
     --dot: #48484d;
+    --art-dark: #62626c;
     --bar: #161616d9;
     --empty: #48484a;
     --segment-on: #636366;
@@ -79,6 +81,7 @@
   --tint: #0a84ff;
   --fill: #7676803d;
   --dot: #48484d;
+  --art-dark: #62626c;
   --bar: #161616d9;
   --empty: #48484a;
   --segment-on: #636366;
@@ -4629,5 +4632,376 @@ ul.mention-list button:active {
 @media (prefers-reduced-motion: reduce) {
   .journey-pin-body {
     animation: none;
+  }
+}
+
+/* FR-STATS-012 */
+.widget .km-saved {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* FR-STATS-005: an airport's departure board. */
+.departures {
+  display: grid;
+  gap: 7px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: #17181b;
+  color: #f7e7a6;
+}
+
+.departure {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.departure-flag {
+  flex: 0 0 30px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.flap {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: linear-gradient(#303238 0 49%, #0c0d0f 49% 52%, #282a2f 52%);
+  font: 600 15px/1 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.flap.count {
+  flex: 0 0 28px;
+  margin-left: 5px;
+  color: #fff;
+}
+
+.flap.turning {
+  animation: flap-turn 0.07s linear infinite;
+}
+
+@keyframes flap-turn {
+  50% {
+    transform: scaleY(0.72);
+  }
+}
+
+/* FR-STATS-007 */
+.widgets > .tall {
+  grid-row: span 2;
+  overflow: hidden;
+}
+
+.tower {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  min-height: 224px;
+  margin: 0 -8px;
+  border-bottom: 1.5px solid var(--sep);
+}
+
+.tower.waiting {
+  visibility: hidden;
+}
+
+.tower-pile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tower-top,
+.tower-piece,
+.tower-book {
+  display: block;
+}
+
+.tower-book {
+  border-radius: 2px;
+  box-shadow: inset 0 -1px 0 #0003, inset 5px 0 0 #ffffff30;
+}
+
+.tower-thing {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.play .tower-thing.beside {
+  animation: thing-hop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s both;
+}
+
+@keyframes thing-hop {
+  from {
+    transform: translateY(24px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.tower-height,
+.tower-comparison {
+  display: block;
+}
+
+/* Three lines, so the page does not move when the comparison changes. */
+.tower-comparison {
+  min-height: 4.2em;
+}
+
+/* FR-STATS-008: a booklet lying on the page, no card. */
+.passport {
+  padding: 18px 0 6px;
+  text-align: center;
+}
+
+.passport > p {
+  margin: 14px 0 0;
+}
+
+.passport-book {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 343 / 242;
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  touch-action: pan-y;
+  filter: drop-shadow(0 10px 16px #0004);
+}
+
+.passport-book.closed {
+  transform: translateX(-25%) rotate(-4deg);
+}
+
+.leaf {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transform: perspective(1100px) rotateY(0);
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 0.4s;
+}
+
+.leaf.over {
+  transform: perspective(1100px) rotateY(-180deg);
+}
+
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px 13px 13px 3px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.leaf-face.verso {
+  transform: rotateY(180deg);
+  border-radius: 13px 3px 3px 13px;
+}
+
+.passport-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 10px 18px;
+  background: linear-gradient(90deg, #0005 0 3px, #fff1 5px 7px, transparent 10px), #6b1426;
+  color: #e2bf72;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.passport-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, #fff5 50%, transparent 60%) 130% 0 / 300% 100%;
+}
+
+.play .passport-cover::after {
+  animation: cover-shine 1s 0.1s ease-out;
+}
+
+@keyframes cover-shine {
+  to {
+    background-position: -60% 0;
+  }
+}
+
+.passport-cover strong {
+  max-width: 100%;
+  max-height: 3.6em;
+  overflow: hidden;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.passport-cover em {
+  font-size: 15px;
+  font-style: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.paper {
+  background: repeating-radial-gradient(circle at 18% 12%, transparent 0 5px, #7fa3b52e 5px 6px), repeating-radial-gradient(circle at 88% 92%, transparent 0 6px, #c98a8a2e 6px 7px), #f5efdf;
+  color: #39332a;
+}
+
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0003, transparent 14%);
+}
+
+.paper.verso::after {
+  background: linear-gradient(270deg, #0003, transparent 14%);
+}
+
+.stamps {
+  position: absolute;
+  inset: 8px 6px 20px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-around;
+}
+
+.stamp {
+  width: 118%;
+  margin-left: -9%;
+  color: var(--ink);
+  transform: rotate(var(--tilt));
+  mix-blend-mode: multiply;
+  visibility: hidden;
+}
+
+.stamps.down .stamp {
+  visibility: visible;
+  animation: stamp-thump 0.28s cubic-bezier(0.5, 0, 0.9, 0.6) var(--late) both;
+}
+
+@keyframes stamp-thump {
+  from {
+    transform: rotate(var(--tilt)) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.passport-number {
+  position: absolute;
+  right: 12px;
+  bottom: 5px;
+  font: 11px Georgia, serif;
+  opacity: 0.7;
+}
+
+.verso .passport-number {
+  right: auto;
+  left: 12px;
+}
+
+.passport-room {
+  height: 100%;
+  margin: 0;
+  padding: 0 24px;
+  display: grid;
+  place-items: center;
+  font: italic 14px Georgia, serif;
+}
+
+.passport-about {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 12px 8px;
+  text-align: left;
+}
+
+.passport-holder {
+  display: flex;
+  gap: 9px;
+}
+
+.passport-holder dl {
+  min-width: 0;
+}
+
+.passport-photo {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: #fff9;
+  border: 1px solid #0002;
+}
+
+.passport-photo .avatar {
+  width: 25px;
+  height: 25px;
+  font-size: 12px;
+  color: #39332a;
+}
+
+.passport-about dl {
+  margin: 0;
+}
+
+.passport-about dt {
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.passport-about dd {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.passport-machine {
+  overflow: hidden;
+  font: 600 9px/1.45 ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.passport-turn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  z-index: 60;
+}
+
+.passport-turn.verso {
+  right: auto;
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play .tower-thing.beside,
+  .play .passport-cover::after,
+  .stamps.down .stamp {
+    animation: none;
+  }
+
+  .leaf,
+  .passport-book {
+    transition: none;
   }
 }

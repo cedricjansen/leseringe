@@ -110,3 +110,46 @@ test('FR-STATS-003, FR-STATS-009: a member\'s journey on the schematic map, and 
   await journey.getByRole('button', { name: /Americanah/ }).tap();
   await expect(page).toHaveURL(/\/group\/book\//);
 });
+
+test('FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012: departure board, book tower, passport and the detour', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'europe', 'BA'], ['D', 'africa', 'NG'], ['E', 'americas', 'MX'], ['F', 'asia', 'JP']] as const) await finishBook(page, await startBook(page, { title, ring, country, pages: 1400 }));
+  await page.goto('/group');
+
+  // FR-STATS-012: Germany, Japan and back to Bosnia was a detour.
+  await expect(page.getByRole('region', { name: 'km travelled' })).toContainText(/[\d,]+ km detour/);
+
+  // FR-STATS-007: 8,400 pages are 42 cm; each tap compares with something else.
+  const tower = page.getByRole('region', { name: 'Book tower' });
+  await tower.scrollIntoViewIfNeeded();
+  await expect(tower).toContainText('About 42 cm');
+  await expect(tower.locator('.tower-book')).toHaveCount(6);
+  const shown = [await tower.locator('[data-thing]').getAttribute('data-thing')];
+  for (let i = 0; i < 4; i++) {
+    await tower.getByRole('button').tap();
+    await expect(tower.locator('[data-thing]')).not.toHaveAttribute('data-thing', shown.at(-1) ?? '');
+    shown.push(await tower.locator('[data-thing]').getAttribute('data-thing'));
+  }
+  expect(new Set(shown).size).toBe(5);
+
+  // FR-STATS-005: the letters end on the names; screen readers get them whole.
+  const board = page.getByRole('region', { name: 'Top countries' });
+  await board.scrollIntoViewIfNeeded();
+  await expect(board.getByRole('listitem')).toHaveText(['Japan: 2 books', 'Bosnia & Herzegovina: 1 book', 'Germany: 1 book', 'Mexico: 1 book', 'Nigeria: 1 book']);
+  await expect(board.locator('.departure').first()).toContainText(/JAPAN\s*2$/);
+
+  // FR-STATS-008: opens by itself; five stamps on two pages; pages turn by tap and by swipe.
+  const passport = page.getByRole('region', { name: 'Passport' });
+  await passport.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await expect(passport.getByRole('img', { name: /^Germany/ })).toBeVisible();
+  await expect(passport.getByText('Countries visited')).toBeVisible();
+  // Both open pages are the same height.
+  const heights = await passport.locator('.leaf-face').evaluateAll((faces) => faces.map((face) => (face as HTMLElement).offsetHeight));
+  expect(new Set(heights).size).toBe(1);
+  await passport.getByRole('button', { name: 'Next page' }).tap();
+  await expect(passport.getByRole('img', { name: /^Mexico/ })).toBeVisible();
+  await expect(passport.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  await passport.getByRole('button', { name: 'Previous page' }).tap();
+  await expect(passport.getByText('Tap a page to turn it')).toBeVisible();
+});
