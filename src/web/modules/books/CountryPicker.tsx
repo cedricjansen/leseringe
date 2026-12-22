@@ -9,7 +9,8 @@ export interface CountryChoice {
 
 /**
  * FR-MAP-005: the country of a book. A list grouped by the five rings that also filters as one
- * types; with a ring chosen, only that ring's countries are offered. Follows the ARIA combobox pattern.
+ * types; with a ring chosen, only that ring's countries are offered. FR-BOOK-016: "No country" is
+ * offered only where a book may stay without one (`optional`). Follows the ARIA combobox pattern.
  */
 export function CountryPicker({
   options,
@@ -17,25 +18,27 @@ export function CountryPicker({
   ring,
   value,
   onChange,
+  optional = false,
 }: {
   readonly options: readonly CountryOption[];
   readonly rings: readonly string[];
   readonly ring: string | null;
   readonly value: CountryChoice | null;
   readonly onChange: (choice: CountryChoice | null) => void;
+  readonly optional?: boolean;
 }) {
   const { t } = useI18n();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
   const offered = useMemo(() => filterCountries(ring ? options.filter((o) => o.ring === ring) : options, query), [options, ring, query]);
-  // The first entry is always "No country".
-  const entries: (CountryOption | null)[] = useMemo(() => [null, ...offered], [offered]);
+  // Where a book may stay without one, the first entry is "No country".
+  const first = optional ? 1 : 0;
+  const entries: (CountryOption | null)[] = useMemo(() => (optional ? [null, ...offered] : offered), [optional, offered]);
   const selected = value ? options.find((o) => o.ring === value.ring && o.code === value.code) : undefined;
   const optionId = (index: number) => `${id}-o${String(index)}`;
 
@@ -46,7 +49,7 @@ export function CountryPicker({
   const choose = (entry: CountryOption | null) => {
     onChange(entry ? { ring: entry.ring, code: entry.code } : null);
     close();
-    input.current?.blur();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   const show = () => {
     setOpen(true);
@@ -122,7 +125,7 @@ export function CountryPicker({
 
   // Without a ring, the countries are grouped under the five rings.
   const groups = ring ? [ring] : rings;
-  let index = 1;
+  let index = first;
 
   return (
     <div className="country-picker" ref={box}>
@@ -130,7 +133,6 @@ export function CountryPicker({
         {!open && selected ? selected.flag : ''}
       </span>
       <input
-        ref={input}
         className="field"
         role="combobox"
         aria-label={t('books.where')}
@@ -145,7 +147,7 @@ export function CountryPicker({
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
-          setActive(event.target.value.trim() ? 1 : 0);
+          setActive(event.target.value.trim() ? first : 0);
         }}
         onKeyDown={keys}
         autoComplete="off"
@@ -153,7 +155,7 @@ export function CountryPicker({
       />
       {open && (
         <ul ref={list} className="countries" id={`${id}-list`} role="listbox" aria-label={t('books.where')}>
-          {row(null, 0)}
+          {optional && row(null, 0)}
           {groups.map((group) => {
             const inGroup = offered.filter((o) => o.ring === group);
             if (inGroup.length === 0) return null;

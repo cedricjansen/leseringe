@@ -8,6 +8,7 @@ import { useMePages } from '../../core/session.ts';
 import { BookCover } from './BookCover.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
+import { PagesDial } from './PagesDial.tsx';
 import { booksChanged, loadRegions, rememberFilled } from './data.ts';
 import { RingPicker, StarInput } from './Rings.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
@@ -132,6 +133,7 @@ export function EditPage({ book }: { readonly book: Book }) {
   const [author, setAuthor] = useState(book.author ?? '');
   const [ring, setRing] = useState(book.ring);
   const [country, setCountry] = useState<CountryChoice | null>(book.country ? { ring: book.ring, code: book.country } : null);
+  const [pageCount, setPageCount] = useState(book.pages);
   const [rating, setRating] = useState(book.rating);
   const [review, setReview] = useState(book.review ?? '');
   const [regions, setRegions] = useState<Regions | null>(null);
@@ -147,6 +149,9 @@ export function EditPage({ book }: { readonly book: Book }) {
     };
   }, []);
   const countries = useMemo(() => (regions ? countryOptions(regions.rings, regions.countries, locale) : []), [regions, locale]);
+
+  // FR-BOOK-016, FR-BOOK-017: only what an older book never had may stay empty.
+  const complete = title.trim() !== '' && (country !== null || book.country === null) && (pageCount !== null || book.pages === null);
 
   const run = async (call: () => Promise<{ ok: boolean } | null>) => {
     if (busy) return;
@@ -164,7 +169,7 @@ export function EditPage({ book }: { readonly book: Book }) {
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!complete) return;
     const text = review.trim();
     void run(() =>
       api('PUT', `books/${book.id}`, {
@@ -173,6 +178,7 @@ export function EditPage({ book }: { readonly book: Book }) {
         coverUrl: book.coverUrl,
         ring,
         country: country?.code ?? null,
+        ...(pageCount === null ? {} : { pages: pageCount }),
         rating: finished ? rating : null,
         review: finished && text ? text : null,
       }),
@@ -192,7 +198,7 @@ export function EditPage({ book }: { readonly book: Book }) {
         title={t('books.edit')}
         book={book}
         actions={
-          <button type="submit" form="edit-book" className="nav-action glass" disabled={busy || !title.trim()}>
+          <button type="submit" form="edit-book" className="nav-action glass" disabled={busy || !complete}>
             {t('books.save')}
           </button>
         }
@@ -214,11 +220,14 @@ export function EditPage({ book }: { readonly book: Book }) {
         rings={regions?.rings ?? []}
         ring={ring}
         value={country}
+        optional={book.country === null}
         onChange={(choice) => {
           setCountry(choice);
           if (choice) setRing(choice.ring);
         }}
       />
+      <p className="section-title">{t('books.pages')}</p>
+      <PagesDial value={pageCount} onChange={setPageCount} />
       {finished && (
         <>
           <p className="section-title">{t('books.rating')}</p>

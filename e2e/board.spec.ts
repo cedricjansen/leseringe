@@ -123,6 +123,9 @@ test('FR-STATUS-003: "What\'s next?" on Me offers what the group finished and op
   await expect(page.getByRole('main').locator('b', { hasText: 'Momo' })).toBeVisible();
   await expect(page.getByText('Michael Ende')).toBeVisible();
   await page.getByRole('radio', { name: 'Europe' }).click();
+  await page.getByRole('combobox', { name: 'Pin on the map' }).fill('Germany');
+  await page.getByRole('option', { name: 'Germany' }).click();
+  await page.getByLabel('Pages', { exact: true }).fill('304');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByRole('button', { name: /^Reading now: Momo/ })).toBeVisible();
   await ben.context().close();

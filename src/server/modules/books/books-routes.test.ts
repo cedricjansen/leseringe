@@ -9,6 +9,7 @@ import { createLogger } from '../../core/log.ts';
 import type { OutboundRequest } from '../../core/net/outbound.ts';
 import { registry } from '../../registry.ts';
 import { createUser } from '../auth/index.ts';
+import { BOOKS_PER_RUN, fillMissingPages } from './pages.ts';
 
 /** NFR-SEC-019: the tests never reach the internet; each records what would have been asked. */
 const asked: { url: string; options: OutboundRequest }[] = [];
@@ -135,18 +136,18 @@ describe('NFR-SEC-011, NFR-SEC-019: covers only from the allowed services, throu
 });
 
 describe('FR-BOOK-001, FR-BOOK-003, FR-RING-001, FR-MAP-005: starting a book', () => {
-  it('needs only a title and a ring; any ring will do', async () => {
+  it('needs only a title, a ring, a country and pages; any ring will do', async () => {
     const me = await person();
-    for (const ring of ['europe', 'asia', 'africa', 'oceania', 'americas']) {
-      const response = await call('POST', '/', me, { title: `Book for ${ring}`, ring });
+    for (const [ring, country] of Object.entries({ europe: 'DE', asia: 'JP', africa: 'NG', oceania: 'NZ', americas: 'CO' })) {
+      const response = await call('POST', '/', me, { title: `Book for ${ring}`, ring, country, pages: 300 });
       expect(response.statusCode).toBe(201);
-      expect(response.json()).toMatchObject({ book: { ring, author: null, coverUrl: null, country: null, status: 'started' } });
+      expect(response.json()).toMatchObject({ book: { ring, author: null, coverUrl: null, country, pages: 300, status: 'started' } });
     }
   });
 
   it('keeps author, cover and a country within the ring, cleaned and limited (NFR-SEC-004)', async () => {
     const me = await person();
-    const book = { title: ' Der\u{202E} Schwarm ', author: 'Frank Schätzing', coverUrl: 'https://covers.openlibrary.org/b/id/1011136-M.jpg', ring: 'europe', country: 'DE' };
+    const book = { title: ' Der\u{202E} Schwarm ', author: 'Frank Schätzing', coverUrl: 'https://covers.openlibrary.org/b/id/1011136-M.jpg', ring: 'europe', country: 'DE', pages: 1000 };
     expect((await call('POST', '/', me, book)).json()).toMatchObject({ book: { title: 'Der Schwarm', author: 'Frank Schätzing', country: 'DE' } });
     expect((await call('POST', '/', me, { ...book, country: 'JP' })).statusCode).toBe(400);
     expect((await call('POST', '/', me, { ...book, coverUrl: 'https://evil.example/x.jpg' })).statusCode).toBe(400);
@@ -157,12 +158,70 @@ describe('FR-BOOK-001, FR-BOOK-003, FR-RING-001, FR-MAP-005: starting a book', (
     expect((await call('POST', '/', null, book)).statusCode).toBe(401);
   });
 
+  it('FR-BOOK-016: a country is needed', async () => {
+    const me = await person();
+    expect((await call('POST', '/', me, { title: 'Nowhere', ring: 'europe', pages: 300 })).statusCode).toBe(400);
+    expect((await call('GET', '/mine', me)).json()).toEqual({ books: [] });
+  });
+
+  it('FR-BOOK-017: the services\' page count is used; the reader is asked when they know none or cannot be reached', async () => {
+    const me = await person();
+    const book = { title: 'Pachinko', author: 'Min Jin Lee', ring: 'asia', country: 'KR' };
+    // Nobody can be reached: asked of the reader, nothing saved.
+    const refused = await call('POST', '/', me, book);
+    expect(refused.statusCode).toBe(422);
+    expect(refused.json()).toEqual({ error: 'pages_needed' });
+    expect((await call('GET', '/mine', me)).json()).toEqual({ books: [] });
+    expect((await call('POST', '/', me, { ...book, pages: 490 })).json()).toMatchObject({ book: { pages: 490 } });
+    // The services know it: no question.
+    answer = () => json({ items: [{ volumeInfo: { pageCount: 531 } }] });
+    expect((await call('POST', '/', me, book)).json()).toMatchObject({ book: { pages: 531 } });
+    // They know the book, but no count.
+    answer = () => json({ items: [{ volumeInfo: { publisher: 'Someone' } }] });
+    expect((await call('POST', '/', me, { ...book, title: 'Countless' })).statusCode).toBe(422);
+    for (const pages of [0, -1, 20_001, 2.5, '300']) expect((await call('POST', '/', me, { ...book, pages })).statusCode).toBe(400);
+  });
+
+  it('FR-STATS-002: looks up the pages of older books, a few at a time, and never over a count entered', async () => {
+    const me = await person();
+    await database.pool.query('DELETE FROM books');
+    const add = (title: string, pages: number | null) =>
+      database.pool.query("INSERT INTO books (user_id, title, ring, pages) VALUES ($1, $2, 'asia', $3)", [me, title, pages]);
+    for (let i = 0; i < BOOKS_PER_RUN + 2; i++) await add(`Older ${String(i)}`, null);
+    await add('Entered', 77);
+    answer = (url) => json(url.includes('googleapis') ? { items: [{ volumeInfo: { pageCount: 200 } }] } : { docs: [] });
+    const run = () => fillMissingPages(database.pool, async (url) => answer(url));
+    expect(await run()).toBe(BOOKS_PER_RUN);
+    expect(await run()).toBe(2);
+    expect(await run()).toBe(0);
+    const { rows } = await database.pool.query<{ title: string; pages: number }>('SELECT title, pages FROM books');
+    expect(rows.every((r) => r.pages === (r.title === 'Entered' ? 77 : 200))).toBe(true);
+
+    // A book nobody knows a count for is asked about once, not in every run; after a failure, again.
+    await add('Unknown', null);
+    let calls = 0;
+    answer = () => {
+      calls++;
+      return json({});
+    };
+    await run();
+    await run();
+    expect(calls).toBe(2);
+    await add('Unreachable', null);
+    answer = () => {
+      throw new Error('offline');
+    };
+    expect(await run()).toBe(0);
+    answer = () => json({ items: [{ volumeInfo: { pageCount: 90 } }] });
+    expect(await run()).toBe(1);
+  });
+
   it('FR-BOOK-005, FR-BOOK-007: several books at once, the reader\'s own, newest first', async () => {
     const me = await person();
     const other = await person();
-    await call('POST', '/', me, { title: 'First', ring: 'asia' });
-    await call('POST', '/', me, { title: 'Second', ring: 'africa' });
-    await call('POST', '/', other, { title: 'Not mine', ring: 'asia' });
+    await call('POST', '/', me, { title: 'First', ring: 'asia', country: 'JP', pages: 300 });
+    await call('POST', '/', me, { title: 'Second', ring: 'africa', country: 'NG', pages: 300 });
+    await call('POST', '/', other, { title: 'Not mine', ring: 'asia', country: 'JP', pages: 300 });
     const mine = (await call('GET', '/mine', me)).json<{ books: { title: string; status: string }[] }>().books;
     expect(mine.map((b) => b.title)).toEqual(['Second', 'First']);
     expect(mine.every((b) => b.status === 'started')).toBe(true);

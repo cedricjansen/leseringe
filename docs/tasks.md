@@ -67,5 +67,9 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T41 | Change one's email address, confirmed by a code sent to the new address | FR-ACC-008 | T32 | todo |
 | T49 | Finish celebration: the book lands on the profile, its ring fills, a bigger moment for a milestone (look agreed with the owner first) | FR-PROF-005 | T44 | todo |
 | T50 | Group overview: the season as five isometric stacks of rings that drop in (look agreed with the owner: mockup G); group settings as a glass gear at the top right | FR-PROF-006 | T44 | done |
+| T52 | Adding a book needs a country and a page count (asked only when the services give none, entered with a dial); missing page counts of earlier books looked up by the server | FR-BOOK-016, FR-BOOK-017, FR-STATS-002 | T37 | done |
+| T53 | Group widgets below the members: scroll hint, reading now, pages, kilometres (look: docs/design/mockup-group-widgets.html) | FR-STATS-001, FR-STATS-002, FR-STATS-004, FR-STATS-006, FR-STATS-010, FR-STATS-011 | T50, T52 | todo |
+| T54 | Group widgets: journey map per person, unexplored regions | FR-STATS-003, FR-STATS-009 | T53 | todo |
+| T55 | Group widgets: top countries as a departure board, book tower with own drawings, passport | FR-STATS-005, FR-STATS-007, FR-STATS-008 | T54 | todo |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |

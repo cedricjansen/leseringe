@@ -12,6 +12,8 @@ export interface Book {
   readonly rating: number | null;
   readonly review: string | null;
   readonly season: number | null;
+  /** FR-BOOK-017: null only for books added before this was asked. */
+  readonly pages: number | null;
 }
 
 export interface Regions {

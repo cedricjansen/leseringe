@@ -17,6 +17,8 @@ export interface BookDetails {
   readonly subjects?: readonly string[];
 }
 
+/** FR-BOOK-017: the most pages a book may have. */
+export const MAX_PAGES = 20_000;
 const MAX_DESCRIPTION = 2000;
 const MAX_PARAGRAPHS = 8;
 const MAX_SUBJECTS = 8;
@@ -80,7 +82,7 @@ export function parseGoogleDetails(data: unknown): BookDetails | null {
   return defined({
     year: positive(year, 3000),
     publisher: short(info['publisher'], 100),
-    pages: positive(info['pageCount'], 20_000),
+    pages: positive(info['pageCount'], MAX_PAGES),
     language: language(info['language']),
     isbn: isbn ?? undefined,
     description: plainParagraphs(info['description']),
@@ -98,7 +100,7 @@ export function parseOpenLibraryDetails(data: unknown): BookDetails | null {
   return defined({
     year: positive(doc['first_publish_year'], 3000),
     publisher: short(publishers[0], 100),
-    pages: positive(doc['number_of_pages_median'], 20_000),
+    pages: positive(doc['number_of_pages_median'], MAX_PAGES),
     language: languages.length === 1 ? OPEN_LIBRARY_LANGUAGES[String(languages[0])] : undefined,
     subjects: subjects(doc['subject']),
   });

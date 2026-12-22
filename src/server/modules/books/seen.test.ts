@@ -37,7 +37,7 @@ const as = (user: string) => ({ ...sameOrigin, 'x-test-user': user });
 const seen = async (user: string) => (await app.inject({ method: 'POST', url: '/api/books/board/seen', headers: as(user), payload: {} })).json<{ before: string | null }>().before;
 const unseen = async (user: string) => (await app.inject({ method: 'GET', url: '/api/books/board/unseen', headers: as(user) })).json<{ unseen: boolean }>().unseen;
 const start = async (user: string, title: string) =>
-  (await app.inject({ method: 'POST', url: '/api/books', headers: as(user), payload: { title, ring: 'europe' } })).json<{ book: { id: string } }>().book.id;
+  (await app.inject({ method: 'POST', url: '/api/books', headers: as(user), payload: { title, ring: 'europe', country: 'DE', pages: 300 } })).json<{ book: { id: string } }>().book.id;
 
 describe('FR-BOARD-007: what is new since the last visit', () => {
   it('opening Activity answers when it was opened before and clears the dot; others\' new entries bring it back, one\'s own never', async () => {

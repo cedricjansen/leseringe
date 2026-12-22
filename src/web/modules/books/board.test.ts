@@ -15,7 +15,7 @@ const book = (id: string, status: Book['status'], startedAt: string): Book => ({
   finishedAt: status === 'finished' ? startedAt : null,
   rating: null,
   review: null,
-  season: null,
+  season: null, pages: null,
 });
 const event = (id: string, at: string): BoardEvent => ({ id, kind: 'started', at, user: { id: 'u', displayName: 'U' }, book: book(id, 'started', at), reactions: [], comments: 0 });
 
