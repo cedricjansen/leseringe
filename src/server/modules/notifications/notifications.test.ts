@@ -89,7 +89,7 @@ const readers = async () => {
 };
 const settle = async () => notifier?.idle();
 const startBook = async (user: string, title: string) =>
-  ((await call(user, 'POST', '/books', { title, ring: 'europe' })).json() as { book: { id: string } }).book.id;
+  ((await call(user, 'POST', '/books', { title, ring: 'europe', country: 'DE', pages: 300 })).json() as { book: { id: string } }).book.id;
 
 describe('FR-NOTIF-001: the key a device subscribes with', () => {
   it('follows from the secret alone, and the secret must be a 32-byte key', () => {
@@ -148,7 +148,7 @@ describe('FR-NOTIF-001: who hears what', () => {
     await vi.waitFor(() => expect(events.at(-1)?.action).toBe('books.start'));
 
     sent = [];
-    await call(ada, 'POST', '/books', { title: 'Faust', ring: 'europe' });
+    await call(ada, 'POST', '/books', { title: 'Faust', ring: 'europe', country: 'DE', pages: 300 });
     await settle();
     expect(sent.map((s) => s.message.title)).toEqual(['Ada started reading']);
 

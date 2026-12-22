@@ -137,3 +137,17 @@ export async function saveDetails(db: Queryable, key: string, details: object): 
     [key, JSON.stringify(details)],
   );
 }
+
+/** FR-STATS-002: the books without a page count, newest first. */
+export async function booksWithoutPages(db: Queryable): Promise<{ id: string; title: string; author: string | null; isbn: string | null }[]> {
+  const { rows } = await db.query<{ id: string; title: string; author: string | null; isbn: string | null }>(
+    'SELECT id, title, author, isbn FROM books WHERE pages IS NULL ORDER BY started_at DESC, id LIMIT 1000',
+  );
+  return rows;
+}
+
+/** FR-STATS-002: fills in a page count, never over one a reader entered meanwhile. Answers 1 if it did. */
+export async function savePages(db: Queryable, bookId: string, pages: number): Promise<number> {
+  const { rowCount } = await db.query('UPDATE books SET pages = $2 WHERE id = $1 AND pages IS NULL', [bookId, pages]);
+  return rowCount ?? 0;
+}

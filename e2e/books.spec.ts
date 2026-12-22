@@ -1,7 +1,69 @@
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { finishBook, groupLink, signUp, startBook } from './helpers.ts';
 
-test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and country', async ({ page }) => {
+/** FR-BOOK-016: chooses a country by name. */
+async function choose(page: Page, country: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'Pin on the map' }).fill(country);
+  await page.getByRole('option', { name: country }).click();
+}
+
+test('FR-BOOK-017: pages are asked for only when the services know none; the dial goes slowly by one and fast by many', async ({ page }) => {
+  await signUp(page);
+  await page.route('**/api/books/search?**', (route) =>
+    route.fulfill({ json: { failed: false, results: ['Known', 'Unknown'].map((title) => ({ title, author: null, coverUrl: null, year: null, isbn: null })) } }),
+  );
+  await page.route('**/api/books/details?**', (route) => route.fulfill({ json: { details: route.request().url().includes('Unknown') ? {} : { pages: 321 } } }));
+  await page.goto('/add');
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('nown');
+  const answered = page.waitForResponse('**/api/books/details?**');
+  await page.getByRole('button', { name: 'Known', exact: true }).click();
+  await answered;
+  await choose(page, 'Germany');
+  await expect(page.getByRole('button', { name: 'Start reading' })).toBeEnabled();
+  await expect(page.getByLabel('Pages', { exact: true })).toHaveCount(0);
+
+  await page.locator('.nav-back').click();
+  await page.getByRole('button', { name: 'Unknown', exact: true }).click();
+  await choose(page, 'Germany');
+  const start = page.getByRole('button', { name: 'Start reading' });
+  const pages = page.getByLabel('Pages', { exact: true });
+  await expect(pages).toHaveValue('');
+  await expect(start).toBeDisabled();
+  await page.getByRole('button', { name: 'One page more' }).click();
+  await expect(pages).toHaveValue('301');
+  await expect(start).toBeEnabled();
+
+  const dial = page.getByRole('slider', { name: 'Page dial' });
+  await dial.scrollIntoViewIfNeeded();
+  const box = await dial.boundingBox();
+  if (!box) throw new Error('No dial.');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  // Slowly by five pages' width: five pages.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 15; i++) {
+    await page.mouse.move(x - i * 3, y);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  await expect(pages).toHaveValue('306');
+  // The keys work too.
+  await dial.press('PageUp');
+  await expect(pages).toHaveValue('356');
+  // A flick goes on by many.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(x - i * 25, y);
+  await page.mouse.up();
+  await expect.poll(async () => Number(await pages.inputValue())).toBeGreaterThan(400);
+  // Emptied again: not entered.
+  await pages.fill('');
+  await expect(start).toBeDisabled();
+});
+
+test('FR-BOOK-003, FR-BOOK-016, FR-BOOK-017, FR-RING-001: a book of one\'s own, with ring, country and pages', async ({ page }) => {
   await signUp(page);
   await page.goto('/add');
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
@@ -9,11 +71,15 @@ test('FR-BOOK-003, FR-RING-001, FR-MAP-005: a book of one\'s own, with ring and 
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
   await page.getByRole('radio', { name: 'Asia' }).click();
   // Only Asia's countries are offered, and typing filters them.
-  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  const where = page.getByRole('combobox', { name: 'Pin on the map' });
   await where.fill('ja');
   await expect(page.getByRole('option', { name: /Germany/ })).toHaveCount(0);
   await page.getByRole('option', { name: /Japan/ }).click();
   await expect(where).toHaveValue('Japan');
+  // Without its pages, the book cannot be started.
+  await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
+  await page.getByLabel('Pages', { exact: true }).fill('63a7');
+  await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('637');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Kafka am Strand” is on your list now.', { exact: false })).toBeVisible();
   await expect(page.getByRole('main').getByText('Reading now')).toBeVisible();
@@ -30,12 +96,16 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
   await page.getByRole('button', { name: /^Der Schwarm/ }).click();
   await expect(page.getByText('Frank Schätzing')).toBeVisible();
   await page.getByRole('radio', { name: 'Europe' }).click();
+  await choose(page, 'Germany');
+  await page.getByLabel('Pages', { exact: true }).fill('1000');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('“Der Schwarm” is on your list now.', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Half of a Yellow Sun');
   await page.getByRole('radio', { name: 'Africa' }).click();
+  await choose(page, 'Nigeria');
+  await page.getByLabel('Pages', { exact: true }).fill('433');
   await page.getByRole('button', { name: 'Start reading' }).click();
   // Both are listed under "Reading now" (the made-up covers carry the titles too); the status
   // bar, outside the screen, shows one of them as well.
@@ -129,18 +199,21 @@ test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring'
   await page.goto('/add');
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Die Blechtrommel');
-  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  const where = page.getByRole('combobox', { name: 'Pin on the map' });
   await where.click();
   for (const ring of ['Europe', 'Asia', 'Africa', 'Oceania', 'Americas']) await expect(page.getByRole('group', { name: ring })).toBeVisible();
   await where.fill('germ');
-  await expect(page.getByRole('option')).toHaveText(['No country', /Germany/]);
-  await where.press('ArrowDown');
+  await expect(page.getByRole('option')).toHaveText([/Germany/]);
   await where.press('Enter');
   await expect(where).toHaveValue('Germany');
   await expect(page.getByRole('radio', { name: 'Europe' })).toBeChecked();
   // Another ring: the country does not belong to it, so it is cleared.
   await page.getByRole('radio', { name: 'Asia' }).click();
   await expect(where).toHaveValue('');
+  await page.getByLabel('Pages', { exact: true }).fill('592');
+  // FR-BOOK-016: a book needs a country.
+  await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
+  await choose(page, 'Japan');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
 });
@@ -199,7 +272,7 @@ test('FR-MAP-005: a tapped country is chosen even when the field loses focus fir
   await page.goto('/add');
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Hundert Jahre Einsamkeit');
-  const where = page.getByRole('combobox', { name: 'Pin on the map (optional)' });
+  const where = page.getByRole('combobox', { name: 'Pin on the map' });
   await where.tap();
   await where.fill('colom');
   const colombia = page.getByRole('option', { name: /Colombia/ });

@@ -3,9 +3,9 @@
  * iPhone has none, but since iOS 18 toggling a switch control gives a light tick, so a hidden
  * one is toggled. Where neither exists, nothing happens. Must be called from a touch or click.
  */
-export function nudge(): void {
+export function nudge(ms = 12): void {
   if (typeof navigator.vibrate === 'function') {
-    navigator.vibrate(12);
+    navigator.vibrate(ms);
     return;
   }
   const label = document.createElement('label');

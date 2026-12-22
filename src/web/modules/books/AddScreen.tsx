@@ -9,6 +9,7 @@ import { onList, queryKind } from './searchQuery.ts';
 import { Scanner } from './Scanner.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
+import { PagesDial } from './PagesDial.tsx';
 import { booksChanged, loadRegions, takeNext } from './data.ts';
 import { InfoGlyph } from '../../core/icons.tsx';
 import { openBook } from '../../core/navigate.ts';
@@ -56,8 +57,8 @@ interface Suggestion {
 const searchKey = (query: string) => query.toLocaleLowerCase().replace(/\s+/gu, ' ').trim();
 
 /**
- * The Add tab (T10): search a book library or enter a book oneself, choose its ring and, if
- * wanted, a country, and start reading. As in the mockup's add sheet.
+ * The Add tab (T10): search a book library or enter a book oneself, choose its ring and
+ * country, add the pages where the book services know none, and start reading. As in the mockup's add sheet.
  */
 export function AddScreen() {
   const { t, locale } = useI18n();
@@ -73,6 +74,9 @@ export function AddScreen() {
   );
   const [ring, setRing] = useState<string | null>(null);
   const [country, setCountry] = useState<CountryChoice | null>(null);
+  // FR-BOOK-017: the reader is asked for the pages only when the book services know none.
+  const [pages, setPages] = useState<number | null>(null);
+  const [askPages, setAskPages] = useState(false);
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   // FR-BOOK-009: all of the user's books, to mark results already on the list.
@@ -121,6 +125,19 @@ export function AddScreen() {
     };
   }, [listed, refresh]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // FR-BOOK-017: looked up as soon as the book is chosen, so the question comes early or not at all.
+  const lookUp = step === 'details' && !draft.own ? draft : null;
+  useEffect(() => {
+    if (!lookUp) return undefined;
+    let current = true;
+    const query = new URLSearchParams({ title: lookUp.title, ...(lookUp.author ? { author: lookUp.author } : {}), ...(lookUp.isbn ? { isbn: lookUp.isbn } : {}) });
+    void api<{ details: { pages?: number } }>('GET', `books/details?${query.toString()}`)
+      .then((result) => current && setAskPages(!result.ok || result.data.details.pages === undefined))
+      .catch(() => current && setAskPages(true));
+    return () => {
+      current = false;
+    };
+  }, [lookUp]);
 
   // FR-BOOK-002: searched shortly after typing stops; only the newest answer counts.
   const type = (value: string) => {
@@ -173,6 +190,8 @@ export function AddScreen() {
       setDraft(next);
       setRing(null);
       setCountry(null);
+      setPages(null);
+      setAskPages(next.own);
       setError(null);
       setNotice(null);
       setStep('details');
@@ -184,20 +203,26 @@ export function AddScreen() {
   async function start(event: FormEvent) {
     event.preventDefault();
     const title = draft.title.trim();
-    if (busy || !title || !ring) return;
+    if (busy || !title || !ring || !country || (askPages && pages === null)) return;
     setBusy(true);
     setError(null);
     const author = draft.author.trim();
-    const result = await api('POST', 'books', {
+    const result = await api<{ error?: string }>('POST', 'books', {
       title,
       ring,
       ...(author ? { author } : {}),
       ...(draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),
       ...(draft.isbn ? { isbn: draft.isbn } : {}),
-      ...(country ? { country: country.code } : {}),
+      country: country.code,
+      ...(askPages && pages !== null ? { pages } : {}),
     }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
+      // FR-BOOK-017: the services could not say after all.
+      if (result?.data.error === 'pages_needed') {
+        setAskPages(true);
+        return;
+      }
       setError('books.error');
       return;
     }
@@ -271,7 +296,15 @@ export function AddScreen() {
         />
         <p className="section-footer">{t('books.whereHelp')}</p>
 
-        <button type="submit" className="primary" disabled={busy || !ring || !draft.title.trim()}>
+        {askPages && (
+          <>
+            <p className="section-title">{t('books.pages')}</p>
+            <PagesDial value={pages} onChange={setPages} />
+            <p className="section-footer">{t(draft.own ? 'books.pages.helpOwn' : 'books.pages.help')}</p>
+          </>
+        )}
+
+        <button type="submit" className="primary" disabled={busy || !ring || !country || !draft.title.trim() || (askPages && pages === null)}>
           {t('books.start')}
         </button>
         <div role="alert" className="error">

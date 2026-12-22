@@ -56,7 +56,8 @@ interface BookJson {
   season: number | null;
 }
 async function start(user: string, title = 'Book', ring = 'europe') {
-  const response = await call('POST', '/', user, { title, ring });
+  const country = { europe: 'DE', asia: 'JP', africa: 'NG', oceania: 'NZ', americas: 'CO' }[ring];
+  const response = await call('POST', '/', user, { title, ring, country, pages: 300 });
   expect(response.statusCode).toBe(201);
   return response.json<{ book: BookJson }>().book;
 }
@@ -124,9 +125,23 @@ describe('FR-BOOK-008: edit, delete and un-finish one\'s own book; nobody else c
     expect((await call('PUT', `/${book.id}`, me, { ...edit, rating: 4, review: 'Good' })).json()).toMatchObject({ book: { rating: 4, review: 'Good', status: 'finished' } });
     // The country must belong to the ring; fields may be emptied.
     expect((await call('PUT', `/${book.id}`, me, { ...edit, ring: 'europe' })).statusCode).toBe(400);
-    expect((await call('PUT', `/${book.id}`, me, { ...edit, author: null, country: null, ring: 'europe' })).json()).toMatchObject({ book: { author: null, country: null, ring: 'europe' } });
+    expect((await call('PUT', `/${book.id}`, me, { ...edit, author: null, country: 'FR', ring: 'europe' })).json()).toMatchObject({ book: { author: null, country: 'FR', ring: 'europe' } });
+    // FR-BOOK-016: a country once chosen can be changed, not removed.
+    expect((await call('PUT', `/${book.id}`, me, { ...edit, country: null })).statusCode).toBe(400);
     expect((await call('PUT', `/${book.id}`, me, { ...edit, title: '' })).statusCode).toBe(400);
     expect(events.filter((e) => e.action === 'books.edit').length).toBeGreaterThan(0);
+  });
+
+  it('FR-BOOK-016, FR-BOOK-017: an older book may stay without country and pages, and gets them by editing', async () => {
+    const me = await person();
+    const { rows } = await database.pool.query<{ id: string }>("INSERT INTO books (user_id, title, ring) VALUES ($1, 'Old', 'asia') RETURNING id", [me]);
+    const id = rows[0]?.id ?? '';
+    const edit = { title: 'Old', author: null, coverUrl: null, ring: 'asia', country: null, rating: null, review: null };
+    expect((await call('PUT', `/${id}`, me, edit)).json()).toMatchObject({ book: { country: null, pages: null } });
+    expect((await call('PUT', `/${id}`, me, { ...edit, country: 'JP', pages: 412 })).json()).toMatchObject({ book: { country: 'JP', pages: 412 } });
+    // Left out, the count stays.
+    expect((await call('PUT', `/${id}`, me, { ...edit, country: 'JP' })).json()).toMatchObject({ book: { pages: 412 } });
+    for (const pages of [0, 20_001, 1.5, null, '300']) expect((await call('PUT', `/${id}`, me, { ...edit, country: 'JP', pages })).statusCode).toBe(400);
   });
 
   it('deletes', async () => {

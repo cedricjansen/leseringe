@@ -74,9 +74,11 @@ export async function signUp(page: Page, name = 'Anna', link?: string): Promise<
   return email;
 }
 
-/** Starts a book through the API, as the page's signed-in user; returns its id. */
-export async function startBook(page: Page, book: { title: string; ring: string; author?: string; country?: string }): Promise<string> {
-  const response = await page.request.post('/api/books', { headers: { origin: 'http://localhost:4317' }, data: book });
+const COUNTRY_OF: Readonly<Record<string, string>> = { europe: 'DE', asia: 'JP', africa: 'NG', oceania: 'NZ', americas: 'CO' };
+
+/** Starts a book through the API, as the page's signed-in user; returns its id. Country and pages are filled in where a test does not care. */
+export async function startBook(page: Page, book: { title: string; ring: string; author?: string; country?: string; pages?: number }): Promise<string> {
+  const response = await page.request.post('/api/books', { headers: { origin: 'http://localhost:4317' }, data: { country: COUNTRY_OF[book.ring], pages: 300, ...book } });
   if (response.status() !== 201) throw new Error(`Book not started: ${String(response.status())}`);
   return ((await response.json()) as { book: { id: string } }).book.id;
 }

@@ -24,11 +24,9 @@ import { ENTRY_KINDS, addReaction, entryOf, reactionsOf, removeReaction, type En
 import { isEmoji, MAX_EMOJI_LENGTH } from './emoji.ts';
 import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
-import { detailsKey, fetchDetails } from './details.ts';
-import { bookPage, cachedDetails, saveDetails, type NamedBook } from './db/pages.ts';
+import { detailsOf, MAX_PAGES } from './pages.ts';
+import { bookPage, type NamedBook } from './db/pages.ts';
 import { COVER_REQUEST, isAllowedCover, normalIsbn, searchBooks, type Fetch, type Found } from './sources.ts';
-
-const DAY = 24 * 60 * 60_000;
 
 export interface BookRouteOptions {
   readonly fetch: Fetch;
@@ -150,7 +148,10 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     },
   );
 
-  // FR-BOOK-001, FR-BOOK-003, FR-RING-001: title and ring are enough; the rest is optional.
+  const pages = z.number().int().min(1).max(MAX_PAGES);
+
+  // FR-BOOK-001, FR-BOOK-003, FR-RING-001: title, ring, country (FR-BOOK-016) and pages
+  // (FR-BOOK-017) are needed; author, cover and ISBN are optional.
   scope.post(
     '/',
     {
@@ -161,23 +162,27 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
           author: text(LIMITS.author, { min: 0 }).optional(),
           coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
           ring,
-          country: z.string().regex(/^[A-Z]{2}$/).optional(),
+          country: z.string().regex(/^[A-Z]{2}$/),
+          // FR-BOOK-017: left out when the book services know it; asked of the reader when they do not.
+          pages: pages.optional(),
           // FR-PAGE-002: from the search result, checked like any ISBN.
           isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
         }),
       },
     },
     async (request, reply) => {
-      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country?: string; isbn?: string };
-      // FR-MAP-005: a country within the ring's continent, or none.
-      if (body.country !== undefined && !isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
+      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country: string; pages?: number; isbn?: string };
+      // FR-MAP-005: a country within the ring's continent.
+      if (!isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
+      const named = { title: body.title, author: body.author || null, isbn: body.isbn === undefined ? null : normalIsbn(body.isbn) };
+      const count = body.pages ?? (options.search ? (await detailsOf(ctx.db, named, options.fetch)).pages : undefined);
+      if (count === undefined) return reply.code(422).send({ error: 'pages_needed' });
       const book = await startBook(ctx.db, me(request), {
-        title: body.title,
-        author: body.author || null,
+        ...named,
         coverUrl: body.coverUrl ?? null,
         ring: body.ring,
-        country: body.country ?? null,
-        isbn: body.isbn === undefined ? null : normalIsbn(body.isbn),
+        country: body.country,
+        pages: count,
       });
       // FR-NOTIF-001, when notifications are on: the reader's groups hear of it.
       ctx.services.notifier?.started(me(request), book);
@@ -248,12 +253,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     const page = await bookPage(ctx.db, of, viewer, await peopleOf(ctx.db, viewer, null), []);
     if (!page) return reply.code(404).send(notFound);
     if (!options.search) return { details: {} };
-    const key = detailsKey(page);
-    const known = await cachedDetails(ctx.db, key, 30 * DAY, DAY);
-    if (known) return { details: known };
-    const answer = await fetchDetails(page, options.fetch);
-    if (!answer.failed) await saveDetails(ctx.db, key, answer.details);
-    return { details: answer.details };
+    return { details: await detailsOf(ctx.db, page, options.fetch) };
   };
   const detailsLimit = { permission: 'signedIn' as const, audit: false as const, rateLimit: { max: options.searchesPerMinute, timeWindow: 60_000 } };
   scope.get('/:bookId/details', { config: detailsLimit, schema: { params: z.strictObject({ bookId: id }) } }, async (request, reply) =>
@@ -319,6 +319,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
           coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').nullable(),
           ring,
           country: z.string().regex(/^[A-Z]{2}$/).nullable(),
+          pages: pages.optional(),
           rating: rating.nullable(),
           review: review.nullable(),
         }),
@@ -326,10 +327,12 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     },
     async (request, reply) => {
       const { bookId } = request.params as { bookId: string };
-      const body = request.body as { title: string; author: string | null; coverUrl: string | null; ring: Ring; country: string | null; rating: number | null; review: string | null };
+      const body = request.body as { title: string; author: string | null; coverUrl: string | null; ring: Ring; country: string | null; pages?: number; rating: number | null; review: string | null };
       if (body.country !== null && !isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
       const current = await ownBook(ctx.db, me(request), bookId);
       if (!current) return reply.code(404).send(notFound);
+      // FR-BOOK-016: only a book added before the country was required may stay without one.
+      if (body.country === null && current.country !== null) return reply.code(400).send({ error: 'invalid_input' });
       if (current.status !== 'finished' && (body.rating !== null || body.review !== null)) return reply.code(400).send({ error: 'invalid_input' });
       const book = await editBook(ctx.db, me(request), bookId, body);
       return book ? { book } : reply.code(404).send(notFound);
