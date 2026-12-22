@@ -2,6 +2,12 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.7.2 (2026-12-22)
+
+### Fixes
+
+- the map's credits stay inside their bubble
+
 ## 1.7.1 (2026-12-22)
 
 ### Fixes
