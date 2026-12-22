@@ -12,8 +12,6 @@ export interface Point {
 export interface Stroke {
   readonly kind: 'line' | 'ring';
   readonly points: readonly Point[];
-  /** Which ring, for the rings. */
-  readonly ring?: number;
 }
 
 export const HEIGHT = 230;
@@ -53,6 +51,16 @@ function curve(a: XY, b: XY, c: XY, d: XY, steps: number, thick: (t: number) => 
 
 const onRing = (centre: XY, degrees: number): XY => [centre[0] + RING * Math.cos(degrees * RAD), centre[1] + RING * Math.sin(degrees * RAD)];
 
+const angleOn = (centre: XY, [x, y]: XY): number => Math.atan2(y - centre[1], x - centre[0]) / RAD;
+
+/** Where two neighbouring rings cross, the higher of the two places. */
+function upperCrossing(a: XY, b: XY): XY {
+  const apart = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const half = Math.sqrt(RING ** 2 - (apart / 2) ** 2) / apart;
+  const side = b[0] > a[0] ? 1 : -1;
+  return [(a[0] + b[0]) / 2 + side * half * (b[1] - a[1]), (a[1] + b[1]) / 2 - side * half * (b[0] - a[0])];
+}
+
 /** The whole way for a page this wide, stroke by stroke. */
 export function ringsLine(width: number): Stroke[] {
   const centres = ringCentres(width);
@@ -67,31 +75,20 @@ export function ringsLine(width: number): Stroke[] {
   let end: XY = start;
   centres.forEach((centre, ring) => {
     const next = centres[ring + 1];
-    // Both rings are left and met where one straight line touches them, so the pen never turns sharply.
-    const leave = next ? Math.atan2(next[1] - centre[1], next[0] - centre[0]) / RAD - 90 : -62;
+    // The pen changes rings where the two cross, so nothing but the rings themselves is seen.
+    const over = next && upperCrossing(centre, next);
+    const leave = over ? angleOn(centre, over) : -62;
     const sweep = 360 + ((((leave - from) % 360) + 360) % 360);
     const steps = Math.round(sweep / 3);
     strokes.push({
       kind: 'ring',
-      ring,
       points: Array.from({ length: steps + 1 }, (_, i) => {
         const [x, y] = onRing(centre, from + (sweep * i) / steps);
         return { x, y, w: THICK };
       }),
     });
     end = onRing(centre, leave);
-    if (next) {
-      const [x, y] = end;
-      const [toX, toY] = onRing(next, leave);
-      strokes.push({
-        kind: 'line',
-        points: Array.from({ length: 17 }, (_, i) => {
-          const t = i / 16;
-          return { x: x + (toX - x) * t, y: y + (toY - y) * t, w: THICK - (THICK - LINE) * Math.sin(Math.PI * t) ** 0.7 };
-        }),
-      });
-    }
-    from = leave;
+    if (next) from = angleOn(next, end);
   });
 
   const [x, y] = end;

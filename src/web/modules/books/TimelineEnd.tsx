@@ -4,10 +4,6 @@ import { HEIGHT, LINE, LINE_X, outline, penAt, RING, ringCentres, ringsLine, typ
 
 /** How long the pen takes (ms). */
 const WRITING = 3600;
-/** How far either side of a crossing the upper ring is drawn again, and the gap it leaves (radians, points). */
-const ARC = 0.2;
-const GAP = 3;
-
 function paint(canvas: HTMLCanvasElement, share: number): void {
   const pen = canvas.getContext('2d');
   const width = canvas.clientWidth;
@@ -38,47 +34,17 @@ function paint(canvas: HTMLCanvasElement, share: number): void {
     fill(first.points, fade);
   }
 
-  // The rings, each in one go, so there are no seams.
+  // The rings, each in one go and all solid, so there are no seams and no gaps where they cross.
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
   pen.lineWidth = THICK;
   pen.strokeStyle = grey;
-  const swept: number[] = [];
-  for (const { kind, points, ring = 0 } of written) {
+  for (const { kind, points } of written) {
     if (kind !== 'ring') continue;
     pen.beginPath();
     points.forEach((p, i) => (i === 0 ? pen.moveTo(p.x, p.y) : pen.lineTo(p.x, p.y)));
     pen.stroke();
-    swept[ring] = points.length * 3;
   }
-  // Interlocked: of two rings, the later one lies above at the upper crossing, the earlier one below.
-  const centres = ringCentres(width);
-  centres.forEach((a, i) => {
-    const b = centres[i + 1];
-    if (!b || (swept[i + 1] ?? 0) < 360) return;
-    const apart = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const half = Math.sqrt(RING ** 2 - (apart / 2) ** 2);
-    const across = [(b[1] - a[1]) / apart, -(b[0] - a[0]) / apart] as const;
-    for (const [side, over] of [
-      [1, b],
-      [-1, a],
-    ] as const) {
-      const x = (a[0] + b[0]) / 2 + side * half * across[0];
-      const y = (a[1] + b[1]) / 2 + side * half * across[1];
-      const angle = Math.atan2(y - over[1], x - over[0]);
-      pen.lineCap = 'butt';
-      for (const [thick, style, arc] of [
-        [THICK + 2 * GAP, colour('--bg'), ARC],
-        [THICK, grey, ARC + 0.1],
-      ] as const) {
-        pen.beginPath();
-        pen.arc(over[0], over[1], RING, angle - arc, angle + arc);
-        pen.lineWidth = thick;
-        pen.strokeStyle = style;
-        pen.stroke();
-      }
-    }
-  });
   // Then what joins them, with the round tip of the pen.
   for (const { kind, points } of written.slice(1)) {
     const tip = points.at(-1);
