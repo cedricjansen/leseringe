@@ -63,8 +63,11 @@ test('FR-BOOK-013: the scan button reads the ISBN on the back, searches it, and 
   // FR-LIST-002: the book in hand: keep it for later, or start it.
   const inHand = page.locator('.scanned');
   await expect(inHand).toContainText('Americanah');
-  await expect(inHand.getByRole('button', { name: 'Start reading now' })).toBeVisible();
-  await inHand.getByRole('button', { name: 'Keep for later' }).click();
+  // Reading it now is the first, blue button; keeping it the second, grey one.
+  await expect(inHand.getByRole('button')).toHaveText(['Start reading now', 'Save for later']);
+  await expect(inHand.getByRole('button', { name: 'Start reading now' })).toHaveCSS('background-color', 'rgb(0, 122, 255)');
+  await expect(inHand.getByRole('button', { name: 'Save for later' })).toHaveCSS('color', 'rgb(0, 122, 255)');
+  await inHand.getByRole('button', { name: 'Save for later' }).click();
   await expect(inHand.getByRole('button', { name: 'On your list' })).toBeVisible();
   expect(searched).toEqual(['9780307271082']);
   // The camera is used only while the scanner is open.

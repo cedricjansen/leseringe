@@ -557,10 +557,11 @@ export function AddScreen() {
               {onList(inHand, mine) && <span className="on-list">{t('books.onList')}</span>}
             </span>
           </div>
-          {!onList(inHand, mine) && <Bookmark book={inHand} big />}
-          <button type="button" className="link own" onClick={() => choose({ title: inHand.title, author: inHand.author ?? '', coverUrl: inHand.coverUrl, isbn: inHand.isbn, own: false })}>
+          {/* Reading it now comes first; keeping it for later is the second choice. */}
+          <button type="button" className="primary" onClick={() => choose({ title: inHand.title, author: inHand.author ?? '', coverUrl: inHand.coverUrl, isbn: inHand.isbn, own: false })}>
             {t('books.list.startNow')}
           </button>
+          {!onList(inHand, mine) && <Bookmark book={inHand} big />}
         </div>
       )}
       {results.length > 0 && !inHand && (

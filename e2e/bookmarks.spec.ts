@@ -62,7 +62,7 @@ test('FR-LIST-002, FR-LIST-008: from a profile and its list, the book page, the 
   await expect(page.getByRole('button', { name: 'Reading list (2)' })).toBeVisible();
 });
 
-test('FR-LIST-002: from search results, and after a scan "Keep for later"', async ({ page }) => {
+test('FR-LIST-002: from search results, and after a scan "Save for later"', async ({ page }) => {
   await signUp(page);
   await startBook(page, { title: 'Known', author: 'Someone', ring: 'europe' });
   await page.route('**/api/books/search?**', (route) =>
