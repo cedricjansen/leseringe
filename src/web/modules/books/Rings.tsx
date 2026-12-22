@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { RINGS } from './types.ts';
 
@@ -11,33 +10,25 @@ const PLACES: Readonly<Record<string, readonly [number, number]>> = {
   oceania: [165, 75],
 };
 
+/** The middle of a ring in the figure, 250 wide. */
+export const ringPlace = (ring: string): { readonly x: number; readonly y: number } => {
+  const [x, y] = PLACES[ring] ?? [0, 0];
+  return { x, y };
+};
+
 /**
  * FR-RING-002, NFR-UI-003: the five interlocked rings of a profile, grey until a book for
- * the ring is finished. A ring just filled (`pop`) colours in with a short swell.
+ * the ring is finished. The ring a book has just reached (`pop`) swells once (FR-PROF-005).
  */
 export function Rings({ filled, pop = null }: { readonly filled: readonly string[]; readonly pop?: string | null }) {
   const { t } = useI18n();
-  const [shown, setShown] = useState(pop === null);
-  const [swelling, setSwelling] = useState(false);
-  useEffect(() => {
-    if (pop === null) return undefined;
-    const fill = setTimeout(() => {
-      setShown(true);
-      setSwelling(true);
-    }, 350);
-    const settle = setTimeout(() => setSwelling(false), 950);
-    return () => {
-      clearTimeout(fill);
-      clearTimeout(settle);
-    };
-  }, [pop]);
   const count = RINGS.filter((r) => filled.includes(r)).length;
   return (
     <svg className="rings" viewBox="0 0 250 118" role="img" aria-label={t('books.ringsLabel', { count })}>
       {RINGS.map((ring) => {
         const [x, y] = PLACES[ring] ?? [0, 0];
-        const on = filled.includes(ring) && (ring !== pop || shown);
-        return <circle key={ring} cx={x} cy={y} r="34" className={`${on ? `filled ring-${ring}` : 'empty'}${ring === pop && swelling ? ' pop' : ''}`} />;
+        const on = filled.includes(ring);
+        return <circle key={ring} cx={x} cy={y} r="34" className={`${on ? `filled ring-${ring}` : 'empty'}${ring === pop ? ' pop' : ''}`} />;
       })}
     </svg>
   );

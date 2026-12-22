@@ -167,5 +167,11 @@
   "milestone.rings": "¡{name} completó los cinco anillos!",
   "milestone.ringsSub": "Temporada {season} completa",
   "milestone.first": "{name} completó su primer anillo",
-  "milestone.third": "{name} completó su tercer anillo"
+  "milestone.third": "{name} completó su tercer anillo",
+  "party.first": "¡Primer anillo!",
+  "party.firstSub": "Faltan cuatro",
+  "party.third": "¡Tres anillos!",
+  "party.thirdSub": "Faltan dos",
+  "party.all": "¡Los cinco anillos!",
+  "party.allSub": "Una vuelta al mundo leyendo"
 }

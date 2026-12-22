@@ -167,5 +167,11 @@
   "milestone.rings": "{name} filled all five rings!",
   "milestone.ringsSub": "Season {season} complete",
   "milestone.first": "{name} filled their first ring",
-  "milestone.third": "{name} filled their third ring"
+  "milestone.third": "{name} filled their third ring",
+  "party.first": "First ring!",
+  "party.firstSub": "Four to go",
+  "party.third": "Three rings!",
+  "party.thirdSub": "Two to go",
+  "party.all": "All five rings!",
+  "party.allSub": "A whole world read"
 }

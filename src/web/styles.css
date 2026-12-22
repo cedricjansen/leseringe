@@ -1844,7 +1844,7 @@ html[data-nav='fade']::view-transition-new(root) {
 .rings circle {
   fill: none;
   stroke-width: 7;
-  transition: stroke 0.9s, stroke-width 0.5s;
+  transition: stroke 0.3s;
 }
 
 .rings circle.empty {
@@ -1852,7 +1852,13 @@ html[data-nav='fade']::view-transition-new(root) {
 }
 
 .rings circle.pop {
-  stroke-width: 11;
+  /* Coloured at once: the flying ring has just become this one. */
+  transition: none;
+  animation: ring-pop 0.6s ease-out;
+}
+
+@keyframes ring-pop {
+  30% { stroke-width: 14; }
 }
 
 .profile-rings {
@@ -5173,4 +5179,95 @@ ul.mention-list button:active {
   to {
     transform: scaleY(0.8);
   }
+}
+
+/* FR-PROF-005: the party for a finished book lies over everything and takes no touch. */
+.party,
+.party canvas,
+.party-veil {
+  position: fixed;
+  inset: 0;
+}
+
+.party {
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.party canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.party-veil {
+  background: var(--bg);
+  opacity: 0;
+}
+
+.party-book,
+.party-ring,
+.party-wave,
+.party-words {
+  position: absolute;
+  opacity: 0;
+}
+
+.party-book .cover {
+  display: block;
+  width: 132px;
+  height: 195px;
+  border-radius: 6px 11px 11px 6px;
+}
+
+.party-book .cover.made {
+  padding: 10px 7px;
+  font-size: 19px;
+  text-align: center;
+}
+
+.party-glint-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px 11px 11px 6px;
+}
+
+.party-glint {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, #ffffff8c, transparent);
+  transform: translateX(-160%);
+}
+
+.party-ring,
+.party-wave {
+  overflow: visible;
+}
+
+.party-ring circle,
+.party-wave circle {
+  fill: none;
+}
+
+.party-words {
+  left: 50%;
+  padding: 10px 22px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 8px 30px #0003;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+}
+
+.party-words b,
+.party-words .sub {
+  display: block;
+}
+
+/* The place on the shelf waits for the book. */
+.cover-item.awaited .cover {
+  visibility: hidden;
 }
