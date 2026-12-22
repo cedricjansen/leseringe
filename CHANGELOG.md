@@ -2,6 +2,12 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.7.1 (2026-12-22)
+
+### Fixes
+
+- "Reading now" on the Group tab scrolls sideways only
+
 ## 1.7.0 (2026-12-22)
 
 ### Features
