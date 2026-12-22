@@ -210,3 +210,44 @@ test('FR-STATS-013: standing books say so below the comparison, never over it, i
     }
   }
 });
+
+test('FR-STATS-015: the journey counts its kilometres as the plane travels, and shows the shortest one instead', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'europe', 'FR']] as const) await finishBook(page, await startBook(page, { title, ring, country }));
+  await page.goto('/group');
+  const journey = page.getByRole('region', { name: 'Journey' });
+  const total = journey.locator('.journey-km .visually-hidden');
+  const running = journey.locator('.journey-km b');
+  const number = async (of: typeof total) => Number(((await of.textContent()) ?? '').replace(/\D/g, ''));
+  const asRead = await number(total);
+  expect(asRead).toBeGreaterThan(15_000);
+
+  // It runs: read again and again until it stands at the total, it only ever grows.
+  await journey.scrollIntoViewIfNeeded();
+  const seen: number[] = [];
+  await expect(async () => {
+    seen.push(await number(running));
+    expect(seen.at(-1)).toBe(asRead);
+  }).toPass({ intervals: [100], timeout: 12_000 });
+  expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  expect(new Set(seen).size).toBeGreaterThan(4);
+
+  // The shortest way goes to Japan last (or first): the two in Europe are neighbours.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await journey.getByRole('radio', { name: 'Shortest' }).tap();
+  await expect(journey.getByRole('radio', { name: 'Shortest' })).toBeChecked();
+  const shortest = await number(total);
+  expect(shortest).toBeLessThan(asRead);
+  await expect(running).toHaveText(new Intl.NumberFormat('en').format(shortest));
+  await expect(journey).toContainText(`${new Intl.NumberFormat('en').format(asRead - shortest)} km shorter`);
+  await expect(journey.locator('.journey-route-read')).toHaveCount(1);
+  await expect(journey.getByRole('listitem').nth(1)).not.toContainText('Japan');
+
+  // The whole group has its own, too; alone it is the same journey.
+  await journey.getByRole('combobox', { name: 'Whose journey' }).selectOption({ label: 'Whole group' });
+  expect(await number(total)).toBe(shortest);
+  await journey.getByRole('radio', { name: 'As read' }).tap();
+  await expect(running).toHaveText(new Intl.NumberFormat('en').format(asRead));
+  await expect(journey.locator('.journey-route-read')).toHaveCount(0);
+});

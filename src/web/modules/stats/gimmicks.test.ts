@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from './i18n/en.json';
 import { distance, stopOf, type SeasonBook } from './journey.ts';
 import { booklet, machine, spread, stampLines, stampsOf } from './passport.ts';
-import { savedKilometres, shortestLength } from './shortest.ts';
+import { savedKilometres, shortestLength, shortestOrder, wayLength } from './shortest.ts';
 import { BOOK_WIDTH, pickThing, ROOM, scene, THINGS, thingsNear } from './things.ts';
 import { boardLine, CELLS, flap, flapsUntil, topCountries } from './topCountries.ts';
 
@@ -34,6 +34,22 @@ describe('FR-STATS-012: kilometres saved by the shortest order', () => {
     const random = dice(3);
     const many = Array.from({ length: 60 }, (): [number, number] => [random() * 360 - 180, random() * 140 - 70]);
     expect(shortestLength(many)).toBeLessThan(lengthOf(many) / 2);
+  });
+
+  it('FR-STATS-015: names every stop once, those in one place together, and keeps the given order when none is shorter', () => {
+    const random = dice(5);
+    for (const count of [2, 5, 10, 11, 25]) {
+      const stops = Array.from({ length: count }, (): [number, number] => [random() * 360 - 180, random() * 140 - 70]);
+      const twice = [...stops, ...stops.slice(0, 2)];
+      const order = shortestOrder(twice);
+      expect([...order].sort((a, b) => a - b)).toEqual(twice.map((_, i) => i));
+      expect(Math.abs(order.indexOf(0) - order.indexOf(count))).toBe(1);
+      const sorted = order.flatMap((i) => (twice[i] ? [twice[i]] : []));
+      expect(wayLength(sorted)).toBeLessThanOrEqual(wayLength(twice));
+      expect(shortestOrder(sorted)).toEqual(sorted.map((_, i) => i));
+    }
+    expect(shortestOrder([])).toEqual([]);
+    expect(shortestOrder([[1, 1], [1, 1]])).toEqual([0, 1]);
   });
 
   it('adds up what each member could have saved; nothing when the order was best', () => {

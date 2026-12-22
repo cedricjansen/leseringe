@@ -211,5 +211,10 @@
   "passport.back": "Página anterior",
   "tower.notice.0": "¡Alguien puso los libros de pie! Tumbados son solo {height}.",
   "tower.notice.1": "Eso es trampa: tumbados son {height}.",
-  "tower.notice.2": "No respiréis, por favor. Bien apilados: {height}."
+  "tower.notice.2": "No respiréis, por favor. Bien apilados: {height}.",
+  "journey.way": "Orden del viaje",
+  "journey.asRead": "Como se leyó",
+  "journey.shortest": "La más corta",
+  "journey.km": "{km} km recorridos",
+  "journey.shorter": "{km} km menos"
 }
