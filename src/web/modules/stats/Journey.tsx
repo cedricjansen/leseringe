@@ -24,9 +24,10 @@ export function JourneyWidget({ finished, members }: { readonly finished: readon
   const [box, seen] = useSeen<HTMLElement>();
   const [shortest, setShortest] = useState(false);
   const asRead = useMemo(() => journeyOf(finished, person?.id ?? null), [finished, person]);
-  const kilometres = wayLength(asRead.map(stopOf));
   // FR-STATS-015: the same books in the shortest order.
-  const stops = useMemo(() => (shortest ? shortestOrder(asRead.map(stopOf)).flatMap((i) => asRead[i] ?? []) : asRead), [asRead, shortest]);
+  const best = useMemo(() => shortestOrder(asRead.map(stopOf)).flatMap((i) => asRead[i] ?? []), [asRead]);
+  const stops = shortest ? best : asRead;
+  const saves = Math.round(wayLength(asRead.map(stopOf))) - Math.round(wayLength(best.map(stopOf)));
   return (
     <section ref={box} className="card widget" aria-label={t('stats.journey')}>
       <div className="journey-head">
@@ -49,22 +50,13 @@ export function JourneyWidget({ finished, members }: { readonly finished: readon
           </select>
         </label>
       </div>
-      {kilometres > 0 && (
-        <div className="segmented journey-way" role="radiogroup" aria-label={t('stats.journey.way')}>
-          {[false, true].map((way) => (
-            <button key={String(way)} type="button" role="radio" aria-checked={shortest === way} className={shortest === way ? 'on' : undefined} onClick={() => setShortest(way)}>
-              {t(way ? 'stats.journey.shortest' : 'stats.journey.asRead')}
-            </button>
-          ))}
-        </div>
-      )}
-      <JourneyMap key={`${person?.id ?? WHOLE_GROUP}:${String(shortest)}:${stops.map((s) => s.book.id).join()}`} stops={stops} asRead={shortest ? asRead : null} seen={seen} names={together} />
+      <JourneyMap key={`${person?.id ?? WHOLE_GROUP}:${String(shortest)}:${stops.map((s) => s.book.id).join()}`} stops={stops} asRead={shortest ? asRead : null} seen={seen} names={together} saves={saves} onWay={() => setShortest(!shortest)} />
     </section>
   );
 }
 
 /** The map draws the way from pin to pin once it is seen; a new person starts it afresh (by its key). */
-function JourneyMap({ stops, asRead, seen, names }: { readonly stops: readonly SeasonBook[]; /** The order as read, when the shortest one is shown. */ readonly asRead: readonly SeasonBook[] | null; readonly seen: boolean; /** Say who read each book. */ readonly names: boolean }) {
+function JourneyMap({ stops, asRead, seen, names, saves, onWay }: { readonly stops: readonly SeasonBook[]; /** The order as read, when the shortest one is shown. */ readonly asRead: readonly SeasonBook[] | null; readonly seen: boolean; /** Say who read each book. */ readonly names: boolean; /** By how many kilometres the shortest way is shorter. */ readonly saves: number; /** Changes between the way as read and the shortest one. */ readonly onWay: () => void }) {
   const { t, locale } = useI18n();
   // How many stops have been reached, and the one the line below names.
   const [reached, setReached] = useState(0);
@@ -75,7 +67,6 @@ function JourneyMap({ stops, asRead, seen, names }: { readonly stops: readonly S
   const places = useMemo(() => stops.map(stopOf), [stops]);
   const total = wayLength(places);
   const read = asRead?.map(stopOf) ?? null;
-  const shorter = read ? Math.round(wayLength(read)) - Math.round(total) : 0;
   const format = new Intl.NumberFormat(locale);
 
   useEffect(() => {
@@ -187,13 +178,20 @@ function JourneyMap({ stops, asRead, seen, names }: { readonly stops: readonly S
         <path ref={plane} visibility="hidden" d="M7 0L-5 -5L-2.5 0L-5 5Z" fill="var(--tint)" stroke="var(--card)" strokeWidth="1" />
       </svg>
       {total > 0 && (
-        <p className="journey-km">
-          <span className="visually-hidden">{t('stats.journey.km', { km: format.format(Math.round(total)) })}</span>
-          <span aria-hidden="true">
-            <b ref={counter}>{format.format(0)}</b> km
-          </span>
-          {read && <span className="sub">{shorter > 0 ? t('stats.journey.shorter', { km: format.format(shorter) }) : t('stats.km.shortest')}</span>}
-        </p>
+        <div className="journey-km">
+          <p>
+            <span className="visually-hidden">{t('stats.journey.km', { km: format.format(Math.round(total)) })}</span>
+            <span aria-hidden="true">
+              <b ref={counter}>{format.format(0)}</b> km
+            </span>
+            {(read || saves <= 0) && <span className="sub">{t(saves > 0 ? 'stats.journey.shortest' : 'stats.km.shortest')}</span>}
+          </p>
+          {saves > 0 && (
+            <button type="button" className="journey-save" onClick={onWay}>
+              {t(read ? 'stats.journey.asRead' : 'stats.journey.save', { km: format.format(saves) })}
+            </button>
+          )}
+        </div>
       )}
       <ol className="visually-hidden">
         {stops.map((entry) => (

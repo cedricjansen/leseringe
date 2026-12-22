@@ -212,9 +212,8 @@
   "tower.notice.0": "Da hat jemand die Bücher hochkant gestellt! Liegend sind es nur {height}.",
   "tower.notice.1": "Das ist geschummelt: Liegend sind es {height}.",
   "tower.notice.2": "Bitte nicht atmen. Ordentlich gestapelt: {height}.",
-  "journey.way": "Reihenfolge der Reise",
-  "journey.asRead": "Wie gelesen",
-  "journey.shortest": "Kürzeste",
+  "journey.asRead": "Wie gelesen zeigen",
+  "journey.shortest": "Der kürzeste Weg",
   "journey.km": "{km} km gereist",
-  "journey.shorter": "{km} km kürzer"
+  "journey.save": "{km} km sparen"
 }

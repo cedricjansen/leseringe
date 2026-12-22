@@ -5047,14 +5047,6 @@ ul.mention-list button:active {
 }
 
 /* FR-STATS-015 */
-.journey-way {
-  margin-bottom: 8px;
-}
-
-.journey-way button {
-  min-height: 44px;
-}
-
 .journey-route-read {
   fill: none;
   stroke: var(--sub);
@@ -5065,7 +5057,8 @@ ul.mention-list button:active {
 .journey-km {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  min-height: 44px;
   justify-content: space-between;
   gap: 0 12px;
   margin: 6px 0 0;
@@ -5076,4 +5069,20 @@ ul.mention-list button:active {
 
 .journey-km b {
   font-size: 22px;
+}
+
+.journey-km .sub {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.journey-save {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--fill);
+  color: var(--tint);
+  font-size: 15px;
+  font-weight: 600;
 }

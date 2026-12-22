@@ -235,19 +235,20 @@ test('FR-STATS-015: the journey counts its kilometres as the plane travels, and 
 
   // The shortest way goes to Japan last (or first): the two in Europe are neighbours.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await journey.getByRole('radio', { name: 'Shortest' }).tap();
-  await expect(journey.getByRole('radio', { name: 'Shortest' })).toBeChecked();
+  const offer = (await journey.getByRole('button', { name: /^Save [\d,]+ km$/ }).textContent()) ?? '';
+  await journey.getByRole('button', { name: offer }).tap();
+  await expect(journey).toContainText('The shortest way');
   const shortest = await number(total);
   expect(shortest).toBeLessThan(asRead);
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(shortest));
-  await expect(journey).toContainText(`${new Intl.NumberFormat('en').format(asRead - shortest)} km shorter`);
+  expect(offer).toBe(`Save ${new Intl.NumberFormat('en').format(asRead - shortest)} km`);
   await expect(journey.locator('.journey-route-read')).toHaveCount(1);
   await expect(journey.getByRole('listitem').nth(1)).not.toContainText('Japan');
 
   // The whole group has its own, too; alone it is the same journey.
   await journey.getByRole('combobox', { name: 'Whose journey' }).selectOption({ label: 'Whole group' });
   expect(await number(total)).toBe(shortest);
-  await journey.getByRole('radio', { name: 'As read' }).tap();
+  await journey.getByRole('button', { name: 'Back to as read' }).tap();
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(asRead));
   await expect(journey.locator('.journey-route-read')).toHaveCount(0);
 });
