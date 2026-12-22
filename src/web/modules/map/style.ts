@@ -52,7 +52,8 @@ export function mapStyle(colours: MapColours, language: string, land: ReturnType
     version: 8,
     glyphs: `${TILE_ORIGIN}fonts/{fontstack}/{range}.pbf`,
     sources: {
-      land: { type: 'geojson', data: land as never, attribution: ATTRIBUTION },
+      // Not simplified: each country would be on its own, and far out neighbours then overlap in dark spots.
+      land: { type: 'geojson', data: land as never, tolerance: 0, attribution: ATTRIBUTION },
       osm: { type: 'vector', url: `${TILE_ORIGIN}planet`, maxzoom: 12 },
     },
     layers: [
