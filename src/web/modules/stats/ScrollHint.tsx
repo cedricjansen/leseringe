@@ -13,10 +13,12 @@ export function ScrollHint({ text, to, first }: { readonly text: string; readonl
   useEffect(() => {
     const element = first.current;
     if (!element) return undefined;
-    // The tab bar covers the lowest part of the screen: what is behind it is not in view.
-    const observer = new IntersectionObserver(([entry]) => entry && setDone(entry.intersectionRatio >= SEEN || entry.boundingClientRect.top < 0), {
+    // The tab bar covers the lowest part of the screen: what is behind it is not in view. Whatever
+    // was scrolled past counts as seen, also after a jump: the watched area has no end upwards.
+    const observer = new IntersectionObserver((entries) => setDone((entries.at(-1)?.intersectionRatio ?? 0) >= SEEN), {
+      root: element.closest('#main'),
       threshold: [0, SEEN],
-      rootMargin: '0px 0px -96px 0px',
+      rootMargin: '100000px 0px -96px 0px',
     });
     observer.observe(element);
     return () => observer.disconnect();

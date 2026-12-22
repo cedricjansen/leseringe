@@ -47,10 +47,10 @@ export const distance = (from: LonLat, to: LonLat): number => (from[0] === to[0]
  */
 export const stopOf = (entry: SeasonBook): LonLat => entry.pin ?? bookPlace(entry.book);
 
-/** FR-STATS-003: one person's finished books in the order they finished them. */
-export function journeyOf(finished: readonly SeasonBook[], userId: string): SeasonBook[] {
+/** FR-STATS-003: the finished books of one person, or of everyone together (null), in the order they were finished. */
+export function journeyOf(finished: readonly SeasonBook[], userId: string | null): SeasonBook[] {
   return finished
-    .filter((entry) => entry.user.id === userId)
+    .filter((entry) => userId === null || entry.user.id === userId)
     .sort((a, b) => (a.book.finishedAt ?? '').localeCompare(b.book.finishedAt ?? '') || a.book.id.localeCompare(b.book.id));
 }
 

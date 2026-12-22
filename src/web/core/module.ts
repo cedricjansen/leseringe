@@ -52,6 +52,8 @@ export interface GroupSwitcherProps {
 /** FR-STATS-001: what a group's page gives the widgets below its members. */
 export interface GroupWidgetsProps {
   readonly groupId: string;
+  readonly groupName: string;
+  readonly members: readonly { readonly id: string; readonly displayName: string }[];
 }
 
 /** FR-STATUS-002, FR-STATUS-003: what the shell gives the status row. */

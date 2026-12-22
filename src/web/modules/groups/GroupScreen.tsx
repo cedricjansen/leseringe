@@ -414,7 +414,7 @@ function GroupDetails({ detail, onOpenPerson }: { readonly detail: GroupDetail; 
         })}
       </div>
       {/* FR-STATS-001: below the members, which stay where they are. */}
-      {widgets && <widgets.Widgets key={detail.id} groupId={detail.id} />}
+      {widgets && <widgets.Widgets key={detail.id} groupId={detail.id} groupName={detail.name} members={detail.members} />}
     </>
   );
 }

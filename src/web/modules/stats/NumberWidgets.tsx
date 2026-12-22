@@ -95,7 +95,7 @@ export function KilometresWidget({ finished }: { readonly finished: readonly Sea
   }, [seen, kilometres, locale]);
 
   return (
-    <section ref={box} className="card widget" aria-label={t('stats.km')}>
+    <section ref={box} className="card widget half" aria-label={t('stats.km')}>
       <svg className="orbit" viewBox="0 0 120 92" aria-hidden="true">
         <circle cx="60" cy="46" r="25" fill="var(--ring-europe)" />
         <path d="M45 34q8-9 15-5t2 9-7 5-3 8-7-6zM66 45q9-3 13 2t-4 13-8-2z" fill="#fff" opacity="0.85" />

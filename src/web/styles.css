@@ -9,6 +9,7 @@
   --sep: #3c3c4330;
   --tint: #007aff;
   --fill: #7676801f;
+  --dot: #c9c9d1;
   --bar: #f9f9f9d9;
   --empty: #c7c7cc;
   --segment-on: #fff;
@@ -50,6 +51,7 @@
     --sep: #54545899;
     --tint: #0a84ff;
     --fill: #7676803d;
+    --dot: #48484d;
     --bar: #161616d9;
     --empty: #48484a;
     --segment-on: #636366;
@@ -76,6 +78,7 @@
   --sep: #54545899;
   --tint: #0a84ff;
   --fill: #7676803d;
+  --dot: #48484d;
   --bar: #161616d9;
   --empty: #48484a;
   --segment-on: #636366;
@@ -4425,5 +4428,206 @@ ul.mention-list button:active {
 
   .odometer-roll {
     transition: none;
+  }
+}
+
+/* FR-STATS-003: the schematic world and a journey across it. */
+.widgets > .half {
+  grid-column: auto;
+}
+
+.world {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.journey-map {
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  overflow: visible;
+}
+
+.journey-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.journey-head .widget-title {
+  margin: 0;
+}
+
+.journey-person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px 0 8px;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.journey-person .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.journey-person select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+
+.journey-person:focus-within {
+  outline: 2px solid var(--tint);
+}
+
+.journey-route {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.01 4;
+}
+
+.journey-pin {
+  cursor: pointer;
+}
+
+.journey-pin-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pin-pop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.journey-pin.on .journey-pin-body {
+  transform: scale(1.25);
+}
+
+.journey-pin text {
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.journey-pin text.on-asia {
+  fill: #000;
+}
+
+.journey-pin text.on-africa {
+  fill: var(--card);
+}
+
+@keyframes pin-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+.journey-stop {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  margin: 8px -8px -8px;
+  border-top: 0.5px solid var(--sep);
+}
+
+.journey-stop > p {
+  padding: 0 8px;
+}
+
+.journey-step {
+  flex: 0 0 44px;
+  height: 44px;
+  font-size: 26px;
+  color: var(--tint);
+}
+
+.journey-step:disabled {
+  opacity: 0.25;
+}
+
+.journey-book {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.journey-book > span {
+  min-width: 0;
+}
+
+.journey-book .one {
+  display: block;
+}
+
+.journey-book i,
+.unexplored-ring i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* FR-STATS-009 */
+.widget-tile {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.widget-tile .widget-title {
+  margin: 0;
+}
+
+.unexplored-ring h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+
+.unexplored-ring h3 .sub {
+  font-weight: 400;
+}
+
+.unexplored-ring ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unexplored-ring li {
+  padding: 7px 13px;
+  border-radius: 16px;
+  background: var(--fill);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-pin-body {
+    animation: none;
   }
 }

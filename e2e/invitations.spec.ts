@@ -44,7 +44,8 @@ test('FR-RBAC-005, FR-AUTH-002: an admin invites; the new person signs up and is
   await expect(guest.getByLabel('Digit 1 of 6')).toBeFocused();
   await guest.keyboard.insertText(await codeFor(email));
   await expect(guest.getByRole('button', { name: 'Switch group, now Family' })).toBeVisible();
-  await expect(guest.getByText('Ada', { exact: true })).toBeVisible();
+  // Her row in the list; her name is also a choice in the journey widget (FR-STATS-003).
+  await expect(guest.getByRole('button', { name: /^Ada Admin/ })).toBeVisible();
   await expect(guest.getByText('Ben (you)')).toBeVisible();
 
   // The admin sees who joined, and can remove them.
