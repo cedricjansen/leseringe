@@ -67,7 +67,7 @@ test('FR-PAGE-001: other people\'s covers, the map\'s list and search results op
   // A profile's cover.
   await page.goto('/group');
   await page.getByRole('main').getByRole('button', { name: /^Ben/ }).click();
-  await page.getByRole('button', { name: /Momo/ }).click();
+  await page.locator('.cover-item', { hasText: 'Momo' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Momo' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Group' }).click();
   // Back to the profile it was opened from.

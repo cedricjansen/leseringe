@@ -75,7 +75,7 @@ export async function ownList(db: Queryable, userId: string, visible: readonly s
                 AND EXISTS (SELECT 1 FROM reading_list b WHERE b.user_id = u.id AND b.read_at IS NULL AND ${SAME_BOOK})) AS also
        FROM reading_list x
       WHERE x.user_id = $1
-      ORDER BY x.added_at DESC, x.id`,
+      ORDER BY x.position DESC`,
     [userId, visible.filter(isUuid)],
   );
   return rows.map((row) => ({ ...toListed(row), note: row.note, from: row.from, also: row.also, readAt: row.read_at?.toISOString() ?? null }));
@@ -86,7 +86,7 @@ export async function sharedList(db: Queryable, userId: string): Promise<ListedB
   if (!isUuid(userId)) return [];
   const { rows } = await db.query<Row>(
     `SELECT id, title, author, cover_url, isbn, ring, country, pages FROM reading_list
-      WHERE user_id = $1 AND read_at IS NULL ORDER BY added_at DESC, id`,
+      WHERE user_id = $1 AND read_at IS NULL ORDER BY position DESC`,
     [userId],
   );
   return rows.map(toListed);
