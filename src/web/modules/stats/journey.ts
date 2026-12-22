@@ -53,14 +53,10 @@ export function journeyOf(finished: readonly SeasonBook[], userId: string | null
     .sort((a, b) => (a.book.finishedAt ?? '').localeCompare(b.book.finishedAt ?? '') || a.book.id.localeCompare(b.book.id));
 }
 
-/** FR-STATS-004: every member's journey added up, in whole kilometres. */
+/** FR-STATS-004: the group's one journey through all its books, as its map shows it, in whole kilometres. */
 export function groupKilometres(finished: readonly SeasonBook[]): number {
-  let total = 0;
-  for (const user of new Set(finished.map((entry) => entry.user.id))) {
-    const stops = journeyOf(finished, user).map(stopOf);
-    stops.slice(1).forEach((stop, i) => (total += distance(stops[i] ?? stop, stop)));
-  }
-  return Math.round(total);
+  const stops = journeyOf(finished, null).map(stopOf);
+  return Math.round(stops.slice(1).reduce((sum, stop, i) => sum + distance(stops[i] ?? stop, stop), 0));
 }
 
 /** FR-STATS-002: the pages known, and from how many of the finished books. */

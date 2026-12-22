@@ -52,12 +52,14 @@ describe('FR-STATS-012: kilometres saved by the shortest order', () => {
     expect(shortestOrder([[1, 1], [1, 1]])).toEqual([0, 1]);
   });
 
-  it('adds up what each member could have saved; nothing when the order was best', () => {
+  it('says what the group could have saved on its one journey; nothing when the order was best', () => {
     const ada = [read('ada', 'DE', '2027-01-01'), read('ada', 'JP', '2027-01-02', 'asia'), read('ada', 'FR', '2027-01-03')];
     const [de, jp, fr] = ada.map(stopOf) as [[number, number], [number, number], [number, number]];
     const expected = distance(de, jp) + distance(jp, fr) - (distance(fr, de) + distance(de, jp));
-    expect(savedKilometres(ada)).toBe(Math.round(expected));
-    expect(savedKilometres([...ada, read('ben', 'DE', '2027-01-01'), read('ben', 'JP', '2027-01-02', 'asia')])).toBe(Math.round(expected));
+    // Both lengths are rounded first, as shown: up to 1 km apart.
+    expect(Math.abs(savedKilometres(ada) - expected)).toBeLessThanOrEqual(1);
+    // Whoever read them: the same three books by two readers are the same journey.
+    expect(savedKilometres([...ada.slice(0, 2), read('ben', 'FR', '2027-01-03')])).toBe(savedKilometres(ada));
     expect(savedKilometres([read('ben', 'DE', '2027-01-01'), read('ben', 'FR', '2027-01-02')])).toBe(0);
     expect(savedKilometres([])).toBe(0);
   });

@@ -71,6 +71,7 @@ test('FR-STATS-003, FR-STATS-009: a member\'s journey on the schematic map, and 
   await finishBook(ben, await startBook(ben, { title: 'Americanah', ring: 'africa', country: 'NG' }));
 
   await page.goto('/group');
+  const travelled = (await page.getByRole('region', { name: 'km travelled' }).locator('.widget-number .visually-hidden').textContent()) ?? '';
   const journey = page.getByRole('region', { name: 'Journey' });
   await journey.scrollIntoViewIfNeeded();
   // FR-STATS-011: past the first widget, also after a jump, the hint is gone.
@@ -98,6 +99,8 @@ test('FR-STATS-003, FR-STATS-009: a member\'s journey on the schematic map, and 
   await journey.getByRole('combobox', { name: 'Whose journey' }).selectOption({ label: 'Whole group' });
   await expect(journey.locator('.journey-pin')).toHaveCount(4);
   await expect(journey).toContainText('Ben · Stop 5 of 5 · Nigeria');
+  // FR-STATS-004: the kilometres widget counts this same journey.
+  await expect(journey.locator('.journey-km .visually-hidden')).toContainText(travelled);
 
   // FR-STATS-009: Western Europe, East Asia, Central America and West Africa are read.
   await page.getByRole('region', { name: 'Unexplored' }).getByRole('button').tap();
