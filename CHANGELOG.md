@@ -2,6 +2,25 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.5.0 (2026-12-22)
+
+### Features
+
+- plainer texts in every language, and Icelandic
+- a tap on the season's rings drops them again
+- a bookmark puts a book on the reading list from everywhere books are shown
+- a reading list, with "Up next" on the profile and "For later" when adding a book
+- adding a book always shows its page count, filled in when known
+
+### Fixes
+
+- buttons, fields and sheets look and behave alike on every screen
+- more space between a book, its note and the buttons below
+- after a scan, reading the book now is the main button and saving it for later the second
+- the group page's animations take turns and no longer draw the map and planets anew for every frame
+- the reading list keeps the order of adding, whatever the clock does
+- an ISBN is looked up again when a book service did not answer, and Google Books can have its own key
+
 ## 1.4.1 (2026-12-22)
 
 ### Fixes
