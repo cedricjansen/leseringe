@@ -223,6 +223,15 @@ are deleted. Audit events keep only the random ID. It is refused:
 - while they are the only admin of a group that still has members: the answer names the groups;
 - to the only app admin, so admin tasks always stay possible.
 
+## Book search key
+
+Google Books shares one daily limit among everybody who asks without a key; once it is used up, it
+answers nobody. With a key of its own (free, Google Cloud console: enable "Books API", create an
+API key, restrict it to that API) the app has its own limit. Optional; without it, Open Library still answers.
+
+`npm run secrets -- set <staging|production> GOOGLE_BOOKS_KEY` asks for it without showing it. It is
+sent to `www.googleapis.com` only, as a header.
+
 ## Notifications
 
 The `notifications` module (FR-NOTIF-001) sends web push notifications: when someone in one's

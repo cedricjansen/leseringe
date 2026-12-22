@@ -64,6 +64,8 @@ const SEARCH_DELAY_MS = 300;
 interface Answer {
   readonly results: readonly Found[];
   readonly failed: boolean;
+  /** Nothing found, but a service did not answer. */
+  readonly incomplete?: boolean;
 }
 
 /** FR-BOOK-014: a book the user's groups read, offered before any typing. */
@@ -196,12 +198,12 @@ export function AddScreen() {
     timer.current = setTimeout(() => {
       const ask = ++asked.current;
       const show = (next: Answer) => {
-        if (!next.failed) answers.current.set(searchKey(q), next);
+        if (!next.failed && !next.incomplete) answers.current.set(searchKey(q), next);
         if (ask !== asked.current) return;
         setAnswer(next);
         setSearching(false);
       };
-      void api<{ results: Found[]; failed: boolean }>('GET', `books/search?q=${encodeURIComponent(q)}`)
+      void api<Answer>('GET', `books/search?q=${encodeURIComponent(q)}`)
         .then((result) => show(result.ok ? result.data : { results: [], failed: true }))
         .catch(() => show({ results: [], failed: true }));
     }, SEARCH_DELAY_MS);
@@ -216,7 +218,12 @@ export function AddScreen() {
     type('');
     field.current?.focus();
   };
-  const ownBook = () => choose({ title: query.trim(), author: '', coverUrl: null, isbn: null, own: true });
+  // FR-BOOK-012: the words become the title; a number is kept as the book's ISBN instead.
+  const ownBook = () => {
+    const words = query.trim();
+    const found = queryKind(words);
+    choose({ title: found === 'text' ? words : '', author: '', coverUrl: null, isbn: found === 'isbn' ? words : null, own: true });
+  };
 
   const choose = (next: Draft, known: NextBook | null = null) =>
     transition('forward', () => {
@@ -573,15 +580,15 @@ export function AddScreen() {
       {/* FR-BOOK-012: nothing found, or the search is down: the own entry, prefilled; after a failure also "Try again". */}
       {nothing && (
         <div className="empty-state search-empty" role={answer.failed ? 'alert' : undefined}>
-          <p className="sub">{answer.failed ? t('books.searchFailed') : t('books.nothingFor', { query: typed })}</p>
+          <p className="sub">{answer.failed ? t('books.searchFailed') : t(answer.incomplete ? 'books.nothingIncomplete' : kind === 'isbn' ? 'books.nothingIsbn' : 'books.nothingFor', { query: typed })}</p>
           <div className="search-actions">
-            {answer.failed && (
+            {(answer.failed || answer.incomplete) && (
               <button type="button" className="nav-action glass" onClick={retry}>
                 {t('books.retry')}
               </button>
             )}
             <button type="button" className="nav-action glass" onClick={ownBook}>
-              {t('books.ownNamed', { title: typed })}
+              {kind === 'text' ? t('books.ownNamed', { title: typed }) : t('books.ownPlain')}
             </button>
           </div>
         </div>

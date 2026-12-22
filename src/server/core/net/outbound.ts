@@ -17,6 +17,18 @@ export interface OutboundRequest {
   readonly gzip?: boolean;
   readonly maxBytes: number;
   readonly timeoutMs: number;
+  /** A service's own key, sent as a header to exactly this host, never along a redirect to another. */
+  readonly key?: { readonly host: string; readonly header: string; readonly value: string };
+}
+
+/** The headers of one request; the key only for its own host. */
+export function headersFor(url: URL, options: OutboundRequest): Record<string, string> {
+  return {
+    accept: ACCEPT[options.accept],
+    'user-agent': USER_AGENT,
+    ...(options.gzip ? { 'accept-encoding': 'gzip' } : {}),
+    ...(options.key && options.key.host === url.hostname ? { [options.key.header]: options.key.value } : {}),
+  };
 }
 
 export interface OutboundResponse {
@@ -146,7 +158,7 @@ export const httpsTransport: Transport = (url, options) =>
       url,
       {
         method: 'GET',
-        headers: { accept: ACCEPT[options.accept], 'user-agent': USER_AGENT, ...(options.gzip ? { 'accept-encoding': 'gzip' } : {}) },
+        headers: headersFor(url, options),
         lookup: publicOnlyLookup() as never,
         timeout: options.timeoutMs,
       },

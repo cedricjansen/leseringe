@@ -60,6 +60,16 @@ export const COVER_REQUEST: OutboundRequest = { allowHosts: COVER_HOSTS, accept:
 
 export type Fetch = typeof fetchAllowed;
 
+/** The secret's name: a key of one's own for Google Books, whose limit without one is shared with everybody. */
+export const GOOGLE_BOOKS_SECRET = 'GOOGLE_BOOKS_KEY';
+
+/** FR-BOOK-011: asks the services, Google Books with the app's own key where there is one. */
+export function fetchWithKey(key: string | undefined, fetch: Fetch = fetchAllowed): Fetch {
+  const value = key?.trim();
+  if (!value) return fetch;
+  return (address, options, transport) => fetch(address, { ...options, key: { host: 'www.googleapis.com', header: 'x-goog-api-key', value } }, transport);
+}
+
 const MAX_RESULTS = 10;
 
 /** Text from a service, cleaned and cut to the app's limits (NFR-SEC-003, NFR-SEC-004). */
@@ -199,12 +209,19 @@ export function mergeResults(lists: readonly (readonly Found[])[]): Found[] {
 /** How long, after the first service found books, the others still have to add theirs. */
 export const GRACE_MS = 500;
 
+interface Answer {
+  results: Found[];
+  failed: boolean;
+  incomplete?: true;
+}
+
 /**
  * FR-BOOK-009, FR-BOOK-011: asks the services at once and answers when all have answered, or
  * GRACE_MS after the first found books, so a slow or failing service never holds up the others.
- * `failed` only when every service failed, so the reader is pointed to the own entry.
+ * `failed` only when every service failed, so the reader is pointed to the own entry; `incomplete`
+ * when nothing was found but a service did not answer, so the book may exist all the same.
  */
-function gather(asks: readonly (() => Promise<Found[]>)[], graceMs: number): Promise<{ results: Found[]; failed: boolean }> {
+function gather(asks: readonly (() => Promise<Found[]>)[], graceMs: number): Promise<Answer> {
   return new Promise((resolve) => {
     const answers: (Found[] | null | undefined)[] = asks.map(() => undefined);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -213,7 +230,9 @@ function gather(asks: readonly (() => Promise<Found[]>)[], graceMs: number): Pro
       if (done) return;
       done = true;
       clearTimeout(timer);
-      resolve({ results: mergeResults(answers.map((a) => a ?? [])), failed: answers.every((a) => a === null) });
+      const results = mergeResults(answers.map((a) => a ?? []));
+      const failed = answers.every((a) => a === null);
+      resolve({ results, failed, ...(!failed && results.length === 0 && answers.includes(null) ? { incomplete: true } : {}) });
     };
     const settle = () => {
       if (answers.every((a) => a !== undefined)) finish();
@@ -239,7 +258,7 @@ function gather(asks: readonly (() => Promise<Found[]>)[], graceMs: number): Pro
  * together, a DOI to Crossref (with the cover from Open Library when the work has an ISBN). An
  * ISBN with a wrong check digit asks nobody. The services see only what was searched for.
  */
-export async function searchBooks(query: string, fetch: Fetch = fetchAllowed, graceMs = GRACE_MS): Promise<{ results: Found[]; failed: boolean }> {
+export async function searchBooks(query: string, fetch: Fetch = fetchAllowed, graceMs = GRACE_MS): Promise<Answer> {
   const read = readQuery(query);
   if (read.kind === 'badIsbn') return { results: [], failed: false };
   const ask = async (url: string, parse: (body: unknown) => Found[]) => parse(JSON.parse((await fetch(url, SEARCH_REQUEST)).body.toString('utf8')));

@@ -298,3 +298,25 @@ test('FR-MAP-005: a tapped country is chosen even when the field loses focus fir
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(where).toHaveValue('Colombia');
 });
+
+test('FR-BOOK-010, FR-BOOK-012: an ISBN nobody knows is kept for the own entry; a service that did not answer is named', async ({ page }) => {
+  await signUp(page);
+  let incomplete = true;
+  await page.route('**/api/books/search?**', (route) => route.fulfill({ json: { failed: false, results: [], ...(incomplete ? { incomplete } : {}) } }));
+  await page.goto('/add');
+  await page.getByLabel('Search title, author, ISBN or DOI').fill('9789026154119');
+  await expect(page.getByText('one of the book services isn’t answering right now', { exact: false })).toBeVisible();
+  incomplete = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('no book service knows this ISBN: 9789026154119', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Add it yourself' }).click();
+  // The number is not the title, but goes along with the book.
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('');
+  await page.getByLabel('Title', { exact: true }).fill('My Dutch thriller');
+  await page.getByRole('radio', { name: 'Europe' }).click();
+  await choose(page, 'Netherlands');
+  await page.getByLabel('Pages', { exact: true }).fill('400');
+  const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/books'));
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ title: 'My Dutch thriller', isbn: '9789026154119' });
+});
