@@ -108,13 +108,13 @@ export function NotificationSection() {
         )}
         {on &&
           TOPICS.map((topic) => (
-            <label key={topic} className="row">
+            <label key={topic} className="row sub-row">
               <span className="grow">{t(`notifications.${topic}`)}</span>
               <input type="checkbox" role="switch" className="switch" checked={settings[topic]} onChange={(event) => void choose(topic, event.target.checked)} />
             </label>
           ))}
         {on && (
-          <div className="row">
+          <div className="row sub-row">
             <button type="button" className="link" onClick={() => void test()}>
               {t('notifications.test')}
             </button>

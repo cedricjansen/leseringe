@@ -162,16 +162,16 @@ test('FR-COMMENT-003: a book several people read has one conversation: one list 
   await thread.locator('.comment').first().getByRole('button', { name: 'Reply' }).click();
   await field.fill('Third, a reply');
   await thread.getByRole('button', { name: 'Send' }).click();
-  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, on mine', 'Third, a reply']);
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Third, a reply', 'Second, on mine']);
   await expect.poll(on(his)).toEqual(['First, to Ben', 'Third, a reply']);
   await expect.poll(on(mine)).toEqual(['Second, on mine']);
 
   // Editing and deleting change only that comment.
-  await thread.locator('.comment').nth(1).getByRole('button', { name: 'Edit' }).click();
+  await thread.locator('.comment').nth(2).getByRole('button', { name: 'Edit' }).click();
   await thread.getByRole('textbox', { name: 'Edit comment' }).fill('Second, changed');
   await thread.getByRole('button', { name: 'Save' }).click();
-  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, changed', 'Third, a reply']);
-  await thread.locator('.comment').nth(2).getByRole('button', { name: 'Delete' }).click();
+  await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Third, a reply', 'Second, changed']);
+  await thread.locator('.comment').nth(1).getByRole('button', { name: 'Delete' }).click();
   await confirmSheet(page, 'Delete');
   await expect(thread.locator('.comment-body')).toHaveText(['First, to Ben', 'Second, changed']);
 
@@ -181,4 +181,71 @@ test('FR-COMMENT-003: a book several people read has one conversation: one list 
   await expect(ben.locator('.page-thread').getByText('on your entry')).toHaveCount(1);
   await ben.locator('.page-thread').scrollIntoViewIfNeeded();
   await context.close();
+});
+
+test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow and quote; the bars step aside while writing', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  const book = await startBook(page, { title: 'Momo', ring: 'europe' });
+  const post = async (body: string, answers?: string) => {
+    const answer = await page.request.post(`/api/books/${book}/comments/started`, { headers: { origin: 'http://localhost:4317' }, data: { body, ...(answers ? { answers } : {}) } });
+    return ((await answer.json()) as { comments: { id: string; body: string }[] }).comments.find((c) => c.body === body)?.id ?? '';
+  };
+  const one = await post('One');
+  for (let i = 0; i < 8; i++) await post(`Between ${String(i)}`);
+  await post('Answer', await post('Reply', one));
+
+  await page.goto(`/activity/book/${book}`);
+  const thread = page.locator('.page-thread');
+  const bodies = thread.locator('.comment-body');
+  await expect(bodies.nth(0)).toHaveText('One');
+  await expect(bodies.nth(1)).toHaveText('Reply');
+  await expect(bodies.nth(2)).toHaveText('Answer');
+  await expect(bodies.nth(3)).toHaveText('Between 0');
+  await expect(thread.locator('.comment.reply')).toHaveCount(2);
+  await expect(thread.locator('.reply-arrow')).toHaveCount(2);
+  const left = (n: number) => thread.locator('.comment').nth(n).evaluate((el) => el.getBoundingClientRect().left);
+  expect(await left(1)).toBeGreaterThan(await left(0));
+  expect(await left(2)).toBe(await left(1));
+
+  // Writing: the bars go, the field quotes what it answers; leaving the field brings them back.
+  const bar = page.locator('.tabbar');
+  await expect(bar).toBeVisible();
+  await thread.locator('.comment').nth(0).getByRole('button', { name: 'Reply', exact: true }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.status-bar')).toBeHidden();
+  await expect(thread.locator('.replying-quote')).toHaveText('Replying to AdaOne');
+  await thread.getByRole('textbox', { name: 'Write a comment' }).fill('Later reply');
+  // Send works at once and keeps the field.
+  await thread.getByRole('button', { name: 'Send' }).click();
+  await expect(bodies.nth(3)).toHaveText('Later reply');
+  await expect(bar).toBeHidden();
+  await thread.getByRole('textbox', { name: 'Write a comment' }).blur();
+  await expect(bar).toBeVisible();
+
+  // A tap on the quote leads to the comment.
+  await page.locator('#main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
+  await thread.locator('.comment').nth(3).locator('blockquote button').click();
+  await expect(thread.locator('.comment').nth(0)).toHaveClass(/found/);
+  await expect(thread.locator('.comment').nth(0)).toBeInViewport();
+  await expect(thread.locator('.comment.found')).toHaveCount(0);
+  expect(await page.locator('#main').evaluate((main) => main.scrollWidth - main.clientWidth)).toBe(0);
+});
+
+test('FR-BOOK-019: a long review opens with "Read more", on Activity and on the book\'s page', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  const book = await startBook(page, { title: 'Momo', ring: 'europe' });
+  await finishBook(page, book, { review: `${'wonderful '.repeat(40)}end` });
+  for (const address of ['/activity', `/activity/book/${book}`]) {
+    await page.goto(address);
+    const review = page.locator('.review:visible').first();
+    await expect(review).toContainText('wonderful…”');
+    await page.getByRole('button', { name: 'Read more' }).click();
+    await expect(review).toContainText('wonderful end”');
+    await page.getByRole('button', { name: 'Show less' }).click();
+    await expect(review).toContainText('wonderful…”');
+    expect(new URL(page.url()).pathname).toBe(address);
+  }
 });

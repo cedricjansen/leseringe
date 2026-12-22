@@ -83,5 +83,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T65 | A tap on someone's photo opens their profile, everywhere but on the map's pins | FR-PROF-007 | T62 | done |
 | T66 | Photograph a book's cover when the services have none | FR-BOOK-018 | T65 | done |
 | T67 | A book's page shows one shared conversation instead of one comment box per reader | FR-COMMENT-003 | T66 | done |
+| T68 | The bars step aside while writing a comment; replies as threads with arrow and quote; long reviews with "Read more"; notification kinds short and indented | NFR-UX-010, FR-COMMENT-009, FR-BOOK-019, NFR-UI-018 | T67 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |
