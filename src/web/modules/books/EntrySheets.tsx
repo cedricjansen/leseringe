@@ -41,7 +41,7 @@ export function EntrySheets({ open, rings, onChange }: { readonly open: OpenEntr
 
   if (open.read) {
     return (
-      <Sheet title={t('books.list.read')} onClose={() => onChange(null)}>
+      <Sheet title={t('books.list.read')} onClose={() => onChange(null)} closeLabel={t('confirm.cancel')}>
         <p className="sub">{t('books.list.readQuestion', { title: entry.title })}</p>
         <div className="list">
           <button type="button" className="row" onClick={() => startEntry(entry, true)}>

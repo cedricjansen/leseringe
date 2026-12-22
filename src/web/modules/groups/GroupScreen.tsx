@@ -199,7 +199,7 @@ export function GroupScreen() {
       {sheet === 'invite' && detail?.id === selected && detail.role === 'admin' && <InviteSheet key={detail.id} group={detail} onClose={() => setSheet(null)} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
-        <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)}>
+        <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)} closeLabel={t('confirm.cancel')}>
           <NewGroupForm onCreated={created} autoFocus />
         </Sheet>
       )}

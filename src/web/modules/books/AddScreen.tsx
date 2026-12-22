@@ -323,7 +323,7 @@ export function AddScreen() {
   if (step === 'details') {
     return (
       <form className="add-details" onSubmit={(e) => void start(e)} noValidate>
-        <NavBar back={{ label: t('tab.add'), onClick: back }} title={when === 'read' ? t('books.list.readTitle') : draft.own ? t('books.ownTitle') : t('books.start')} />
+        <NavBar back={{ label: t('tab.add'), onClick: back }} title={when === 'read' ? t('books.list.readTitle') : when === 'later' ? t('books.list.keep') : draft.own ? t('books.ownTitle') : t('books.start')} />
         {!draft.entry && (
           <div className="segmented when" role="group" aria-label={t('books.list.when')}>
             {(['now', 'later'] as const).map((choice) => (
@@ -412,7 +412,7 @@ export function AddScreen() {
         )}
 
         <button type="submit" className="primary" disabled={busy || !draft.title.trim() || (when !== 'later' && (!ring || !country || pagesMissing))}>
-          {t(when === 'later' ? 'books.list.put' : when === 'read' ? 'books.finish' : 'books.start')}
+          {t(when === 'later' ? 'books.list.keep' : when === 'read' ? 'books.finish' : 'books.start')}
         </button>
         <div role="alert" className="error">
           {error ? t(error) : null}
