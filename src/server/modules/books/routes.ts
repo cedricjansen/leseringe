@@ -120,7 +120,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       if (known) return { results: known, failed: false };
       const answer = await searchBooks(q, options.fetch);
       // Only real answers are kept; after a failure the next search asks again.
-      if (!answer.failed) searches.set(q, answer.results, Date.now());
+      if (!answer.failed && !answer.incomplete) searches.set(q, answer.results, Date.now());
       return answer;
     },
   );

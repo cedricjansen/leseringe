@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { OutboundRequest } from '../../core/net/outbound.ts';
-import { mergeResults, readQuery, searchBooks, type Found } from './sources.ts';
+import { headersFor, type OutboundRequest } from '../../core/net/outbound.ts';
+import { fetchWithKey, mergeResults, readQuery, searchBooks, type Fetch, type Found } from './sources.ts';
 
 const json = (body: unknown) => ({ contentType: 'application/json', body: Buffer.from(JSON.stringify(body)) });
 const OL = { docs: [{ title: 'Open Library book' }] };
@@ -40,7 +40,24 @@ describe('FR-BOOK-009, FR-BOOK-011: both services at once, merged without duplic
   it('one failing service does not stop the other; failed only when all fail', async () => {
     expect((await searchBooks('x y', services({ ms: 1 }, { ms: 1, body: GB }).fetch, 10)).results[0]?.title).toBe('Google book');
     expect(await searchBooks('x y', services({ ms: 1 }, { ms: 1 }).fetch, 10)).toEqual({ results: [], failed: true });
-    expect(await searchBooks('x y', services({ ms: 1, body: { docs: [] } }, { ms: 1 }).fetch, 10)).toEqual({ results: [], failed: false });
+    expect(await searchBooks('x y', services({ ms: 1, body: { docs: [] } }, { ms: 1 }).fetch, 10)).toEqual({ results: [], failed: false, incomplete: true });
+    // Both answered: the book is really not there.
+    expect(await searchBooks('x y', services({ ms: 1, body: { docs: [] } }, { ms: 1, body: {} }).fetch, 10)).toEqual({ results: [], failed: false });
+  });
+
+  it('FR-BOOK-011, NFR-SEC-019: an own key goes to Google Books as a header, never to anyone else or into an address', async () => {
+    const seen: { url: string; headers: Record<string, string> }[] = [];
+    const inner = (async (url: string, options: OutboundRequest) => {
+      seen.push({ url, headers: headersFor(new URL(url), options) });
+      return { contentType: 'application/json', body: Buffer.from('{}') };
+    }) as unknown as Fetch;
+    await searchBooks('x y', fetchWithKey(' the-key\n', inner), 10);
+    expect(seen).toHaveLength(2);
+    for (const { url, headers } of seen) {
+      expect(url).not.toContain('the-key');
+      expect(headers['x-goog-api-key']).toBe(url.startsWith('https://www.googleapis.com/') ? 'the-key' : undefined);
+    }
+    expect(fetchWithKey(undefined, inner)).toBe(inner);
   });
 
   it('counts a book once: the same ISBN, or the same title by the same first author; gaps are filled', () => {
