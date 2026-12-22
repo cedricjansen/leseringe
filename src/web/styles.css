@@ -4030,11 +4030,11 @@ blockquote.answers button {
 
 /*
  * FR-COMMENT-009: a reply stands a small step further in than the comment it answers. A line leads
- * down from the middle of that comment's photo (28 wide, on replies 22) to the reply's arrow.
+ * down from the middle of that comment's photo (28 wide, on replies 22) to the reply's own.
  */
 .comment {
   --depth: 0;
-  --in: 24px;
+  --in: 20px;
   --line: color-mix(in srgb, var(--sub) 55%, var(--card));
   position: relative;
   gap: 6px;
@@ -4048,17 +4048,12 @@ blockquote.answers button {
   font-size: 11px;
 }
 
-.reply-arrow {
+.reply-curve {
   --from: calc(var(--depth) - 1);
   position: absolute;
   left: calc(var(--from) * var(--in) + 13px - min(var(--from), 1) * 3px);
   top: -4px;
   color: var(--line);
-}
-
-.reply-arrow.down {
-  left: calc(var(--depth) * var(--in) + 6px);
-  top: -9px;
 }
 
 .thread-line,
@@ -4068,7 +4063,8 @@ blockquote.answers button {
   position: absolute;
   left: calc(var(--at) * var(--in) + 13px - min(var(--at), 1) * 3px);
   top: -4px;
-  bottom: 0;
+  /* Up to the next comment, across the space between. */
+  bottom: -4px;
   width: 2px;
   background: var(--line);
 }
