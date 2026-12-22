@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import de from './i18n/de.json';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
+import is from './i18n/is.json';
 import { bigNumber, COMPARISONS, flight, laps, nameOf, pickComparison, spaceWords } from './space.ts';
 
-const LANGUAGES = { en, de, es } as const;
+const LANGUAGES = { en, de, es, is } as const;
 const words = (language: keyof typeof LANGUAGES) => (key: string, values: Record<string, string | number> = {}) => {
   const text = (LANGUAGES[language] as Record<string, string>)[key.replace(/^stats\./, '')];
   if (text === undefined) throw new Error(`${language}: no text for ${key}`);
@@ -33,7 +34,7 @@ describe('FR-STATS-014: kilometres in space', () => {
   });
 
   it('says it in every language, for few and for many kilometres', () => {
-    for (const language of ['en', 'de', 'es'] as const)
+    for (const language of ['en', 'de', 'es', 'is'] as const)
       for (const kilometres of [5, 13_477, 400_000, 5e6, 2e9])
         for (const comparison of COMPARISONS)
           for (const own of [true, false]) {
@@ -47,8 +48,8 @@ describe('FR-STATS-014: kilometres in space', () => {
     expect(say('deathstar:round', 13_477).text).toBe('27× around the Death Star');
     expect(say('earth:round', 13_477).text).toBe('34% of the way around the Earth');
     expect(say('moon:line', 120_000).text).toBe('31% of the way to the Moon');
-    expect(say('mars:line', 13_477, false)).toEqual({ text: '0.025% of the way to Mars', joke: 'At this pace: 4,050 more seasons.' });
-    expect(say('andromeda:line', 13_477, false).text).toBe('Just off to Andromeda');
+    expect(say('mars:line', 13_477, false)).toEqual({ text: '0.025% of the way to Mars', joke: 'Only 4,050 more seasons to go.' });
+    expect(say('andromeda:line', 13_477, false).text).toBe('Just setting off for Andromeda');
     expect(say('destroyer:row', 13_477).text).toBe('8,423 Star Destroyers nose to tail');
     expect(say('enterprise:time', 900_000).text).toBe('The Enterprise needs 3 seconds at warp 1');
   });

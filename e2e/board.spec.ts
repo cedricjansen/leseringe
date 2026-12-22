@@ -134,10 +134,10 @@ test('FR-STATUS-003: "What\'s next?" on Me offers what the group finished and op
 test('NFR-UX-004: empty Activity and "What\'s next?" say what to do next and offer it', async ({ page }) => {
   await signUp(page, 'Ada');
   await page.goto('/me');
-  await expect(page.getByRole('region', { name: "What's next?" })).toContainText('Books your groups finish show up here.');
+  await expect(page.getByRole('region', { name: "What's next?" })).toContainText('Books finished in your groups show up here.');
   await page.goto('/activity');
-  await expect(page.getByText('Nothing yet. Start a book on the Add tab.')).toBeVisible();
-  // NFR-UI-007: a Liquid Glass capsule, like "Show everything" (owner's decision, 21 December 2026).
+  await expect(page.getByText('Nothing here yet. Start a book on the Add tab.')).toBeVisible();
+  // NFR-UI-007: a Liquid Glass capsule, like "Show all" (owner's decision, 21 December 2026).
   const start = page.getByRole('main').getByRole('button', { name: 'Start a book' });
   await expect(start).toHaveCSS('border-radius', '22px');
   expect(await start.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
@@ -236,10 +236,10 @@ test('FR-BOARD-010: filter chips All, Finished, Started, Mentions me; each with 
   await ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Mentions me' }).click();
   await expect(ben.getByText('Nobody has mentioned you yet.', { exact: false })).toBeVisible();
   // NFR-UI-007: the way back is a Liquid Glass capsule, like the navigation bar's buttons.
-  const back = ben.getByRole('button', { name: 'Show everything' });
+  const back = ben.getByRole('button', { name: 'Show all' });
   await expect(back).toHaveCSS('border-radius', '22px');
   expect(await back.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
-  await ben.getByRole('button', { name: 'Show everything' }).click();
+  await ben.getByRole('button', { name: 'Show all' }).click();
   await expect(ben.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   await expect(ben.locator('article.ev')).toHaveCount(4);
   await ben.context().close();

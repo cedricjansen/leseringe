@@ -76,7 +76,7 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
   // A second tap asks first, in the app itself (the browser's own dialog may never show on
   // iPhone); "Cancel" keeps the current link.
   await page.getByRole('button', { name: 'New link' }).tap();
-  await expect(page.getByRole('alertdialog')).toContainText('The current one stops working at once.');
+  await expect(page.getByRole('alertdialog')).toContainText('The current one will stop working.');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).tap();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect(await inviteLink(page)).toBe(old);
@@ -107,7 +107,7 @@ test('FR-RBAC-005: one link per group; a new one or revoking stops the old at on
 
 test('FR-RBAC-003: the first admin signs up with the one-use admin link', async ({ page }) => {
   await page.goto(`/join#${await invitationToken()}`);
-  await expect(page.getByText('Create the first account of Leseringe. It becomes the app admin.')).toBeVisible();
+  await expect(page.getByText('Create the first Leseringe account. It will be the app admin.')).toBeVisible();
 });
 
 test('NFR-UX-008: the invitation is offered as Share, Copy and a QR code; the link itself only on request', async ({ page }) => {
@@ -197,7 +197,7 @@ test('FR-GROUP-014, FR-GROUP-015: an admin invites with a QR code that a reader 
   expect(signedIn.ok()).toBe(true);
   await page.goto('/group');
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
-  await expect(ticket).toContainText('made on another device');
+  await expect(ticket).toContainText('created on another device');
   await expect(ticket.locator('.qr')).toHaveCount(0);
   await ticket.getByRole('button', { name: 'New link' }).click();
   await confirmSheet(page, 'New link');

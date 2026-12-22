@@ -13,6 +13,14 @@ describe('NFR-I18N-001: all interface text comes from language files', () => {
     }
   });
 
+  it('NFR-I18N-005: every language fills in only values it is given, and Spanish is Mexican', () => {
+    const values = (text = '') => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
+    for (const [language, messages] of Object.entries(catalog))
+      for (const [key, text] of Object.entries(messages)) expect({ language, key, unknown: values(text).filter((value) => !values(catalog['en']?.[key]).includes(value)) }).toEqual({ language, key, unknown: [] });
+    const spanish = Object.values(catalog['es'] ?? {}).join('\n');
+    expect(spanish).not.toMatch(/\b(vuestr[oa]s?|vosotros|móvil|patatas?|ordenador|\w+(áis|éis))\b/i);
+  });
+
   it('has a text for every key the code uses', () => {
     const used = new Set<string>();
     for (const source of Object.values(sources)) {
@@ -42,12 +50,13 @@ describe('NFR-I18N-001: all interface text comes from language files', () => {
 });
 
 describe('NFR-I18N-002: German and English, switchable', () => {
-  it('NFR-I18N-003: includes German, English and Spanish (Mexico)', () => {
-    expect(Object.keys(catalog).sort()).toEqual(['de', 'en', 'es']);
+  it('NFR-I18N-003, NFR-I18N-004: includes German, English, Spanish (Mexico) and Icelandic', () => {
+    expect(Object.keys(catalog).sort()).toEqual(['de', 'en', 'es', 'is']);
     expect(createI18n(catalog, 'es', () => undefined).t('tab.me')).toBe('Yo');
     // Dates and numbers in Mexican format.
     expect(createI18n(catalog, 'es', () => undefined).locale).toBe('es-MX');
     expect(createI18n(catalog, 'es', () => undefined).formatDate(new Date('2027-03-05T12:00:00Z'), { dateStyle: 'short' })).toBe('05/03/27');
+    expect(createI18n(catalog, 'is', () => undefined).t('tab.me')).toBe('Ég');
     expect(createI18n(catalog, 'de', () => undefined).t('tab.me')).toBe('Ich');
     expect(createI18n(catalog, 'en', () => undefined).t('tab.me')).toBe('Me');
   });

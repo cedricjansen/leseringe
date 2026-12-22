@@ -61,7 +61,7 @@ describe('FR-BOARD-006: the emoji picker', () => {
   it('keeps the common reactions when the list cannot load', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
     open();
-    expect(await screen.findByText(/did not load/)).toBeTruthy();
+    expect(await screen.findByText(/Couldn’t load/)).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Common reactions' }).querySelectorAll('button')).toHaveLength(COMMON_REACTIONS.length);
   });
 });

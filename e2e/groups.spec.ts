@@ -4,7 +4,7 @@ import { confirmSheet, signUp } from './helpers.ts';
 test('FR-GROUP-005, FR-RBAC-003, FR-GROUP-002: create named groups and switch between them', async ({ page }) => {
   await signUp(page, 'Ada');
   await page.goto('/group');
-  await expect(page.getByText('You are not in a group yet.')).toBeVisible();
+  await expect(page.getByText('You’re not in a group yet.')).toBeVisible();
 
   await page.getByLabel('Group name').fill('Sunday Readers');
   await page.getByRole('button', { name: 'Create' }).click();
@@ -73,5 +73,5 @@ test('FR-GROUP-013, FR-RBAC-002: settings save by themselves; the last admin can
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Delete group' }).click();
   await confirmSheet(page, 'Delete group');
-  await expect(page.getByText('You are not in a group yet.')).toBeVisible();
+  await expect(page.getByText('You’re not in a group yet.')).toBeVisible();
 });

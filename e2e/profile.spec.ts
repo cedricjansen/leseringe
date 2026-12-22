@@ -84,7 +84,7 @@ test('FR-PROF-001, FR-PROF-004, NFR-UI-003: the group\'s season together; member
 
   await page.goto('/group');
   // FR-PROF-004: the season together, then the members by name (Ada before Ben), nobody ranked.
-  await expect(page.getByText(/^Season \d{4} together$/)).toBeVisible();
+  await expect(page.getByText(/^Season \d{4}$/)).toBeVisible();
   // FR-PROF-006: the season as stacks of rings, read as text.
   await expect(page.getByRole('img', { name: 'Asia: 1 book' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Europe: 0 books' })).toBeVisible();

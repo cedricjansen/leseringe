@@ -117,7 +117,7 @@ test('FR-MAP-006: one\'s own pin moves only within the book\'s country', async (
   // Far out to the west is France: the pin springs back.
   const before = await pin.boundingBox();
   await drag(-330, 0);
-  await expect(panel.getByRole('alert')).toHaveText('The pin stays in Germany.');
+  await expect(panel.getByRole('alert')).toHaveText('The pin has to stay in Germany.');
   expect(Math.round((await pin.boundingBox())?.x ?? 0)).toBe(Math.round(before?.x ?? 0));
   // A little way, still in Germany.
   await drag(25, 30);
@@ -183,7 +183,7 @@ test('FR-MAP-002, FR-PAGE-001: a book finished from the map shows as finished, a
 
   // FR-PAGE-001, FR-MAP-007: a cover opens the book's page: the book's page from the map scrolls like any page.
   await books.getByRole('button', { name: 'Book page: Der Schwarm' }).click();
-  await expect(page.getByText('You finished this')).toBeVisible();
+  await expect(page.getByText('You’ve read this')).toBeVisible();
   const main = page.locator('main');
   await expect.poll(() => main.evaluate((m) => getComputedStyle(m).overflowY)).not.toBe('hidden');
   await page.getByRole('button', { name: 'Back to Map' }).click();

@@ -53,10 +53,10 @@ test('FR-ACC-004: changing the password needs the current one', async ({ page, b
   await page.getByLabel('New password', { exact: true }).fill('a brand new passphrase');
   await page.getByLabel('Repeat new password').fill('a brand new passphrase');
   await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByText('The current password is not right.')).toBeVisible();
+  await expect(page.getByText('That’s not your current password.')).toBeVisible();
   await page.getByLabel('Current password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByText('Password changed. Other devices are signed out.')).toBeVisible();
+  await expect(page.getByText('Password changed. You’ve been signed out on your other devices.')).toBeVisible();
 
   const other = await (await browser.newContext()).newPage();
   const origin = new URL(page.url()).origin;
@@ -98,7 +98,7 @@ test('FR-ACC-001: deleting one\'s account, after asking, signs out for good', as
   await startBook(page, { title: 'Der Schwarm', ring: 'europe' });
   await openSettings(page);
   await page.getByRole('button', { name: 'Delete account' }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.');
+  await expect(page.getByRole('alertdialog')).toContainText('You can’t undo this.');
   await confirmSheet(page, 'Delete account');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   const signIn = await page.request.post('/api/auth/sign-in', { headers: { origin: 'http://localhost:4317' }, data: { email, password: PASSWORD } });

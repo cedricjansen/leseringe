@@ -1,0 +1,16 @@
+{
+  "title": "Tilkynningar",
+  "device": "Tilkynningar í þessu tæki",
+  "reactions": "Viðbrögð við færslum mínum",
+  "finished": "Einhver kláraði bók",
+  "started": "Einhver byrjaði á bók",
+  "test": "Senda prufutilkynningu",
+  "testSent": "Sent. Hún ætti að birtast innan skamms.",
+  "denied": "Lokað er á tilkynningar frá þessu appi. Leyfðu þær í stillingum tækisins eða vafrans og reyndu aftur.",
+  "failed": "Eitthvað fór úrskeiðis. Reyndu aftur.",
+  "tooMany": "Þetta eru nógu margar prufur í bili. Reyndu aftur síðar.",
+  "homeScreenFirst": "Á iPhone og iPad þarftu fyrst að bæta appinu á heimaskjáinn og opna það þaðan. Þá geturðu kveikt á tilkynningum hér.",
+  "unsupported": "Þessi vafri styður ekki tilkynningar.",
+  "comments": "Athugasemdir og svör til mín",
+  "mentions": "Þegar einhver nefnir mig"
+}

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { knownLocale } from './locale.ts';
 
 /** Interface text of one language: flat keys, "{name}" for values filled in at runtime. */
 export type Messages = Readonly<Record<string, string>>;
@@ -92,7 +93,7 @@ export interface I18n {
 
 export function createI18n(catalog: Catalog, language: string, setLanguage: (language: string) => void): I18n {
   const t = translator(catalog, language);
-  const locale = catalog[language]?.['language.locale'] ?? language;
+  const locale = knownLocale(catalog[language]?.['language.locale'] ?? language);
   const languages = Object.keys(catalog)
     .sort()
     // language.flag names the flag image in public/flags/, e.g. "gb" for flags/gb.svg.

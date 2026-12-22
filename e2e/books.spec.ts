@@ -22,7 +22,7 @@ test('FR-BOOK-017: pages always show, filled in when the services know them; the
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeEnabled();
   // Filled in, named as found, and changeable for another edition.
   await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('321');
-  await expect(page.getByText('Found automatically: 321 pages.')).toBeVisible();
+  await expect(page.getByText('We found 321 pages.')).toBeVisible();
   await page.getByLabel('Pages', { exact: true }).fill('340');
   const started = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/books'));
   await page.getByRole('button', { name: 'Start reading' }).click();
@@ -129,7 +129,7 @@ test('FR-BOOK-002, FR-BOOK-012: when the search is down: "Try again", and the ow
   let asked = 0;
   page.on('request', (request) => (asked += request.url().includes('/api/books/search') ? 1 : 0));
   await page.getByLabel('Search title, author, ISBN or DOI').fill('Anything');
-  await expect(page.getByRole('alert').filter({ hasText: 'The book search isn’t reachable right now.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Book search isn’t available right now.' })).toBeVisible();
   // "Try again" asks once more.
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect.poll(() => asked).toBe(2);
@@ -186,11 +186,11 @@ test('FR-BOOK-009, FR-BOOK-010, FR-BOOK-014: glass search field, ISBN and DOI re
   await expect.poll(() => searched.at(-1)).toBe('978-0-307-27108-2');
   const before = searched.length;
   await field.fill('978-0-307-27108-3');
-  await expect(page.getByRole('alert').filter({ hasText: 'check digit' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'isn’t a valid ISBN' })).toBeVisible();
   await page.waitForTimeout(500);
   expect(searched.length).toBe(before);
   await field.fill('https://doi.org/10.1000/xyz123');
-  await expect(page.getByText('DOI recognised · looked up at Crossref')).toBeVisible();
+  await expect(page.getByText('DOI recognised · details from Crossref')).toBeVisible();
 
   // The clear button empties the field and keeps the keyboard there.
   await page.getByRole('button', { name: 'Clear search' }).click();
@@ -294,7 +294,7 @@ test('FR-MAP-005: a tapped country is chosen even when the field loses focus fir
   // A tap elsewhere closes the list without changing the choice.
   await where.tap();
   await expect(page.getByRole('listbox')).toBeVisible();
-  await page.getByText('Which ring is it for?').tap();
+  await page.getByText('Which ring does it count for?').tap();
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(where).toHaveValue('Colombia');
 });
@@ -305,10 +305,10 @@ test('FR-BOOK-010, FR-BOOK-012: an ISBN nobody knows is kept for the own entry; 
   await page.route('**/api/books/search?**', (route) => route.fulfill({ json: { failed: false, results: [], ...(incomplete ? { incomplete } : {}) } }));
   await page.goto('/add');
   await page.getByLabel('Search title, author, ISBN or DOI').fill('9789026154119');
-  await expect(page.getByText('one of the book services isn’t answering right now', { exact: false })).toBeVisible();
+  await expect(page.getByText('one of our book sources isn’t responding', { exact: false })).toBeVisible();
   incomplete = false;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('no book service knows this ISBN: 9789026154119', { exact: false })).toBeVisible();
+  await expect(page.getByText('couldn’t find a book with the ISBN 9789026154119', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Add it yourself' }).click();
   // The number is not the title, but goes along with the book.
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('');

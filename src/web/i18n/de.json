@@ -27,7 +27,7 @@
   "emoji.common": "Häufige Reaktionen",
   "emoji.groups": "Emoji-Gruppen",
   "emoji.loading": "Emojis werden geladen …",
-  "emoji.failed": "Die Emoji-Liste wurde nicht geladen. Die häufigen Reaktionen oben gehen trotzdem.",
+  "emoji.failed": "Die Emoji-Liste konnte nicht geladen werden. Die häufigen Reaktionen oben kannst du trotzdem nutzen.",
   "emoji.group.smileys": "Smileys",
   "emoji.group.people": "Menschen",
   "emoji.group.nature": "Tiere & Natur",
@@ -43,7 +43,7 @@
   "me.theme.light": "Hell",
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dunkel",
-  "me.theme.autoHint": "Auto: wie auf diesem Gerät eingestellt",
+  "me.theme.autoHint": "Auto richtet sich nach deinem Gerät",
   "nav.backShort": "Zurück",
   "app.refreshing": "Wird neu geladen"
 }

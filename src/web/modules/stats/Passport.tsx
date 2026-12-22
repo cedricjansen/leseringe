@@ -1,3 +1,4 @@
+import { countryNames } from '../../core/locale.ts';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Avatar } from '../../core/avatar.tsx';
 import { nudge } from '../../core/haptics.ts';
@@ -25,7 +26,7 @@ export function Passport({ finished, season, groupName, members }: { readonly fi
 
   const stamps = stampsOf(finished);
   const { pages, leaves } = booklet(stamps);
-  const names = new Intl.DisplayNames([locale], { type: 'region' });
+  const names = countryNames(locale);
   const nameOf = (code: string) => names.of(code) ?? code;
   const date = (iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 

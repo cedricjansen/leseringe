@@ -27,7 +27,7 @@
   "emoji.common": "Common reactions",
   "emoji.groups": "Emoji groups",
   "emoji.loading": "Loading emojis…",
-  "emoji.failed": "The emoji list did not load. The common reactions above still work.",
+  "emoji.failed": "Couldn’t load the full emoji list. You can still use the common reactions above.",
   "emoji.group.smileys": "Smileys",
   "emoji.group.people": "People",
   "emoji.group.nature": "Animals & nature",
@@ -43,7 +43,7 @@
   "me.theme.light": "Light",
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dark",
-  "me.theme.autoHint": "Auto: as set on this device",
+  "me.theme.autoHint": "Auto follows your device settings",
   "nav.backShort": "Back",
   "app.refreshing": "Reloading"
 }
