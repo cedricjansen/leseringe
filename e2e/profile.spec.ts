@@ -139,3 +139,17 @@ test('FR-PROF-006: the season as isometric stacks of rings that fall in every ti
   await expect(europe).toBeVisible();
   expect((await falls()).filter(Boolean)).toHaveLength(0);
 });
+
+test('FR-PROF-006: a tap on the season drops its rings again', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await groupLink(page, 'Readers');
+  await finishBook(page, await startBook(page, { title: 'Pachinko', ring: 'asia' }));
+  await page.goto('/group');
+  const stacks = page.locator('.season-stacks');
+  const falling = () => stacks.evaluate((element) => element.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+  await expect(stacks).toBeVisible();
+  await expect.poll(falling).toBe(0);
+  await stacks.tap();
+  expect(await falling()).toBeGreaterThan(0);
+  await expect.poll(falling).toBe(0);
+});

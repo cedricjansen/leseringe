@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { nudge } from '../../core/haptics.ts';
 import { useI18n } from '../../core/i18n.ts';
 import { booksPerRing, chartTop, fall, FLOOR, restOffsets, ringsFor, ringShapes, SHADOW, WIDTH } from './stacks.ts';
 import { RINGS } from './types.ts';
@@ -13,7 +14,8 @@ const mix = (ring: Ring, amount: number, towards: 'white' | 'black') => `color-m
 /**
  * FR-PROF-006: the group's season as five isometric stacks of rings, one per ring, each finished
  * book a ring. Every time it shows, the rings fall in one after another, each a little differently,
- * and come to rest a little off the middle at random. Screen readers hear each stack as text.
+ * and come to rest a little off the middle at random. A tap drops them again. Screen readers hear
+ * each stack as text.
  */
 export function SeasonStacks({ byRing }: { readonly byRing: Readonly<Record<string, number>> }) {
   const { t } = useI18n();
@@ -23,7 +25,7 @@ export function SeasonStacks({ byRing }: { readonly byRing: Readonly<Record<stri
   const rings = counts.map((books) => ringsFor(books, per));
   const top = chartTop(Math.max(...rings));
   // Where each ring rests, new every time the stacks show.
-  const [offsets] = useState(() => rings.map((n) => restOffsets(n)));
+  const [offsets, setOffsets] = useState(() => rings.map((n) => restOffsets(n)));
   const chart = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -35,10 +37,16 @@ export function SeasonStacks({ byRing }: { readonly byRing: Readonly<Record<stri
       return ring.animate(keyframes, { duration, delay, fill: 'backwards' });
     });
     return () => animations.forEach((animation) => animation.cancel());
-  }, []);
+    // New resting places are a new fall.
+  }, [offsets]);
+  const again = () => {
+    nudge();
+    setOffsets(rings.map((n) => restOffsets(n)));
+  };
 
   return (
-    <div className="card season-stacks">
+    // Only a pleasure for the eye: it tells nothing new, so it is no button to screen readers.
+    <div className="card season-stacks" onClick={again}>
       <div ref={chart} className="stacks">
         {RINGS.map((ring, index) => {
           const books = counts[index] ?? 0;
