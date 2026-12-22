@@ -6,7 +6,7 @@ published (see `.gitignore`).
 
 ## Setup
 
-Needs Node.js 26.12.1 (see `.node-version`), the version Uberspace runs. With fnm: `fnm use`.
+Needs Node.js 26.15.1 (see `.node-version`), the version Uberspace runs. With fnm: `fnm use`.
 
 ```sh
 npm ci                                # installs exactly the locked versions and sets up the git hooks
