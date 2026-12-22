@@ -67,6 +67,14 @@ test('FR-BOOK-013: the scan button reads the ISBN on the back, searches it, and 
   await expect(inHand.getByRole('button')).toHaveText(['Start reading now', 'Save for later']);
   await expect(inHand.getByRole('button', { name: 'Start reading now' })).toHaveCSS('background-color', 'rgb(0, 122, 255)');
   await expect(inHand.getByRole('button', { name: 'Save for later' })).toHaveCSS('color', 'rgb(0, 122, 255)');
+  // The buttons keep their distance from the cover and from each other.
+  const gaps = await inHand.evaluate((card) => {
+    const boxes = [...card.children].map((e) => e.getBoundingClientRect());
+    return boxes.slice(1).map((box, i) => box.top - (boxes[i]?.bottom ?? 0));
+  });
+  expect(gaps).toHaveLength(2);
+  expect(gaps[0]).toBeGreaterThanOrEqual(16);
+  expect(gaps[1]).toBeGreaterThanOrEqual(8);
   await inHand.getByRole('button', { name: 'Save for later' }).click();
   await expect(inHand.getByRole('button', { name: 'On your list' })).toBeVisible();
   expect(searched).toEqual(['9780307271082']);
