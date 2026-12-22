@@ -5665,13 +5665,11 @@ ul.mention-list button:active {
   color: var(--tint);
 }
 
-.bookmark.primary {
+/* FR-LIST-002: the second choice below "Start reading now". */
+.bookmark.second {
   display: block;
   height: auto;
-  color: #fff;
-}
-
-.bookmark.primary.on {
+  border-radius: 14px;
   background: var(--fill);
   color: var(--tint);
 }

@@ -65,7 +65,7 @@ export function Bookmark({ book, from, words = false, big = false }: { readonly 
   return (
     <button
       type="button"
-      className={`bookmark${on ? ' on' : ''}${words ? ' words' : ''}${big ? ' primary' : ''}`}
+      className={`bookmark${on ? ' on' : ''}${words ? ' words' : ''}${big ? ' primary second' : ''}`}
       aria-pressed={on}
       aria-label={words || big ? undefined : t('books.list.mark', { title: book.title })}
       disabled={!list}
