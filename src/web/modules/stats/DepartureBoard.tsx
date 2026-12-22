@@ -22,7 +22,7 @@ export function DepartureBoard({ finished }: { readonly finished: readonly Seaso
   const cell = (end: string, row: number, column: number, className = '') => {
     const shown = flap(end, row, column, tick);
     return (
-      <span key={column} className={`flap${className}${tick < flapsUntil(row, column) ? ' turning' : ''}`}>
+      <span key={column} className={`flap${className}${seen && tick < flapsUntil(row, column) ? ' turning' : ''}`}>
         {shown}
       </span>
     );

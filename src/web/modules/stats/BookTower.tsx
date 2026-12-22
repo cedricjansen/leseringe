@@ -81,7 +81,7 @@ interface Shown {
 
 function Pile({ finished, lying, standing }: { readonly finished: readonly SeasonBook[]; readonly lying: number; readonly standing: number }) {
   const { t, locale } = useI18n();
-  const [box, seen] = useSeen<HTMLButtonElement>(0.5);
+  const [box, seen] = useSeen<HTMLButtonElement>(0.5, 1500);
   const pile = useRef<HTMLSpanElement>(null);
   const choose = (notice: number, round: number): Shown => {
     const upright = Math.random() < STANDS_UP;

@@ -75,7 +75,7 @@ export function KilometresWidget({ finished }: { readonly finished: readonly Sea
 
 function SpaceTrip({ kilometres, saved }: { readonly kilometres: number; readonly saved: number }) {
   const { t, locale } = useI18n();
-  const [box, seen] = useSeen<HTMLElement>();
+  const [box, seen] = useSeen<HTMLElement>(0.6, 1800);
   const number = useRef<HTMLSpanElement>(null);
   const choose = () => ({ comparison: kilometres > 0 ? pickComparison(shownBefore, kilometres) : HOME, ownJoke: Math.random() < 0.5 });
   const [shown, setShown] = useState(() => ({ ...choose(), round: 0 }));

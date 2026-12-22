@@ -21,7 +21,7 @@ export function JourneyWidget({ finished, members }: { readonly finished: readon
   const [chosen, setChosen] = useState(me.id);
   const together = chosen === WHOLE_GROUP;
   const person = together ? null : (members.find((m) => m.id === chosen) ?? members[0] ?? null);
-  const [box, seen] = useSeen<HTMLElement>();
+  const [box, seen] = useSeen<HTMLElement>(0.35, 1800);
   const [shortest, setShortest] = useState(false);
   const asRead = useMemo(() => journeyOf(finished, person?.id ?? null), [finished, person]);
   // FR-STATS-015: the same books in the shortest order.
@@ -146,8 +146,12 @@ function JourneyMap({ stops, asRead, seen, names, saves, onWay }: { readonly sto
   return (
     <>
       {/* The pins are for the finger; the list below says the same to screen readers, the arrows reach every stop. */}
-      <svg className="world journey-map" viewBox={`0 0 ${String(MAP_WIDTH)} ${String(MAP_HEIGHT)}`} aria-hidden="true">
-        <WorldDots />
+      <div className="journey-map" aria-hidden="true">
+        {/* A picture of its own: the way moves above it, and its thousands of dots are drawn only once. */}
+        <svg className="world" viewBox={`0 0 ${String(MAP_WIDTH)} ${String(MAP_HEIGHT)}`}>
+          <WorldDots />
+        </svg>
+        <svg className="world journey-way" viewBox={`0 0 ${String(MAP_WIDTH)} ${String(MAP_HEIGHT)}`}>
         {read && <path className="journey-route-read" d={wayPath(read.slice(1).flatMap((to, i) => shortestWay(read[i] ?? to, to)))} />}
         <path ref={route} className="journey-route" />
         {[...pins].map(([key, pin]) => {
@@ -176,7 +180,8 @@ function JourneyMap({ stops, asRead, seen, names, saves, onWay }: { readonly sto
           );
         })}
         <path ref={plane} visibility="hidden" d="M7 0L-5 -5L-2.5 0L-5 5Z" fill="var(--tint)" stroke="var(--card)" strokeWidth="1" />
-      </svg>
+        </svg>
+      </div>
       {total > 0 && (
         <div className="journey-km">
           <p>
