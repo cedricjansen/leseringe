@@ -44,6 +44,8 @@
   "me.theme.auto": "Auto",
   "me.theme.dark": "Dunkel",
   "me.theme.autoHint": "Auto richtet sich nach deinem Gerät",
+  "person.open": "Profil von {name} öffnen",
+  "person.openOwn": "Dein Profil öffnen",
   "nav.backShort": "Zurück",
   "app.refreshing": "Wird neu geladen"
 }

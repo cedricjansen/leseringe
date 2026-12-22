@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Avatar } from '../../core/avatar.tsx';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { openBook } from '../../core/navigate.ts';
 import { BookCover, Bookmark } from '../books/index.ts';
@@ -89,7 +89,7 @@ export function ClusterSheet({
           return (
           <article key={card.user.id} className="map-card" aria-label={card.user.displayName}>
             <div className="map-card-who">
-              <Avatar user={card.user} />
+              <PersonPhoto user={card.user} />
               <b className="one">{card.user.displayName}</b>
               <span className="sub one">
                 {[card.finished > 0 && t('map.countFinished', { count: card.finished }), card.reading > 0 && t('map.countReading', { count: card.reading })]

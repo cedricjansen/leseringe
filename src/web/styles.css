@@ -946,6 +946,34 @@ img.avatar {
   font-size: 30px;
 }
 
+/* FR-PROF-007: a photo that opens the profile, 44 points for the finger whatever its size. */
+.person-photo {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 22px;
+  color: inherit;
+  font: inherit;
+}
+
+.person-photo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.now-who .person-photo {
+  flex: 0 1 auto;
+}
+
 .photo-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2052,7 +2080,7 @@ textarea.field {
   margin-bottom: 8px;
 }
 
-.ev .who .avatar {
+.ev .who > :is(.avatar, .person-photo) {
   margin-left: -9px;
 }
 

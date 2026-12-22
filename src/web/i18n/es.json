@@ -44,6 +44,8 @@
   "me.theme.auto": "Automático",
   "me.theme.dark": "Oscuro",
   "me.theme.autoHint": "Automático sigue los ajustes de tu dispositivo",
+  "person.open": "Abrir el perfil de {name}",
+  "person.openOwn": "Abrir tu perfil",
   "nav.backShort": "Volver",
   "app.refreshing": "Recargando"
 }
