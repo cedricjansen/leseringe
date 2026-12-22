@@ -102,3 +102,28 @@ test('FR-COMMENT-007, FR-COMMENT-003: the last two show first; the book page gat
   await expect(thread.locator('.comment-body')).toHaveText(['One', 'Two', 'Three']);
   await ben.context().close();
 });
+
+test('NFR-UX-004: the comment field shows its hint on one line in every language, and grows with the words', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await finishBook(page, await startBook(page, { title: 'Kitchen', ring: 'asia' }));
+  for (const [language, width] of [['en', 393], ['de', 393], ['es', 393], ['de', 320], ['es', 320]] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.request.put('/api/auth/language', { headers: { origin: 'http://localhost:4317' }, data: { language } });
+    await page.goto('/activity');
+    await page.locator('article.ev.f').getByRole('button', { name: /omment|omentar/ }).click();
+    const field = page.locator('.composer-row textarea');
+    await expect(field).toBeVisible();
+    // The hint, measured as text of the same font, fits between the field's edges.
+    const { text, room, height, content } = await field.evaluate((el: HTMLTextAreaElement) => {
+      const style = getComputedStyle(el);
+      const pen = document.createElement('canvas').getContext('2d');
+      if (pen) pen.font = style.font;
+      return { text: pen?.measureText(el.placeholder).width ?? 0, room: el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), height: el.clientHeight, content: el.scrollHeight };
+    });
+    expect(text, `${language} ${String(width)}`).toBeGreaterThan(40);
+    expect(text, `${language} ${String(width)}`).toBeLessThanOrEqual(room);
+    expect(content).toBeLessThanOrEqual(height);
+    await field.fill('One line of words after another, more than fit beside the button');
+    expect(await field.evaluate((el) => el.clientHeight)).toBeGreaterThan(height + 15);
+  }
+});
