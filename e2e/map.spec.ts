@@ -68,7 +68,8 @@ test('FR-MAP-001 to FR-MAP-004, FR-MAP-007, NFR-UI-012: the group\'s books as pi
   for (let i = 0; i < 12 && (await twoHere.count()) > 0; i++) {
     const at = await twoHere.boundingBox();
     if (!at) break;
-    await page.mouse.dblclick(at.x + at.width + 12, at.y + at.height / 2);
+    // Now right, now left of it: always on one side would push it off the screen.
+    await page.mouse.dblclick(i % 2 ? at.x - 12 : at.x + at.width + 12, at.y + at.height / 2);
     await page.waitForTimeout(500);
   }
   await expect(page.getByRole('button', { name: /books here$/ })).toHaveCount(0);
