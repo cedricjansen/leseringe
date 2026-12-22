@@ -211,5 +211,10 @@
   "passport.back": "Previous page",
   "tower.notice.0": "Someone stood the books up! Lying down it is only {height}.",
   "tower.notice.1": "That is cheating: lying down it is {height}.",
-  "tower.notice.2": "Please do not breathe. Properly stacked: {height}."
+  "tower.notice.2": "Please do not breathe. Properly stacked: {height}.",
+  "journey.way": "Order of the journey",
+  "journey.asRead": "As read",
+  "journey.shortest": "Shortest",
+  "journey.km": "{km} km travelled",
+  "journey.shorter": "{km} km shorter"
 }

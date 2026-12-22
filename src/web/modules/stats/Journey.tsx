@@ -4,7 +4,8 @@ import { useI18n } from '../../core/i18n.ts';
 import type { GroupWidgetsProps } from '../../core/module.ts';
 import { openBook } from '../../core/navigate.ts';
 import { useSession } from '../../core/session.ts';
-import { journeyOf, stopOf, type SeasonBook } from './journey.ts';
+import { distance, journeyOf, stopOf, type SeasonBook } from './journey.ts';
+import { shortestOrder, wayLength } from './shortest.ts';
 import { calm, useSeen } from './useSeen.ts';
 import { MAP_HEIGHT, MAP_WIDTH, onMap, onSheet, shortestWay, wayPath } from './world.ts';
 import { WorldDots } from './WorldDots.tsx';
@@ -21,7 +22,11 @@ export function JourneyWidget({ finished, members }: { readonly finished: readon
   const together = chosen === WHOLE_GROUP;
   const person = together ? null : (members.find((m) => m.id === chosen) ?? members[0] ?? null);
   const [box, seen] = useSeen<HTMLElement>();
-  const stops = useMemo(() => journeyOf(finished, person?.id ?? null), [finished, person]);
+  const [shortest, setShortest] = useState(false);
+  const asRead = useMemo(() => journeyOf(finished, person?.id ?? null), [finished, person]);
+  const kilometres = wayLength(asRead.map(stopOf));
+  // FR-STATS-015: the same books in the shortest order.
+  const stops = useMemo(() => (shortest ? shortestOrder(asRead.map(stopOf)).flatMap((i) => asRead[i] ?? []) : asRead), [asRead, shortest]);
   return (
     <section ref={box} className="card widget" aria-label={t('stats.journey')}>
       <div className="journey-head">
@@ -44,24 +49,44 @@ export function JourneyWidget({ finished, members }: { readonly finished: readon
           </select>
         </label>
       </div>
-      <JourneyMap key={`${person?.id ?? WHOLE_GROUP}:${stops.map((s) => s.book.id).join()}`} stops={stops} seen={seen} names={together} />
+      {kilometres > 0 && (
+        <div className="segmented journey-way" role="radiogroup" aria-label={t('stats.journey.way')}>
+          {[false, true].map((way) => (
+            <button key={String(way)} type="button" role="radio" aria-checked={shortest === way} className={shortest === way ? 'on' : undefined} onClick={() => setShortest(way)}>
+              {t(way ? 'stats.journey.shortest' : 'stats.journey.asRead')}
+            </button>
+          ))}
+        </div>
+      )}
+      <JourneyMap key={`${person?.id ?? WHOLE_GROUP}:${String(shortest)}:${stops.map((s) => s.book.id).join()}`} stops={stops} asRead={shortest ? asRead : null} seen={seen} names={together} />
     </section>
   );
 }
 
 /** The map draws the way from pin to pin once it is seen; a new person starts it afresh (by its key). */
-function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBook[]; readonly seen: boolean; /** Say who read each book. */ readonly names: boolean }) {
+function JourneyMap({ stops, asRead, seen, names }: { readonly stops: readonly SeasonBook[]; /** The order as read, when the shortest one is shown. */ readonly asRead: readonly SeasonBook[] | null; readonly seen: boolean; /** Say who read each book. */ readonly names: boolean }) {
   const { t, locale } = useI18n();
   // How many stops have been reached, and the one the line below names.
   const [reached, setReached] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const route = useRef<SVGPathElement>(null);
   const plane = useRef<SVGPathElement>(null);
+  const counter = useRef<HTMLSpanElement>(null);
   const places = useMemo(() => stops.map(stopOf), [stops]);
+  const total = wayLength(places);
+  const read = asRead?.map(stopOf) ?? null;
+  const shorter = read ? Math.round(wayLength(read)) - Math.round(total) : 0;
+  const format = new Intl.NumberFormat(locale);
 
   useEffect(() => {
     if (!seen || places.length === 0) return undefined;
     const legs = places.slice(1).map((to, i) => shortestWay(places[i] ?? to, to));
+    // FR-STATS-015: the kilometres behind the plane.
+    const lengths = places.slice(1).map((to, i) => distance(places[i] ?? to, to));
+    const digits = new Intl.NumberFormat(locale);
+    const count = (kilometres: number) => {
+      if (counter.current) counter.current.textContent = digits.format(Math.round(kilometres));
+    };
     const time = (way: readonly unknown[]) => 350 + way.length * 13;
     const pace = Math.min(1, LONGEST / legs.reduce((sum, way) => sum + time(way) + 220, 1));
     let leg = 0;
@@ -70,6 +95,7 @@ function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBoo
     let frame = requestAnimationFrame(function draw(now) {
       if (calm() || legs.length === 0) {
         route.current?.setAttribute('d', wayPath(legs.flat()));
+        count(wayLength(places));
         setReached(places.length);
         return;
       }
@@ -82,6 +108,7 @@ function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBoo
       const way = legs[leg] ?? [];
       const share = Math.max(0, Math.min(1, (now - started) / (time(way) * pace)));
       const eased = share < 0.5 ? 2 * share * share : 1 - 2 * (1 - share) ** 2;
+      count(lengths.slice(0, leg).reduce((sum, length) => sum + length, 0) + eased * (lengths[leg] ?? 0));
       const part = way.slice(0, Math.max(1, Math.round(eased * (way.length - 1)) + 1));
       route.current?.setAttribute('d', wayPath([...legs.slice(0, leg).flat(), ...part]));
       const at = part.at(-1);
@@ -105,7 +132,7 @@ function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBoo
       else plane.current?.setAttribute('visibility', 'hidden');
     });
     return () => cancelAnimationFrame(frame);
-  }, [seen, places]);
+  }, [seen, places, locale]);
 
   const date = (iso: string | null) => (iso ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso)) : '');
   const countries = new Intl.DisplayNames([locale], { type: 'region' });
@@ -130,6 +157,7 @@ function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBoo
       {/* The pins are for the finger; the list below says the same to screen readers, the arrows reach every stop. */}
       <svg className="world journey-map" viewBox={`0 0 ${String(MAP_WIDTH)} ${String(MAP_HEIGHT)}`} aria-hidden="true">
         <WorldDots />
+        {read && <path className="journey-route-read" d={wayPath(read.slice(1).flatMap((to, i) => shortestWay(read[i] ?? to, to)))} />}
         <path ref={route} className="journey-route" />
         {[...pins].map(([key, pin]) => {
           const last = pin.stops.at(-1) ?? 0;
@@ -158,6 +186,15 @@ function JourneyMap({ stops, seen, names }: { readonly stops: readonly SeasonBoo
         })}
         <path ref={plane} visibility="hidden" d="M7 0L-5 -5L-2.5 0L-5 5Z" fill="var(--tint)" stroke="var(--card)" strokeWidth="1" />
       </svg>
+      {total > 0 && (
+        <p className="journey-km">
+          <span className="visually-hidden">{t('stats.journey.km', { km: format.format(Math.round(total)) })}</span>
+          <span aria-hidden="true">
+            <b ref={counter}>{format.format(0)}</b> km
+          </span>
+          {read && <span className="sub">{shorter > 0 ? t('stats.journey.shorter', { km: format.format(shorter) }) : t('stats.km.shortest')}</span>}
+        </p>
+      )}
       <ol className="visually-hidden">
         {stops.map((entry) => (
           <li key={entry.book.id}>{`${reader(entry)}${entry.book.title}, ${where(entry)}, ${date(entry.book.finishedAt)}`}</li>

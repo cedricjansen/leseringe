@@ -5045,3 +5045,35 @@ ul.mention-list button:active {
     zoom: 0.84;
   }
 }
+
+/* FR-STATS-015 */
+.journey-way {
+  margin-bottom: 8px;
+}
+
+.journey-way button {
+  min-height: 44px;
+}
+
+.journey-route-read {
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.journey-km {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-km b {
+  font-size: 22px;
+}
