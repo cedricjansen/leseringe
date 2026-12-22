@@ -79,6 +79,17 @@ export function onBooksChanged(listener: () => void): () => void {
   };
 }
 
+/** FR-LIST-003: the Add screen, opened to put a book on the reading list. */
+let forLater = false;
+export const offerLater = () => {
+  forLater = true;
+};
+export function takeLater(): boolean {
+  const later = forLater;
+  forLater = false;
+  return later;
+}
+
 /** FR-STATUS-003: a suggested book handed to the Add screen, which opens with it filled in. */
 export interface NextBook {
   readonly title: string;
@@ -86,6 +97,13 @@ export interface NextBook {
   readonly coverUrl: string | null;
   /** FR-PAGE-002: kept with the new entry, so its page finds the details. */
   readonly isbn?: string | null;
+  /** FR-LIST-004: from the reading list, with what is known of it. */
+  readonly entry?: string;
+  readonly ring?: string | null;
+  readonly country?: string | null;
+  readonly pages?: number | null;
+  /** FR-LIST-005: read already: counted as finished. */
+  readonly read?: boolean;
 }
 let nextBook: NextBook | null = null;
 export const offerNext = (book: NextBook) => {

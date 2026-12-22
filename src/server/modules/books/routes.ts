@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { withTransaction } from '../../core/db/pool.ts';
 import type { ModuleContext } from '../../core/module.ts';
 import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
@@ -26,6 +27,8 @@ import { currentSeason, FIRST_SEASON, seasonsUntil } from './seasons.ts';
 import { COUNTRIES, isCountryOf, RINGS, type Ring } from './regions.ts';
 import { detailsOf, MAX_PAGES } from './pages.ts';
 import { bookPage, type NamedBook } from './db/pages.ts';
+import { sharedList, takeStarted, wantedBy } from './db/reading-list.ts';
+import { readingListRoutes } from './reading-list-routes.ts';
 import { COVER_REQUEST, isAllowedCover, normalIsbn, searchBooks, type Fetch, type Found } from './sources.ts';
 
 export interface BookRouteOptions {
@@ -98,6 +101,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   const searches = new SearchCache(500, 30 * 60_000);
   const me = (request: { actorId?: string | null }) => request.actorId ?? '';
 
+  readingListRoutes(scope, ctx);
+
   // FR-MAP-005: the countries each ring offers; names come from the browser.
   scope.get('/regions', { config: { permission: 'signedIn', audit: false } }, async () => ({ rings: RINGS, countries: COUNTRIES }));
 
@@ -149,6 +154,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   );
 
   const pages = z.number().int().min(1).max(MAX_PAGES);
+  const rating = z.number().int().min(1).max(5);
+  const review = text(LIMITS.review);
 
   // FR-BOOK-001, FR-BOOK-003, FR-RING-001: title, ring, country (FR-BOOK-016) and pages
   // (FR-BOOK-017) are needed; author, cover and ISBN are optional.
@@ -167,25 +174,34 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
           pages: pages.optional(),
           // FR-PAGE-002: from the search result, checked like any ISBN.
           isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
+          // FR-LIST-004: the entry of the reading list it came from.
+          listEntry: id.optional(),
+          // FR-LIST-005: read already, so finished at once.
+          finished: z.strictObject({ rating: rating.optional(), review: review.optional() }).optional(),
         }),
       },
     },
     async (request, reply) => {
-      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country: string; pages?: number; isbn?: string };
+      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country: string; pages?: number; isbn?: string; listEntry?: string; finished?: { rating?: number; review?: string } };
       // FR-MAP-005: a country within the ring's continent.
       if (!isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
       const named = { title: body.title, author: body.author || null, isbn: body.isbn === undefined ? null : normalIsbn(body.isbn) };
       const count = body.pages ?? (options.search ? (await detailsOf(ctx.db, named, options.fetch)).pages : undefined);
       if (count === undefined) return reply.code(422).send({ error: 'pages_needed' });
-      const book = await startBook(ctx.db, me(request), {
-        ...named,
-        coverUrl: body.coverUrl ?? null,
-        ring: body.ring,
-        country: body.country,
-        pages: count,
+      const { finished } = body;
+      const book = await withTransaction(ctx.db, async (tx) => {
+        const added = await startBook(
+          tx,
+          me(request),
+          { ...named, coverUrl: body.coverUrl ?? null, ring: body.ring, country: body.country, pages: count },
+          finished ? { rating: finished.rating ?? null, review: finished.review ?? null } : null,
+        );
+        await takeStarted(tx, me(request), named, body.listEntry ?? null);
+        return added;
       });
       // FR-NOTIF-001, when notifications are on: the reader's groups hear of it.
-      ctx.services.notifier?.started(me(request), book);
+      if (finished) ctx.services.notifier?.finished(me(request), book);
+      else ctx.services.notifier?.started(me(request), book);
       return reply.code(201).send({ book });
     },
   );
@@ -222,9 +238,12 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       ...(r.status === 'finished' ? [{ bookId: r.bookId, kind: 'finished' as const }] : []),
     ]);
     const counts = await commentCounts(ctx.db, entries, visible);
+    // FR-LIST-008: who else wants to read it, in the chosen group.
+    const wanted = await wantedBy(ctx.db, page, people.filter((person) => person !== viewer));
     return {
       page: {
         ...page,
+        wanted,
         readers: page.readers.map((r) => ({
           ...r,
           comments: { started: counts.get(`${r.bookId}-started`) ?? 0, finished: counts.get(`${r.bookId}-finished`) ?? 0 },
@@ -270,8 +289,6 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
 
   const bookParams = z.strictObject({ bookId: id });
   const notFound = { error: 'not_found' };
-  const rating = z.number().int().min(1).max(5);
-  const review = text(LIMITS.review);
 
   // FR-BOOK-004, FR-BOOK-006: finished now; stars and review are both optional.
   scope.post(
@@ -395,13 +412,16 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       if (!(await sharesGroup(ctx.db, me(request), userId))) return reply.code(404).send(notFound);
       const user = await findUser(ctx.db, userId);
       if (!user) return reply.code(404).send(notFound);
-      const [books, rings] = await Promise.all([profileBooks(ctx.db, userId, season), filledRings(ctx.db, [userId], season)]);
+      // FR-LIST-008: what they want to read; one's own list has its own address, with the notes.
+      const own = userId === me(request);
+      const [books, rings, list] = await Promise.all([profileBooks(ctx.db, userId, season), filledRings(ctx.db, [userId], season), own ? null : sharedList(ctx.db, userId)]);
       return {
         user: { id: user.id, displayName: user.displayName, you: user.id === me(request) },
         season,
         seasons: seasonsUntil(),
         rings: rings.get(userId) ?? [],
         ...books,
+        ...(list ? { list } : {}),
       };
     },
   );

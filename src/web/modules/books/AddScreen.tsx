@@ -10,10 +10,13 @@ import { Scanner } from './Scanner.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { PagesDial } from './PagesDial.tsx';
-import { booksChanged, loadRegions, takeNext } from './data.ts';
+import { booksChanged, loadRegions, rememberFinished, takeLater, takeNext, type NextBook } from './data.ts';
+import { addToList, nextOf, useReadingList } from './readingList.ts';
+import { PickSheet } from './PickSheet.tsx';
+import { showToast } from '../../core/toast.tsx';
 import { InfoGlyph } from '../../core/icons.tsx';
-import { openBook } from '../../core/navigate.ts';
-import { RingPicker } from './Rings.tsx';
+import { goToTab, openBook } from '../../core/navigate.ts';
+import { RingPicker, StarInput } from './Rings.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
 import type { Book, Regions } from './types.ts';
 
@@ -24,7 +27,23 @@ interface Draft {
   readonly coverUrl: string | null;
   readonly isbn: string | null;
   readonly own: boolean;
+  /** FR-LIST-004: the reading list's entry it came from. */
+  readonly entry?: string;
 }
+
+/** FR-LIST-003, FR-LIST-005: a book is started, kept for later, or was read already. */
+type When = 'now' | 'later' | 'read';
+
+/** A book from the reading list or a suggestion; one with only a title can still be named properly. */
+const draftOf = (book: NextBook): Draft => ({
+  title: book.title,
+  author: book.author,
+  coverUrl: book.coverUrl,
+  isbn: book.isbn ?? null,
+  own: book.entry !== undefined && !book.author && !book.coverUrl && !book.isbn,
+  ...(book.entry === undefined ? {} : { entry: book.entry }),
+});
+const choiceOf = (book: NextBook | null): CountryChoice | null => (book?.ring && book.country ? { ring: book.ring, code: book.country } : null);
 
 /** A search result (FR-BOOK-002). */
 interface Found {
@@ -37,6 +56,7 @@ interface Found {
 
 const TITLE_MAX = 200;
 const AUTHOR_MAX = 100;
+const NOTE_MAX = 500;
 /** FR-BOOK-009: at most one request per 300 ms of typing. */
 const SEARCH_DELAY_MS = 300;
 
@@ -70,13 +90,21 @@ export function AddScreen() {
   const [searching, setSearching] = useState(false);
   const answers = useRef(new Map<string, Answer>());
   const [draft, setDraft] = useState<Draft>(
-    suggested ? { title: suggested.title, author: suggested.author, coverUrl: suggested.coverUrl, isbn: suggested.isbn ?? null, own: false } : { title: '', author: '', coverUrl: null, isbn: null, own: true },
+    suggested ? draftOf(suggested) : { title: '', author: '', coverUrl: null, isbn: null, own: true },
   );
-  const [ring, setRing] = useState<string | null>(null);
-  const [country, setCountry] = useState<CountryChoice | null>(null);
+  const [ring, setRing] = useState<string | null>(suggested?.ring ?? null);
+  const [country, setCountry] = useState<CountryChoice | null>(choiceOf(suggested));
   // FR-BOOK-017: always shown, filled in with what the book services know.
-  const [pages, setPages] = useState<number | null>(null);
-  const [foundPages, setFoundPages] = useState<number | 'waiting' | 'none'>('waiting');
+  const [pages, setPages] = useState<number | null>(suggested?.pages ?? null);
+  const [foundPages, setFoundPages] = useState<number | 'waiting' | 'none'>(suggested && draftOf(suggested).own ? 'none' : 'waiting');
+  // FR-LIST-003: "+ Add" at the reading list opens this screen to keep a book for later.
+  const [later] = useState(takeLater);
+  const [when, setWhen] = useState<When>(suggested?.read ? 'read' : later ? 'later' : 'now');
+  const [note, setNote] = useState('');
+  const [rating, setRating] = useState<number | null>(null);
+  const [review, setReview] = useState('');
+  const list = useReadingList();
+  const [picking, setPicking] = useState(false);
   const [regions, setRegions] = useState<Regions | null>(null);
   const [reading, setReading] = useState<readonly Book[]>([]);
   // FR-BOOK-009: all of the user's books, to mark results already on the list.
@@ -190,12 +218,14 @@ export function AddScreen() {
   };
   const ownBook = () => choose({ title: query.trim(), author: '', coverUrl: null, isbn: null, own: true });
 
-  const choose = (next: Draft) =>
+  const choose = (next: Draft, known: NextBook | null = null) =>
     transition('forward', () => {
       setDraft(next);
-      setRing(null);
-      setCountry(null);
-      setPages(null);
+      setRing(known?.ring ?? null);
+      setCountry(choiceOf(known));
+      setPages(known?.pages ?? null);
+      if (known) setWhen('now');
+      setNote('');
       setFoundPages(next.own ? 'none' : 'waiting');
       setError(null);
       setNotice(null);
@@ -208,14 +238,40 @@ export function AddScreen() {
   // While the services are still asked, the server can look the count up itself.
   const pagesMissing = pages === null && (draft.own || foundPages !== 'waiting');
 
+  /** FR-LIST-003: on the reading list, with what is known; then back to the search. */
+  async function keep(title: string, book: Partial<Draft> = {}) {
+    if (busy || !title) return;
+    setBusy(true);
+    setError(null);
+    const kept = await addToList({ title, author: book.author?.trim() || null, coverUrl: book.coverUrl ?? null, isbn: book.isbn ?? null, note: note.trim() || null });
+    setBusy(false);
+    if (kept !== 'ok') {
+      if (step === 'details') setError(kept === 'full' ? 'books.list.full' : 'books.error');
+      else showToast(t(kept === 'full' ? 'books.list.full' : 'books.error'));
+      return;
+    }
+    showToast(t('books.list.added'));
+    setNote('');
+    if (step === 'details')
+      transition('back', () => {
+        setStep('search');
+        type('');
+      });
+    else type('');
+  }
+
   async function start(event: FormEvent) {
     event.preventDefault();
     const title = draft.title.trim();
+    if (when === 'later') {
+      await keep(title, draft);
+      return;
+    }
     if (busy || !title || !ring || !country || pagesMissing) return;
     setBusy(true);
     setError(null);
     const author = draft.author.trim();
-    const result = await api<{ error?: string }>('POST', 'books', {
+    const result = await api<{ error?: string; book?: Book }>('POST', 'books', {
       title,
       ring,
       ...(author ? { author } : {}),
@@ -223,6 +279,8 @@ export function AddScreen() {
       ...(draft.isbn ? { isbn: draft.isbn } : {}),
       country: country.code,
       ...(pages !== null ? { pages } : {}),
+      ...(draft.entry ? { listEntry: draft.entry } : {}),
+      ...(when === 'read' ? { finished: { ...(rating !== null ? { rating } : {}), ...(review.trim() ? { review: review.trim() } : {}) } } : {}),
     }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
@@ -232,6 +290,13 @@ export function AddScreen() {
         return;
       }
       setError('books.error');
+      return;
+    }
+    // FR-LIST-005: read already: celebrated on the profile like any finished book (FR-PROF-005).
+    if (when === 'read' && result.data.book) {
+      rememberFinished(result.data.book.id);
+      booksChanged();
+      goToTab('me');
       return;
     }
     booksChanged();
@@ -248,7 +313,16 @@ export function AddScreen() {
   if (step === 'details') {
     return (
       <form className="add-details" onSubmit={(e) => void start(e)} noValidate>
-        <NavBar back={{ label: t('tab.add'), onClick: back }} title={draft.own ? t('books.ownTitle') : t('books.start')} />
+        <NavBar back={{ label: t('tab.add'), onClick: back }} title={when === 'read' ? t('books.list.readTitle') : draft.own ? t('books.ownTitle') : t('books.start')} />
+        {!draft.entry && (
+          <div className="segmented when" role="group" aria-label={t('books.list.when')}>
+            {(['now', 'later'] as const).map((choice) => (
+              <button key={choice} type="button" className={when === choice ? 'on' : undefined} aria-pressed={when === choice} onClick={() => setWhen(choice)}>
+                {t(`books.list.when.${choice}`)}
+              </button>
+            ))}
+          </div>
+        )}
         {draft.own ? (
           <>
             <input
@@ -279,39 +353,56 @@ export function AddScreen() {
           </div>
         )}
 
-        <p className="section-title">{t('books.ringQuestion')}</p>
-        <RingPicker
-          rings={regions?.rings ?? []}
-          value={ring}
-          onChange={(r) => {
-            setRing(r);
-            // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
-            setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
-          }}
-        />
+        {when === 'later' ? (
+          <>
+            <input className="field" aria-label={t('books.list.note')} placeholder={t('books.list.noteHint')} value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
+            <p className="section-footer">{t('books.list.laterHelp')}</p>
+          </>
+        ) : (
+          <>
+            <p className="section-title">{t('books.ringQuestion')}</p>
+            <RingPicker
+              rings={regions?.rings ?? []}
+              value={ring}
+              onChange={(r) => {
+                setRing(r);
+                // A country stays when the new ring offers it too (e.g. Turkey in Europe and Asia).
+                setCountry((current) => (current && regions?.countries[r]?.includes(current.code) ? { ring: r, code: current.code } : null));
+              }}
+            />
 
-        <p className="section-title">{t('books.where')}</p>
-        <CountryPicker
-          options={countries}
-          rings={regions?.rings ?? []}
-          ring={ring}
-          value={country}
-          onChange={(choice) => {
-            setCountry(choice);
-            // Chosen from a ring's list, the country also chooses that ring.
-            if (choice) setRing(choice.ring);
-          }}
-        />
-        <p className="section-footer">{t('books.whereHelp')}</p>
+            <p className="section-title">{t('books.where')}</p>
+            <CountryPicker
+              options={countries}
+              rings={regions?.rings ?? []}
+              ring={ring}
+              value={country}
+              onChange={(choice) => {
+                setCountry(choice);
+                // Chosen from a ring's list, the country also chooses that ring.
+                if (choice) setRing(choice.ring);
+              }}
+            />
+            <p className="section-footer">{t('books.whereHelp')}</p>
 
-        <p className="section-title">{t('books.pages')}</p>
-        <PagesDial value={pages} onChange={setPages} />
-        <p className="section-footer" role="status">
-          {t(draft.own ? 'books.pages.helpOwn' : foundPages === 'waiting' ? 'books.pages.waiting' : foundPages === 'none' ? 'books.pages.help' : 'books.pages.found', { count: foundPages })}
-        </p>
+            <p className="section-title">{t('books.pages')}</p>
+            <PagesDial value={pages} onChange={setPages} />
+            <p className="section-footer" role="status">
+              {t(draft.own ? 'books.pages.helpOwn' : foundPages === 'waiting' ? 'books.pages.waiting' : foundPages === 'none' ? 'books.pages.help' : 'books.pages.found', { count: foundPages })}
+            </p>
 
-        <button type="submit" className="primary" disabled={busy || !ring || !country || !draft.title.trim() || pagesMissing}>
-          {t('books.start')}
+            {when === 'read' && (
+              <>
+                <p className="section-title">{t('books.rating')}</p>
+                <StarInput value={rating} onChange={setRating} />
+                <textarea className="field" rows={3} maxLength={500} aria-label={t('books.review')} placeholder={t('books.review')} value={review} onChange={(e) => setReview(e.target.value)} />
+              </>
+            )}
+          </>
+        )}
+
+        <button type="submit" className="primary" disabled={busy || !draft.title.trim() || (when !== 'later' && (!ring || !country || pagesMissing))}>
+          {t(when === 'later' ? 'books.list.put' : when === 'read' ? 'books.finish' : 'books.start')}
         </button>
         <div role="alert" className="error">
           {error ? t(error) : null}
@@ -383,6 +474,40 @@ export function AddScreen() {
       {/* FR-BOOK-014: before any typing, what the groups read, and a tip. */}
       {typed.length < 2 && (
         <>
+          {/* FR-LIST-004: one's own reading list comes first. */}
+          {list && list.entries.length > 0 && (
+            <section aria-labelledby="from-list">
+              <div className="title-row">
+                <p className="section-title" id="from-list">
+                  {t('books.list.from')}
+                </p>
+                {list.entries.length > 1 && (
+                  <button type="button" className="link" onClick={() => setPicking(true)}>
+                    {t('books.list.pick')}
+                  </button>
+                )}
+              </div>
+              <div className="suggest-covers">
+                {list.entries.map((entry) => (
+                  <button key={entry.id} type="button" className="suggest" onClick={() => choose(draftOf(nextOf(entry)), nextOf(entry))}>
+                    <BookCover title={entry.title} ring={entry.ring} coverUrl={entry.coverUrl} />
+                    <span className="suggest-title">{entry.title}</span>
+                  </button>
+                ))}
+              </div>
+              {picking && (
+                <PickSheet
+                  entries={list.entries}
+                  rings={list.rings}
+                  onClose={() => setPicking(false)}
+                  onStart={(entry) => {
+                    setPicking(false);
+                    choose(draftOf(nextOf(entry)), nextOf(entry));
+                  }}
+                />
+              )}
+            </section>
+          )}
           {suggestions.length > 0 && (
             <section aria-labelledby="read-in-groups">
               <p className="section-title" id="read-in-groups">
@@ -459,6 +584,18 @@ export function AddScreen() {
               {t('books.ownNamed', { title: typed })}
             </button>
           </div>
+        </div>
+      )}
+      {/* FR-LIST-003: the words as they are, for a book no service knows. */}
+      {typed.length >= 2 && kind === 'text' && !searching && (
+        <div className="list keep-words">
+          <button type="button" className="row" disabled={busy} onClick={() => void keep(typed)}>
+            <span className="grow">
+              <b>{t('books.list.words')}</b>
+              <span className="sub">{t('books.list.wordsSub', { title: typed })}</span>
+            </span>
+            <span className="link">{t('books.list.wordsAdd')}</span>
+          </button>
         </div>
       )}
       {!nothing && (

@@ -4,6 +4,7 @@ import { useMePages, useSession } from '../../core/session.ts';
 import { EditPage, FinishPage } from './BookPages.tsx';
 import { onBooksChanged, takeFinished } from './data.ts';
 import { ProfileView } from './ProfileView.tsx';
+import { UpNext } from './UpNext.tsx';
 import { WhatsNext } from './WhatsNext.tsx';
 import type { Book } from './types.ts';
 
@@ -34,6 +35,7 @@ export function MyProfile() {
       changes={changes}
       onOpen={open}
       whenNotReading={<WhatsNext />}
+      upNext={<UpNext />}
     />
   );
 }

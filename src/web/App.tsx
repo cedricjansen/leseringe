@@ -5,6 +5,7 @@ import { api, type AppInfo, type Session, type User } from './core/api.ts';
 import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } from './core/i18n.ts';
 import { useCollapseOnScroll } from './core/collapse.ts';
 import { TabIcon } from './core/icons.tsx';
+import { Toast } from './core/toast.tsx';
 import { Logo } from './core/Logo.tsx';
 import { RingsFooter } from './core/RingsFooter.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
@@ -290,6 +291,7 @@ export function App({
       >
         <PullIndicator pull={pulled.pull} phase={pulled.phase} />
         <main id="main">{content}</main>
+        <Toast />
         {ready && signedIn && dotWatchers.map(({ name, Watcher }) => <DotWatcher key={name} name={name} Watcher={Watcher} dotsOf={dotsOf} />)}
         {ready && signedIn && StatusBar && (
           <SessionContext.Provider value={sessionValue}>

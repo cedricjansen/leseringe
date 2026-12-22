@@ -20,6 +20,7 @@ export function ProfileView({
   changes = 0,
   onOpen,
   whenNotReading,
+  upNext,
 }: {
   readonly userId: string;
   /** FR-PROF-005: the book just finished, celebrated once. */
@@ -29,6 +30,8 @@ export function ProfileView({
   readonly onOpen?: (book: Book) => void;
   /** FR-STATUS-003: shown in place of "Reading now" while nothing is being read. */
   readonly whenNotReading?: ReactNode;
+  /** FR-LIST-001: the reading list, between the books being read and the finished ones. */
+  readonly upNext?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const [season, setSeason] = useState<number | null>(null);
@@ -131,6 +134,7 @@ export function ProfileView({
           <CoverGrid books={profile.reading} onOpen={onOpen} />
         </>
       )}
+      {upNext}
       <p className="section-title">{t('books.finishedBooks')}</p>
       <div className="profile-shelf">
         <CoverGrid books={profile.finished} onOpen={onOpen} awaited={awaited?.id} />
