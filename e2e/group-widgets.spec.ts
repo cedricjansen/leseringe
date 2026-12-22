@@ -248,7 +248,7 @@ test('FR-STATS-015: the journey counts its kilometres as the plane travels, and 
   // The whole group has its own, too; alone it is the same journey.
   await journey.getByRole('combobox', { name: 'Whose journey' }).selectOption({ label: 'Whole group' });
   expect(await number(total)).toBe(shortest);
-  await journey.getByRole('button', { name: 'Back to as read' }).tap();
+  await journey.getByRole('button', { name: 'As read' }).tap();
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(asRead));
   await expect(journey.locator('.journey-route-read')).toHaveCount(0);
 });

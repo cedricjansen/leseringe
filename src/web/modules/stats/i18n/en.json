@@ -212,7 +212,7 @@
   "tower.notice.0": "Someone stood the books up! Lying down it is only {height}.",
   "tower.notice.1": "That is cheating: lying down it is {height}.",
   "tower.notice.2": "Please do not breathe. Properly stacked: {height}.",
-  "journey.asRead": "Back to as read",
+  "journey.asRead": "As read",
   "journey.shortest": "The shortest way",
   "journey.km": "{km} km travelled",
   "journey.save": "Save {km} km"
