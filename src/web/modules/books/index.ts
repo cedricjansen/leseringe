@@ -10,6 +10,8 @@ import { StatusBar } from './StatusBar.tsx';
 // For the map (T16): covers, the rings' countries, and a signal when books change.
 export { BookCover } from './BookCover.tsx';
 export { loadRegions, onBooksChanged } from './data.ts';
+// FR-STATS-007: the book tower falls as the rings do.
+export { fall } from './stacks.ts';
 
 /**
  * Books (T10 to T12): the Activity and Add tabs, the profile on the Me screen, the status bar,

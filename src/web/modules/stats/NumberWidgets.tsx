@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useI18n } from '../../core/i18n.ts';
 import { AROUND_EARTH, flightTime, flown, groupKilometres, pagesRead, type SeasonBook } from './journey.ts';
+import { savedKilometres } from './shortest.ts';
 import { calm, useSeen } from './useSeen.ts';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -65,6 +66,7 @@ export function KilometresWidget({ finished }: { readonly finished: readonly Sea
   const trail = useRef<SVGCircleElement>(null);
   const plane = useRef<SVGPathElement>(null);
   const kilometres = groupKilometres(finished);
+  const saved = useMemo(() => savedKilometres(finished), [finished]);
   const format = new Intl.NumberFormat(locale);
   const total = format.format(kilometres);
   const rounds = kilometres / AROUND_EARTH;
@@ -117,6 +119,8 @@ export function KilometresWidget({ finished }: { readonly finished: readonly Sea
             ? t('stats.km.part', { percent: Math.max(1, Math.round(rounds * 100)) })
             : t('stats.km.rounds', { count: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rounds) })}
       </p>
+      {/* FR-STATS-012: the detour made by reading in this order. */}
+      {kilometres > 0 && <p className="km-saved">{saved > 0 ? t('stats.km.saved', { km: format.format(saved) }) : t('stats.km.shortest')}</p>}
     </section>
   );
 }
