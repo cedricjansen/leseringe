@@ -1,4 +1,4 @@
-import { pendingInvitation } from './core/invitation.ts';
+import { forgetLinks, pendingInvitation } from './core/invitation.ts';
 import { transition } from './core/transition.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { api, type AppInfo, type Session, type User } from './core/api.ts';
@@ -170,6 +170,8 @@ export function App({
 
   // FR-ACC-002: after sign-out the app shows the sign-in screen, at the start address.
   const signedOut = useCallback(() => {
+    // FR-GROUP-015: no invitation link stays on the device.
+    forgetLinks();
     window.history.replaceState(null, '', '/');
     transition('fade', () => {
       setPath('/');

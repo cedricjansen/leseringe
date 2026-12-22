@@ -35,7 +35,7 @@
   "confirmRemove": "Remove {name} from “{group}”? Their books stay theirs.",
   "invitations": "Invitation links",
   "createLink": "Create invitation link",
-  "newLink": "New invitation link",
+  "newLink": "Invitation link actions",
   "share": "Share",
   "copied": "Link copied",
   "linkUntil": "Link until {date}",
@@ -54,14 +54,16 @@
   "joinedNone": "Nobody joined yet",
   "replaceLink": "New link",
   "confirmNewLink": "Create a new link? The current one stops working at once.",
-  "linkHidden": "For safety, a link is shown only right after it is made. To share it again, create a new link; the current one then stops working.",
   "all": "All my groups",
   "allHelp": "Everyone from all your groups",
   "copy": "Copy",
   "qr": "QR code",
   "qrLabel": "QR code of the invitation link",
-  "qrHelp": "Scan it with the other phone's camera to join.",
   "showLink": "Show link",
   "hideLink": "Hide link",
-  "linkText": "Invitation link"
+  "linkText": "Invitation link",
+  "invite": "Invite",
+  "inviteTo": "Invite to {group}",
+  "ticketHint": "Scan with the camera · until {date}",
+  "linkElsewhere": "The current link was made on another device or browser, and only that one can show it. To share from here, create a new link; the current one then stops working."
 }

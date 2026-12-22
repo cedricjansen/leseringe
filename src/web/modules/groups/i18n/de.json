@@ -35,7 +35,7 @@
   "confirmRemove": "{name} aus „{group}“ entfernen? Die Bücher bleiben bei der Person.",
   "invitations": "Einladungslinks",
   "createLink": "Einladungslink erstellen",
-  "newLink": "Neuer Einladungslink",
+  "newLink": "Einladungslink teilen",
   "share": "Teilen",
   "copied": "Link kopiert",
   "linkUntil": "Link bis {date}",
@@ -54,14 +54,16 @@
   "joinedNone": "Noch niemand beigetreten",
   "replaceLink": "Neuer Link",
   "confirmNewLink": "Einen neuen Link erstellen? Der jetzige funktioniert dann sofort nicht mehr.",
-  "linkHidden": "Aus Sicherheitsgründen wird ein Link nur direkt nach dem Erstellen angezeigt. Um ihn erneut zu teilen, erstelle einen neuen Link; der jetzige funktioniert dann nicht mehr.",
   "all": "Alle meine Gruppen",
   "allHelp": "Alle aus allen deinen Gruppen",
   "copy": "Kopieren",
   "qr": "QR-Code",
   "qrLabel": "QR-Code des Einladungslinks",
-  "qrHelp": "Mit der Kamera des anderen Handys scannen, um beizutreten.",
   "showLink": "Link zeigen",
   "hideLink": "Link verbergen",
-  "linkText": "Einladungslink"
+  "linkText": "Einladungslink",
+  "invite": "Einladen",
+  "inviteTo": "In „{group}“ einladen",
+  "ticketHint": "Mit der Kamera scannen · bis {date}",
+  "linkElsewhere": "Der aktuelle Link wurde auf einem anderen Gerät oder in einem anderen Browser erstellt und lässt sich nur dort zeigen. Um von hier aus einzuladen, erstelle einen neuen Link; der jetzige funktioniert dann nicht mehr."
 }
