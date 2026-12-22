@@ -1,3 +1,4 @@
+import { countryNames } from '../../core/locale.ts';
 import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.ts';
@@ -66,7 +67,7 @@ function source(book: BookRef, what: 'page' | 'details', group: string): string 
 /** Text in the language of the app: a language's or a country's name. */
 function named(locale: string, type: 'language' | 'region', code: string): string {
   try {
-    return new Intl.DisplayNames([locale], { type }).of(code) ?? code;
+    return (type === 'region' ? countryNames(locale) : new Intl.DisplayNames([locale], { type })).of(code) ?? code;
   } catch {
     return code;
   }

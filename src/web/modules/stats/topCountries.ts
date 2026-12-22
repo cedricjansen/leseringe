@@ -1,3 +1,4 @@
+import { countryNames } from '../../core/locale.ts';
 import type { SeasonBook } from './journey.ts';
 
 export interface CountryCount {
@@ -8,7 +9,7 @@ export interface CountryCount {
 
 /** FR-STATS-005: the countries with the most finished books, ties by name; books without a country do not count. */
 export function topCountries(finished: readonly SeasonBook[], locale: string, most = 5): CountryCount[] {
-  const names = new Intl.DisplayNames([locale], { type: 'region' });
+  const names = countryNames(locale);
   const counts = new Map<string, number>();
   for (const { book } of finished) if (book.country) counts.set(book.country, (counts.get(book.country) ?? 0) + 1);
   return [...counts]

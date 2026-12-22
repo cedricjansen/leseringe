@@ -26,3 +26,19 @@ test.describe('a phone set to Spanish', () => {
     await expect(page.getByRole('button', { name: 'Iniciar sesión' }).or(page.getByText('Iniciar sesión')).first()).toBeVisible();
   });
 });
+
+test('NFR-I18N-004: Icelandic is offered; screens, dates and countries speak it, also in this browser that does not know it', async ({ page }) => {
+  await signUp(page, 'Ada');
+  await finishBook(page, await startBook(page, { title: 'Sjálfstætt fólk', ring: 'europe', country: 'DE' }), { rating: 5 });
+  await openSettings(page);
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('is');
+  await expect(page.getByRole('combobox', { name: 'Tungumál' })).toHaveValue('is');
+  await page.goto('/activity');
+  await expect(page.getByRole('heading', { level: 1, name: 'Virkni' })).toBeVisible();
+  await expect(page.getByText('kláraði bók').first()).toBeVisible();
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'Finnurðu ekki bókina? Skráðu hana hér' }).click();
+  await page.getByRole('radio', { name: 'Evrópa' }).click();
+  await page.getByRole('combobox', { name: 'Staður á kortinu' }).fill('Þýsk');
+  await expect(page.getByRole('option', { name: 'Þýskaland' })).toBeVisible();
+});

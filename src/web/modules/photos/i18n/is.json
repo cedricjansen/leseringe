@@ -1,0 +1,15 @@
+{
+  "add": "Bæta við mynd",
+  "change": "Skipta um mynd",
+  "remove": "Fjarlægja mynd",
+  "removeQuestion": "Fjarlægja prófílmyndina? Upphafsstafurinn þinn birtist þá í staðinn.",
+  "saving": "Vistar…",
+  "unreadable": "Við gátum ekki opnað myndina. Veldu ljósmynd (JPEG, PNG, HEIC eða WebP).",
+  "tooMany": "Þú hefur bætt við mörgum myndum. Reyndu aftur síðar.",
+  "failed": "Ekki tókst að vista myndina. Reyndu aftur.",
+  "cropTitle": "Færa og stækka",
+  "cropHint": "Dragðu myndina á réttan stað og stækkaðu með tveimur fingrum eða sleðanum.",
+  "cropLabel": "Myndin þín í hringnum",
+  "zoom": "Stækkun",
+  "use": "Nota mynd"
+}

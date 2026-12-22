@@ -1,0 +1,37 @@
+# Tölvupóstar á íslensku. Þeim má breyta að vild; appið yfirfer þá við ræsingu.
+# Staðgenglar: {{appName}}, {{appUrl}} og þeir sem nefndir eru við hvert sniðmát.
+# Í "body" byrjar auð lína nýja efnisgrein og lína með {{code}} einu saman verður stór kóðareitur.
+
+# Gildi: {{code}}, {{minutes}}
+sign-up-code:
+  subject: "{{code}} er kóðinn þinn fyrir {{appName}}"
+  heading: Staðfestu netfangið þitt
+  body: |
+    Gaman að fá þig í {{appName}}! Sláðu inn þennan kóða til að stofna aðgang:
+
+    {{code}}
+
+    Kóðinn gildir í {{minutes}} mínútur og virkar einu sinni.
+  footer: Ef þú varst ekki að stofna aðgang geturðu hunsað þennan póst. Enginn getur notað netfangið þitt án kóðans.
+
+# Gildi: {{code}}, {{minutes}}
+reset-code:
+  subject: "{{code}} er kóðinn til að endurstilla lykilorðið þitt"
+  heading: Endurstilltu lykilorðið
+  body: |
+    Sláðu inn þennan kóða til að velja nýtt lykilorð:
+
+    {{code}}
+
+    Kóðinn gildir í {{minutes}} mínútur og virkar einu sinni.
+  footer: Ef þú baðst ekki um þetta geturðu hunsað þennan póst. Lykilorðið þitt breytist ekki.
+
+# Sent í stað kóða þegar aðgangur er þegar til fyrir netfangið. Engin gildi.
+account-exists:
+  subject: Þú ert nú þegar með aðgang að {{appName}}
+  heading: Þú ert nú þegar með aðgang
+  body: |
+    Einhver, líklega þú, var að reyna að stofna aðgang að {{appName}} með þessu netfangi. Hann er þegar til.
+
+    Skráðu þig inn með lykilorðinu þínu á {{appUrl}}. Ef þú manst það ekki skaltu velja „Gleymt lykilorð?“ þar til að velja nýtt.
+  footer: Ef þetta varst ekki þú geturðu hunsað þennan póst. Aðgangurinn þinn breytist ekki.

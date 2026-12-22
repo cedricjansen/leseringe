@@ -12,7 +12,7 @@
   "moveLabel": "Mover el pin",
   "moving": "Pin de {title}, arrástralo para moverlo",
   "moveHint": "Arrastra el pin de “{title}” o toca un lugar en {country}.",
-  "outside": "El pin se queda en {country}.",
+  "outside": "El pin debe quedarse en {country}.",
   "moveFailed": "No se pudo guardar el pin. Inténtalo de nuevo.",
   "save": "Guardar",
   "automatic": "Lugar automático",

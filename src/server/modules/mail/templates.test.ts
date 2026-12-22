@@ -16,8 +16,8 @@ const texts = (overrides: Record<string, unknown> = {}) => ({
 
 describe('mail templates can be configured in config/mail', () => {
   it('has every email in German and English', () => {
-    // NFR-I18N-003: Spanish (Mexico) too.
-    expect(Object.keys(real.languages).sort()).toEqual(['de', 'en', 'es']);
+    // NFR-I18N-003, NFR-I18N-004: Spanish (Mexico) and Icelandic too.
+    expect(Object.keys(real.languages).sort()).toEqual(['de', 'en', 'es', 'is']);
   });
 
   it('renders the code in subject, text and a code box, in the reader\'s language', () => {

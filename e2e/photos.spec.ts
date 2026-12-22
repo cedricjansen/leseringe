@@ -68,7 +68,7 @@ test('FR-PROF-002: a file that is no picture is refused with a clear message', a
   await page.goto('/me');
   await page.getByRole('button', { name: 'Edit profile' }).click();
   await page.getByRole('dialog', { name: 'Edit profile' }).getByLabel('Add photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
-  await expect(page.getByRole('alert')).toContainText('This picture could not be read.');
+  await expect(page.getByRole('alert')).toContainText('We couldn’t open this picture.');
 });
 
 test('FR-ACC-003, FR-ACC-006: an empty name cannot be saved', async ({ page }) => {

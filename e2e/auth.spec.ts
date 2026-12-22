@@ -18,7 +18,7 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   await expect(continueButton).toBeDisabled();
   await page.getByLabel('New password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Repeat new password').fill(`${PASSWORD}x`);
-  await expect(page.getByText('The passwords do not match yet.')).toBeVisible();
+  await expect(page.getByText('The passwords don’t match yet.')).toBeVisible();
   await expect(continueButton).toBeDisabled();
   // Show/hide on each field.
   await page.getByRole('button', { name: 'Show password' }).first().click();
@@ -36,7 +36,7 @@ test('FR-AUTH-001, FR-AUTH-002: sign up with name, email and password, confirmed
   const code = await codeFor(email);
   const wrong = code === '000000' ? '111111' : '000000';
   await page.keyboard.type(wrong);
-  await expect(page.getByRole('alert')).toContainText('not right');
+  await expect(page.getByRole('alert')).toContainText('wrong or has expired');
   // The boxes are cleared after a wrong code. A whole code inserted at once, as the iPhone's
   // keyboard suggestion from Mail does, fills all boxes and is sent.
   await expect(page.getByLabel('Digit 1 of 6')).toBeFocused();
@@ -55,7 +55,7 @@ test('sign in with email and password, with a clear message for a wrong password
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill('not the password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Email or password is not right.');
+  await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible();

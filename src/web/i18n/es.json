@@ -27,7 +27,7 @@
   "emoji.common": "Reacciones comunes",
   "emoji.groups": "Grupos de emojis",
   "emoji.loading": "Cargando emojis…",
-  "emoji.failed": "La lista de emojis no cargó. Las reacciones comunes de arriba sí funcionan.",
+  "emoji.failed": "No se pudo cargar la lista de emojis. Puedes usar las reacciones comunes de arriba.",
   "emoji.group.smileys": "Caritas",
   "emoji.group.people": "Personas",
   "emoji.group.nature": "Animales y naturaleza",
@@ -43,7 +43,7 @@
   "me.theme.light": "Claro",
   "me.theme.auto": "Automático",
   "me.theme.dark": "Oscuro",
-  "me.theme.autoHint": "Automático: como esté configurado este dispositivo",
+  "me.theme.autoHint": "Automático sigue los ajustes de tu dispositivo",
   "nav.backShort": "Volver",
   "app.refreshing": "Recargando"
 }

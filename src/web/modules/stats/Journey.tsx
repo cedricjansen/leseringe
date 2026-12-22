@@ -1,3 +1,4 @@
+import { countryNames } from '../../core/locale.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../core/avatar.tsx';
 import { useI18n } from '../../core/i18n.ts';
@@ -126,7 +127,7 @@ function JourneyMap({ stops, asRead, seen, names, saves, onWay }: { readonly sto
   }, [seen, places, locale]);
 
   const date = (iso: string | null) => (iso ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso)) : '');
-  const countries = new Intl.DisplayNames([locale], { type: 'region' });
+  const countries = countryNames(locale);
   const where = ({ book }: SeasonBook) => (book.country ? (countries.of(book.country) ?? book.country) : t('stats.journey.noCountry', { ring: t(`books.ring.${book.ring}`) }));
 
   const reader = (entry: SeasonBook) => (names ? `${entry.user.displayName} · ` : '');

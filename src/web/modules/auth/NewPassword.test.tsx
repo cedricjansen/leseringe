@@ -49,12 +49,12 @@ describe('FR-AUTH-012: a new password is entered twice', () => {
     fireEvent.change(first, { target: { value: 'a long passphrase' } });
     expect(document.getElementById('password-rule')?.classList.contains('met')).toBe(true);
     fireEvent.change(second, { target: { value: 'a lonx' } });
-    expect(screen.getByText('The passwords do not match yet.')).toBeTruthy();
+    expect(screen.getByText('The passwords don’t match yet.')).toBeTruthy();
     expect(second.getAttribute('aria-invalid')).toBe('true');
     expect(save.disabled).toBe(true);
 
     fireEvent.change(second, { target: { value: 'a long passphrase' } });
-    expect(screen.queryByText('The passwords do not match yet.')).toBeNull();
+    expect(screen.queryByText('The passwords don’t match yet.')).toBeNull();
     expect(save.disabled).toBe(false);
   });
 

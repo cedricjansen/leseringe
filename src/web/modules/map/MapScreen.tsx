@@ -1,3 +1,4 @@
+import { countryNames } from '../../core/locale.ts';
 import { InfoGlyph } from '../../core/icons.tsx';
 import { onThemeChange } from '../../core/theme.ts';
 import { MapSkeleton } from './MapSkeleton.tsx';
@@ -44,7 +45,7 @@ function readColours(): MapColours {
 /** A country's name in the reader's language. */
 function countryName(code: string, locale: string): string {
   try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
+    return countryNames(locale).of(code) ?? code;
   } catch {
     return code;
   }

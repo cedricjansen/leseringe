@@ -36,7 +36,7 @@ test('FR-LIST-002: one tap on Activity saves a book with whom it came from; Undo
   await page.goto('/me');
   await page.locator('.deck').click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet).toContainText('would fill your Africa ring');
+  await expect(sheet).toContainText('fills your Africa ring');
   await expect(sheet).toContainText('from Ben');
 });
 

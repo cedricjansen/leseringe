@@ -13,17 +13,17 @@ test('FR-LIST-001, FR-LIST-003: "Up next" starts empty; a title alone goes on th
   await signUp(page);
   await page.route('**/api/books/search?**', (route) => route.fulfill({ json: { failed: false, results: [] } }));
   await page.goto('/me');
-  await expect(upNext(page)).toContainText('Books you want to read wait here.');
+  await expect(upNext(page)).toContainText('Save books you want to read here.');
   await upNext(page).getByRole('button', { name: 'Add a book' }).click();
 
   // The words as they are, in one tap.
   await page.getByLabel('Search title, author, ISBN or DOI').fill('octopus book');
-  await page.getByRole('button', { name: /^For later, as it is/ }).click();
+  await page.getByRole('button', { name: /^Save for later/ }).click();
   await expect(page.getByText('On your reading list')).toBeVisible();
   // Or on the form, which asks for nothing but the title.
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   await expect(page.getByRole('button', { name: 'For later' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Which ring is it for?')).toHaveCount(0);
+  await expect(page.getByText('Which ring does it count for?')).toHaveCount(0);
   await page.getByLabel('Title', { exact: true }).fill('Der Schwarm');
   await page.getByLabel('Note', { exact: true }).fill('Dad has a copy');
   await page.getByRole('button', { name: 'Put on my list' }).click();
@@ -47,7 +47,7 @@ test('FR-LIST-004: "Start" fills in what is known; the started book leaves the l
   await expect(page.getByText('“Pachinko” is in “Reading now”.', { exact: false })).toBeVisible();
   await expect(page.getByRole('region', { name: 'From your reading list' })).toHaveCount(0);
   await page.goto('/me');
-  await expect(upNext(page)).toContainText('Books you want to read wait here.');
+  await expect(upNext(page)).toContainText('Save books you want to read here.');
 });
 
 test('FR-LIST-005, FR-LIST-006: filters, ticking off with Undo, taking off with Undo, and a book that counts', async ({ page }) => {
@@ -61,19 +61,19 @@ test('FR-LIST-005, FR-LIST-006: filters, ticking off with Undo, taking off with 
   await expect(rows).toHaveCount(2);
   await page.getByRole('button', { name: 'Fills a ring' }).click();
   await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText('would fill your Asia ring');
+  await expect(rows).toContainText('fills your Asia ring');
   await page.getByRole('button', { name: 'All', exact: true }).click();
 
   // Only ticked off, and back.
   await page.getByRole('button', { name: 'I’ve read it: Momo' }).click();
   await page.getByRole('button', { name: /^Just tick it off/ }).click();
-  await expect(page.getByText('Read, not counted')).toBeVisible();
+  await expect(page.getByText('Read outside the challenge')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(rows).toHaveCount(2);
 
   // Taken off, and back with its note.
   await rows.filter({ hasText: 'Momo' }).getByRole('button', { name: /^Momo/ }).click();
-  await page.getByRole('button', { name: 'Take off the list' }).click();
+  await page.getByRole('button', { name: 'Remove from list' }).click();
   await expect(rows).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(rows.filter({ hasText: 'The turtle!' })).toHaveCount(1);
@@ -98,7 +98,7 @@ test('FR-LIST-007: "Pick one for me" stops at a book and starts it; at once with
   const sheet = page.getByRole('dialog', { name: 'Your next book' });
   const title = (await sheet.locator('.picked b').textContent()) ?? '';
   expect(['Momo', 'Kitchen']).toContain(title);
-  await sheet.getByRole('button', { name: 'Again' }).click();
+  await sheet.getByRole('button', { name: 'Try another' }).click();
   await expect(sheet.locator('.picked b')).toBeVisible();
   const last = (await sheet.locator('.picked b').textContent()) ?? '';
   await sheet.getByRole('button', { name: 'Start reading' }).click();

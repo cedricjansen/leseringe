@@ -48,7 +48,7 @@ test('FR-PAGE-001, FR-PAGE-003, FR-PAGE-004, FR-PAGE-007: a book\'s page from Ac
   // FR-PAGE-007: one page for both entries; one's own now shows there too.
   await page.goto('/activity');
   await page.getByRole('main').getByRole('button', { name: 'Pachinko', exact: true }).first().click();
-  await expect(page.getByText('You are reading this')).toBeVisible();
+  await expect(page.getByText('You’re reading this')).toBeVisible();
   await expect(page.locator('.list.readers .row')).toHaveCount(2);
   await expect(page.locator('.list.readers')).toContainText('Ada (you)');
   await page.getByRole('button', { name: 'Back to Activity' }).click();

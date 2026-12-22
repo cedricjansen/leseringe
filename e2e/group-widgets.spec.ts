@@ -130,7 +130,7 @@ test('FR-STATS-005, FR-STATS-007, FR-STATS-008, FR-STATS-012: departure board, b
   const space = page.getByRole('region', { name: 'km travelled' });
   await expect(async () => {
     await space.getByRole('button').tap();
-    await expect(space).toContainText(/[\d,]+ km of it were a detour/, { timeout: 200 });
+    await expect(space).toContainText(/[\d,]+ km of that was a detour/, { timeout: 200 });
   }).toPass();
 
   // FR-STATS-007: 8,400 pages are 42 cm; each tap compares with something else.
@@ -178,9 +178,10 @@ test('FR-STATS-013: standing books say so below the comparison, never over it, i
   await groupLink(page, 'Readers');
   for (const [title, ring] of [['A', 'europe'], ['B', 'asia'], ['C', 'africa']] as const) await finishBook(page, await startBook(page, { title, ring, pages: 400 }));
   for (const [language, tower, notices] of [
-    ['en', 'Book tower', /Lying down it is only 6\scm|lying down it is 6\scm|Properly stacked: 6\scm/],
-    ['de', 'Bücherturm', /Liegend sind es nur 6\scm|Liegend sind es 6\scm|gestapelt: 6\scm/],
-    ['es', 'Torre de libros', /Tumbados son solo 6\scm|tumbados son 6\scm|apilados: 6\scm/],
+    ['en', 'Book tower', /Lying down, it’s (only )?6\scm|Stacked properly, it’s 6\scm/],
+    ['de', 'Bücherturm', /Liegend sind es nur 6\scm|Liegend sind es 6\scm|gestapelt sind es 6\scm/],
+    ['es', 'Torre de libros', /Acostados son (solo )?6\scm|apilados son 6\scm/],
+    ['is', 'Bókaturn', /Liggjandi eru þær (bara )?6\scm|staflað eru þær 6\scm/],
   ] as const) {
     const kept = await page.request.put('/api/auth/language', { headers: { origin: 'http://localhost:4317' }, data: { language } });
     expect(kept.ok()).toBe(true);
@@ -245,7 +246,7 @@ test('FR-STATS-015: the journey counts its kilometres as the plane travels, and 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const offer = (await journey.getByRole('button', { name: /^Save [\d,]+ km$/ }).textContent()) ?? '';
   await journey.getByRole('button', { name: offer }).tap();
-  await expect(journey).toContainText('The shortest way');
+  await expect(journey).toContainText('Shortest route');
   const shortest = await number(total);
   expect(shortest).toBeLessThan(asRead);
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(shortest));
@@ -256,7 +257,7 @@ test('FR-STATS-015: the journey counts its kilometres as the plane travels, and 
   // The whole group has its own, too; alone it is the same journey.
   await journey.getByRole('combobox', { name: 'Whose journey' }).selectOption({ label: 'Whole group' });
   expect(await number(total)).toBe(shortest);
-  await journey.getByRole('button', { name: 'As read' }).tap();
+  await journey.getByRole('button', { name: 'Reading order' }).tap();
   await expect(running).toHaveText(new Intl.NumberFormat('en').format(asRead));
   await expect(journey.locator('.journey-route-read')).toHaveCount(0);
 });
@@ -270,7 +271,7 @@ test('FR-STATS-014: each tap compares the kilometres with something else in spac
   await signUp(page, 'Ada');
   await groupLink(page, 'Readers');
   for (const [title, ring, country] of [['A', 'europe', 'DE'], ['B', 'asia', 'JP'], ['C', 'europe', 'FR'], ['D', 'africa', 'NG'], ['E', 'americas', 'MX']] as const) await finishBook(page, await startBook(page, { title, ring, country, pages: 400 }));
-  for (const [language, width] of [['en', 393], ['de', 393], ['es', 393], ['en', 320], ['de', 320], ['es', 320], ['de', 768]] as const) {
+  for (const [language, width] of [['en', 393], ['de', 393], ['es', 393], ['en', 320], ['de', 320], ['es', 320], ['de', 768], ['is', 393], ['is', 320]] as const) {
     const kept = await page.request.put('/api/auth/language', { headers: { origin: 'http://localhost:4317' }, data: { language } });
     expect(kept.ok()).toBe(true);
     await page.setViewportSize({ width, height: 800 });

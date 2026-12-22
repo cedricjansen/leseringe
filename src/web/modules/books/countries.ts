@@ -1,3 +1,5 @@
+import { countryNames } from '../../core/locale.ts';
+
 /** A country on offer: the ring it is listed under, its code, name and flag (FR-MAP-005). */
 export interface CountryOption {
   readonly ring: string;
@@ -14,7 +16,7 @@ export function flagOf(code: string): string {
 
 function namer(locale: string): (code: string) => string {
   try {
-    const names = new Intl.DisplayNames([locale], { type: 'region' });
+    const names = countryNames(locale);
     return (code) => names.of(code) ?? code;
   } catch {
     return (code) => code;
