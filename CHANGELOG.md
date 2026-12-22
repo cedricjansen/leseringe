@@ -2,6 +2,12 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.4.1 (2026-12-22)
+
+### Fixes
+
+- the kilometres widget counts the group's one journey, as its map does
+
 ## 1.4.0 (2026-12-22)
 
 ### Features
