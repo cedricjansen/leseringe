@@ -1,0 +1,19 @@
+{
+  "title": "Unsere Saison",
+  "failed": "Die Widgets konnten nicht geladen werden. Zieh nach unten, um es erneut zu versuchen.",
+  "hint": "{pages} Seiten und mehr",
+  "hint.empty": "Unsere Saison ansehen",
+  "reading": "Wird gerade gelesen",
+  "reading.empty": "Gerade liest niemand ein Buch. Fang eins an, dann steht es hier.",
+  "reading.open": "{title}, gelesen von {name}",
+  "reading.map": "„{title}“ auf der Karte zeigen",
+  "pages": "Seiten gelesen",
+  "pages.empty": "Beende ein Buch, dann zählt es hier.",
+  "pages.one": "aus 1 Buch",
+  "pages.all": "aus {count} Büchern",
+  "pages.some": "aus {known} von {count} Büchern",
+  "km": "km gereist",
+  "km.empty": "Die Reise beginnt mit dem zweiten beendeten Buch einer Person.",
+  "km.part": "{percent} % des Wegs um die Erde",
+  "km.rounds": "{count}× um die Erde"
+}

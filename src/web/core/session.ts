@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { User } from './api.ts';
 import type { ComponentType } from 'react';
-import type { GroupSwitcherProps, PersonViews } from './module.ts';
+import type { GroupSwitcherProps, GroupWidgetsProps, PersonViews } from './module.ts';
 
 /** The signed-in user, for screens that show or change the account (FR-ACC-002, FR-ACC-003). */
 export interface SessionValue {
@@ -48,3 +48,13 @@ export interface GroupSwitcherView {
 export const GroupSwitcherContext = createContext<GroupSwitcherView | null>(null);
 
 export const useGroupSwitcher = (): GroupSwitcherView | null => useContext(GroupSwitcherContext);
+
+/** FR-STATS-001: the widgets of the enabled module offering them, and whether there is a Map tab to open pins on. */
+export interface GroupWidgetsView {
+  readonly Widgets: ComponentType<GroupWidgetsProps>;
+  readonly hasMap: boolean;
+}
+
+export const GroupWidgetsContext = createContext<GroupWidgetsView | null>(null);
+
+export const useGroupWidgets = (): GroupWidgetsView | null => useContext(GroupWidgetsContext);

@@ -369,24 +369,48 @@ export interface MapBook {
 /** The most pins the map shows; the newest books first. */
 export const MAP_LIMIT = 2000;
 
+type MapRow = BookRow & { user_id: string; display_name: string; pin_lon: number | null; pin_lat: number | null };
+
+const MAP_ROWS = `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn, b.pages,
+            b.pin_lon, b.pin_lat, u.id AS user_id, u.display_name
+       FROM books b JOIN users u ON u.id = b.user_id`;
+
+const toMapBook = (row: MapRow): MapBook => ({
+  user: { id: row.user_id, displayName: row.display_name },
+  book: toBook(row),
+  pin: row.pin_lon !== null && row.pin_lat !== null ? [row.pin_lon, row.pin_lat] : null,
+});
+
 /** FR-MAP-002, FR-GROUP-003: the books of the given people, newest first, for the map. */
 export async function mapBooks(db: Queryable, userIds: readonly string[]): Promise<MapBook[]> {
   const ids = userIds.filter(isUuid);
   if (ids.length === 0) return [];
-  const { rows } = await db.query<BookRow & { user_id: string; display_name: string; pin_lon: number | null; pin_lat: number | null }>(
-    `SELECT b.id, b.title, b.author, b.cover_url, b.ring, b.country, b.status, b.started_at, b.finished_at, b.rating, b.review, b.isbn, b.pages,
-            b.pin_lon, b.pin_lat, u.id AS user_id, u.display_name
-       FROM books b JOIN users u ON u.id = b.user_id
+  const { rows } = await db.query<MapRow>(
+    `${MAP_ROWS}
       WHERE b.user_id = ANY($1::uuid[])
       ORDER BY b.started_at DESC, b.id
       LIMIT $2`,
     [ids, MAP_LIMIT],
   );
-  return rows.map((row) => ({
-    user: { id: row.user_id, displayName: row.display_name },
-    book: toBook(row),
-    pin: row.pin_lon !== null && row.pin_lat !== null ? [row.pin_lon, row.pin_lat] : null,
-  }));
+  return rows.map(toMapBook);
+}
+
+/**
+ * FR-STATS-001, FR-SEASON-002: what these people are reading now and what they finished in a
+ * season, with each book's pin, the newest first.
+ */
+export async function seasonBooks(db: Queryable, userIds: readonly string[], season: number): Promise<MapBook[]> {
+  const ids = userIds.filter(isUuid);
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<MapRow>(
+    `${MAP_ROWS}
+      WHERE b.user_id = ANY($1::uuid[])
+        AND (b.status = 'started'
+             OR GREATEST(2027, EXTRACT(YEAR FROM b.finished_at AT TIME ZONE 'Europe/Berlin')::int) = $2)
+      ORDER BY coalesce(b.finished_at, b.started_at) DESC, b.id`,
+    [ids, season],
+  );
+  return rows.map(toMapBook);
 }
 
 /** FR-STATUS-003: a book others finished, offered as the next one to read. */

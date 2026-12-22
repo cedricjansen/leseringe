@@ -4159,3 +4159,271 @@ ul.mention-list button:active {
 .milestone .entry-actions :is(button, button *) {
   color: var(--ink);
 }
+
+/* FR-STATS-001: the group's widgets, of different sizes, in two columns; wide ones span both. */
+.widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.widgets > * {
+  grid-column: 1 / -1;
+}
+
+.widgets-title {
+  margin: 28px 6px 0;
+  font-size: 22px;
+  scroll-margin-top: calc(20px + env(safe-area-inset-top));
+}
+
+.widgets-failed {
+  margin: 24px 6px;
+}
+
+.widgets-loading .bone {
+  display: block;
+  width: auto;
+  height: 150px;
+  margin-top: 12px;
+  border-radius: 22px;
+}
+
+.widget {
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+}
+
+.widget p {
+  margin: 0;
+}
+
+.widget-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.widget-number {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-number.small {
+  font-size: 27px;
+}
+
+/* FR-STATS-010 */
+.now-reading {
+  display: flex;
+  gap: 16px;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.now-reading li {
+  flex: 0 0 104px;
+  min-width: 0;
+}
+
+.now-cover {
+  position: relative;
+  display: block;
+}
+
+.now-open {
+  display: block;
+  width: 104px;
+}
+
+.now-open .cover {
+  width: 104px;
+  height: 150px;
+}
+
+/* A long word of a title fits the smaller cover. */
+.now-open .cover.made {
+  font-size: 13px;
+  hyphens: auto;
+}
+
+.now-pin {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.now-pin span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px #0004;
+}
+
+.now-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.now-who .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+/* FR-STATS-002: an open book whose pages turn while the number rolls. */
+.widget-pages {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.open-book {
+  position: relative;
+  width: 104px;
+  height: 66px;
+  margin-left: 4px;
+  transform: perspective(420px) rotateX(28deg);
+  transform-style: preserve-3d;
+}
+
+.open-book::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  background: var(--ring-europe);
+  border-radius: 6px;
+}
+
+.open-book span {
+  position: absolute;
+  top: 0;
+  width: 52px;
+  height: 66px;
+  border: 0.5px solid #0003;
+  background: repeating-linear-gradient(transparent 0 7px, #0002 7px 8px) 8px 9px / 36px 48px no-repeat, #fffdf6;
+}
+
+.leaf-left {
+  left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.leaf-right,
+.leaf-turning {
+  left: 52px;
+  border-radius: 0 4px 4px 0;
+}
+
+.leaf-turning {
+  transform-origin: 0 50%;
+}
+
+.play .leaf-turning {
+  animation: turn-leaf 0.5s ease-in-out both;
+}
+
+@keyframes turn-leaf {
+  from {
+    transform: rotateY(0);
+  }
+
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+.odometer {
+  display: inline-flex;
+}
+
+.odometer-digit {
+  height: 1.1em;
+  overflow: hidden;
+}
+
+.odometer-roll {
+  display: block;
+  transition: transform 1.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.odometer-roll span {
+  display: block;
+  height: 1.1em;
+}
+
+/* FR-STATS-004 */
+.orbit {
+  display: block;
+  width: 100%;
+  height: 92px;
+  margin-bottom: 8px;
+}
+
+/* FR-STATS-011: above the tab bar, and above "Reading now" when it shows. */
+.scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock) + 78px);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.with-status .scroll-hint {
+  bottom: calc(var(--dock) + 142px);
+}
+
+.scroll-hint.done {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.scroll-hint svg {
+  animation: hint-nod 1.4s ease-in-out 5;
+}
+
+@keyframes hint-nod {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play .leaf-turning,
+  .scroll-hint svg {
+    animation: none;
+  }
+
+  .odometer-roll {
+    transition: none;
+  }
+}

@@ -4,7 +4,7 @@ import { fetchAllowed } from '../../core/net/outbound.ts';
 import { fillMissingPages } from './pages.ts';
 import { bookRoutes } from './routes.ts';
 
-export { booksOf, filledRings, type Book } from './db/books.ts';
+export { booksOf, filledRings, seasonBooks, type Book, type MapBook } from './db/books.ts';
 export { currentSeason, FIRST_SEASON, seasonOf } from './seasons.ts';
 export { COUNTRIES, RINGS, type Ring } from './regions.ts';
 

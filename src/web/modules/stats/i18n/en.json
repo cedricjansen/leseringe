@@ -1,0 +1,19 @@
+{
+  "title": "Our season",
+  "failed": "The widgets could not be loaded. Pull down to try again.",
+  "hint": "{pages} pages and more",
+  "hint.empty": "See our season",
+  "reading": "Reading now",
+  "reading.empty": "Nobody is reading a book right now. Start one and it shows here.",
+  "reading.open": "{title}, read by {name}",
+  "reading.map": "Show “{title}” on the map",
+  "pages": "pages read",
+  "pages.empty": "Finish a book to start counting.",
+  "pages.one": "from 1 book",
+  "pages.all": "from {count} books",
+  "pages.some": "from {known} of {count} books",
+  "km": "km travelled",
+  "km.empty": "The trip starts with someone’s second finished book.",
+  "km.part": "{percent}% of the way around the Earth",
+  "km.rounds": "{count}× around the Earth"
+}
