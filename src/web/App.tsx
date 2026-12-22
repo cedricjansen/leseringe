@@ -6,6 +6,7 @@ import { chooseLanguage, createI18n, I18nContext, languageStore, type Catalog } 
 import { useCollapseOnScroll } from './core/collapse.ts';
 import { TabIcon } from './core/icons.tsx';
 import { Logo } from './core/Logo.tsx';
+import { RingsFooter } from './core/RingsFooter.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
 import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
@@ -267,6 +268,8 @@ export function App({
                 </div>
               </CoveredContext.Provider>
               {book && BookPage && <BookPage key={bookKey} book={book} back={{ label: t(`tab.${tab}`), onClick: closeBook }} />}
+              {/* NFR-UI-016: not on the map, which does not scroll; Activity's timeline ends in rings of its own (FR-BOARD-012). */}
+              {(book !== null || subpage || (tab !== 'map' && tab !== 'activity')) && <RingsFooter />}
             </div>
           </SubpageContext.Provider>
           </GroupWidgetsContext.Provider>

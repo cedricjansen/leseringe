@@ -208,5 +208,8 @@
   "passport.room": "Platz für euer nächstes Land",
   "passport.hint": "Tippe auf eine Seite, um zu blättern",
   "passport.next": "Nächste Seite",
-  "passport.back": "Vorige Seite"
+  "passport.back": "Vorige Seite",
+  "tower.notice.0": "Da hat jemand die Bücher hochkant gestellt! Liegend sind es nur {height}.",
+  "tower.notice.1": "Das ist geschummelt: Liegend sind es {height}.",
+  "tower.notice.2": "Bitte nicht atmen. Ordentlich gestapelt: {height}."
 }

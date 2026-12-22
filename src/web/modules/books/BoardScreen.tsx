@@ -1,3 +1,5 @@
+import { RingsFooter } from '../../core/RingsFooter.tsx';
+import { TimelineEnd } from './TimelineEnd.tsx';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
@@ -265,6 +267,9 @@ export function BoardScreen() {
           </div>
         </div>
       )}
+      {/* FR-BOARD-012: after the oldest entry. An empty list ends as other pages do (NFR-UI-016). */}
+      {events && events.length > 0 && !next && <TimelineEnd key={`${group ?? ''}:${filter}`} />}
+      {events?.length === 0 && <RingsFooter />}
       </div>
     </>
   );

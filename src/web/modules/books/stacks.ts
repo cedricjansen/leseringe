@@ -73,9 +73,9 @@ const DAMPING = 9;
  * FR-PROF-006: one ring's fall, simulated: gravity speeds it up, a sideways drift carries it onto
  * the stack, it bounces off the ring below losing most of its speed each time, and a tilted ring
  * rocks until it lies flat. Start height, drift and tilt are at random, so no fall is like another.
- * The result is a list of frames, one per sixtieth of a second, ending at rest.
+ * `wobble` above 1 tilts and rocks it more (FR-STATS-013). The result is a list of frames, one per sixtieth of a second, ending at rest.
  */
-export function fall(order: number, count: number, random: () => number = Math.random) {
+export function fall(order: number, count: number, random: () => number = Math.random, wobble = 1) {
   const height = 110 + random() * 80;
   let y = -height;
   let vy = 0;
@@ -83,7 +83,7 @@ export function fall(order: number, count: number, random: () => number = Math.r
   let x = (random() - 0.5) * 18;
   const landing = Math.sqrt((2 * height) / GRAVITY);
   let vx = -x / landing;
-  let angle = (random() - 0.5) * 16;
+  let angle = (random() - 0.5) * 16 * wobble;
   let spin = (-angle / landing) * (0.4 + random() * 0.3);
   let landed = false;
   const frames: { transform: string; opacity: number }[] = [];
@@ -104,7 +104,7 @@ export function fall(order: number, count: number, random: () => number = Math.r
       y = 0;
       x = 0;
       vx = 0;
-      if (!landed) spin += (random() - 0.5) * 60;
+      if (!landed) spin += (random() - 0.5) * 60 * wobble;
       landed = true;
       vy = vy * RESTITUTION > REST_SPEED ? -vy * RESTITUTION : 0;
     }
