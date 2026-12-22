@@ -48,15 +48,11 @@ const SHOWN_AT_FIRST = 2;
 /** How long a comment stays marked after a tap on its quote. */
 const FOUND_MS = 1600;
 
-/** FR-COMMENT-009: from the photo of the person answered to the reply, with an arrow's head. */
-function ReplyArrow({ down }: { readonly down: boolean }) {
-  return down ? (
-    <svg className="reply-arrow down" viewBox="0 0 10 8" width="10" height="8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 0v7M1 3l4 4 4-4" />
-    </svg>
-  ) : (
-    <svg className="reply-arrow" viewBox="0 0 10 19" width="10" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M1 0v9a6 6 0 006 6h2M6 12l3 3-3 3" />
+/** FR-COMMENT-009: from the photo of the person answered to the reply's own. */
+function ReplyCurve() {
+  return (
+    <svg className="reply-curve" viewBox="0 0 10 17" width="10" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M1 0v9a6 6 0 006 6h3" />
     </svg>
   );
 }
@@ -318,7 +314,7 @@ export function Thread({
       )}
       {comments.length > 0 && (
         <ul className="comments">
-          {items.map(({ comment, depth, arrow, answered, passing }) => (
+          {items.map(({ comment, depth, curve, answered, passing }) => (
             <li
               key={comment.id}
               data-comment={comment.id}
@@ -328,7 +324,7 @@ export function Thread({
               {passing.map((step) => (
                 <span key={step} className="thread-line" style={{ '--step': step } as CSSProperties} aria-hidden="true" />
               ))}
-              {arrow && <ReplyArrow down={arrow === 'down'} />}
+              {curve && <ReplyCurve />}
               <PersonPhoto user={comment.user} onPerson={onPerson} />
               <div className="comment-main">
                 <div className="bubble">

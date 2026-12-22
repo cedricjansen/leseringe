@@ -183,7 +183,7 @@ test('FR-COMMENT-003: a book several people read has one conversation: one list 
   await context.close();
 });
 
-test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow and quote; the bars step aside while writing', async ({ page }) => {
+test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with line and quote; the bars step aside while writing', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await signUp(page, 'Ada');
   await groupLink(page, 'Readers');
@@ -204,10 +204,10 @@ test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow a
   await expect(bodies.nth(2)).toHaveText('Answer');
   await expect(bodies.nth(3)).toHaveText('Between 0');
   await expect(thread.locator('.comment.reply')).toHaveCount(2);
-  await expect(thread.locator('.reply-arrow')).toHaveCount(2);
-  // Each arrow starts under the photo of the one it answers: Reply under One, Answer under Reply.
+  await expect(thread.locator('.reply-curve')).toHaveCount(2);
+  // Each line starts under the photo of the one it answers: Reply under One, Answer under Reply.
   const middle = (n: number) => thread.locator('.comment').nth(n).locator('.avatar').first().evaluate((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
-  const start = (n: number) => thread.locator('.comment').nth(n).locator('.reply-arrow').evaluate((el) => el.getBoundingClientRect().left + 1);
+  const start = (n: number) => thread.locator('.comment').nth(n).locator('.reply-curve').evaluate((el) => el.getBoundingClientRect().left + 1);
   expect(await start(1)).toBeCloseTo(await middle(0), 0);
   expect(await start(2)).toBeCloseTo(await middle(1), 0);
   expect(await middle(2)).toBeGreaterThan(await middle(1));
@@ -216,7 +216,7 @@ test('FR-COMMENT-009, NFR-UX-010: replies stand under their comment with arrow a
   for (let i = 1; i < 6; i++) last = await post(`Deep ${String(i)}`, last);
   await page.reload();
   const deepest = thread.locator('.comment').filter({ has: page.locator('.comment-body', { hasText: 'Deep 5' }) });
-  await expect(deepest.locator('.reply-arrow.down')).toHaveCount(1);
+  await expect(deepest).toHaveCount(1);
   expect(await deepest.locator('.bubble').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(170);
 
   // Writing: the bars go, the field quotes what it answers; leaving the field brings them back.

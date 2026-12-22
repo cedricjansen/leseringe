@@ -13,8 +13,8 @@ export interface ThreadItem<T> {
   readonly comment: T;
   /** Steps of indentation. */
   readonly depth: number;
-  /** The arrow leading to it: from the photo it answers, straight down from the one above, or none. */
-  readonly arrow: 'in' | 'down' | null;
+  /** A curve leads in to it from the photo it answers; at the last step the line comes straight down. */
+  readonly curve: boolean;
   /** Its own line goes on below it, to its replies. */
   readonly answered: boolean;
   /** The steps whose lines pass by, on their way to later replies. */
@@ -35,18 +35,18 @@ export function threaded<T extends Placed>(comments: readonly T[], newest = Infi
     if (comment.under !== null && ids.has(comment.under)) repliesTo.set(comment.under, [...(repliesTo.get(comment.under) ?? []), comment]);
   }
   const items: ThreadItem<T>[] = [];
-  const place = (comment: T, depth: number, arrow: ThreadItem<T>['arrow'], passing: readonly number[]) => {
+  const place = (comment: T, depth: number, curve: boolean, passing: readonly number[]) => {
     const replies = repliesTo.get(comment.id) ?? [];
-    items.push({ comment, depth, arrow, answered: replies.length > 0, passing });
+    items.push({ comment, depth, curve, answered: replies.length > 0, passing });
     replies.forEach((reply, i) => {
-      // At the last step there is no room further in: the first reply follows straight below.
-      if (depth === MAX_DEPTH) place(reply, depth, i === 0 ? 'down' : null, passing);
-      else place(reply, depth + 1, 'in', i < replies.length - 1 ? [...passing, depth] : passing);
+      // At the last step there is no room further in: replies follow straight below.
+      if (depth === MAX_DEPTH) place(reply, depth, false, passing);
+      else place(reply, depth + 1, true, i < replies.length - 1 ? [...passing, depth] : passing);
     });
   };
   for (const comment of shown) {
-    if (comment.under === null) place(comment, 0, null, []);
-    else if (!ids.has(comment.under)) place(comment, 1, 'in', []);
+    if (comment.under === null) place(comment, 0, false, []);
+    else if (!ids.has(comment.under)) place(comment, 1, true, []);
   }
   return items;
 }
