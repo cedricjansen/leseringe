@@ -110,7 +110,8 @@ export async function bookPage(
   return {
     title: book.title,
     author: book.author,
-    coverUrl: book.cover_url ?? rows.find((row) => row.cover_url)?.cover_url ?? null,
+    // FR-BOOK-018: one's own cover first, e.g. a photo in place of a wrong one.
+    coverUrl: own?.cover_url ?? book.cover_url ?? rows.find((row) => row.cover_url)?.cover_url ?? null,
     isbn: book.isbn ?? rows.find((row) => row.isbn)?.isbn ?? null,
     rating: rated.length > 0 ? { average: rated.reduce((sum, r) => sum + r, 0) / rated.length, count: rated.length } : null,
     readers,

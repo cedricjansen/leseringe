@@ -7,11 +7,12 @@ import { accessResolver } from '../../access.ts';
 import type { AuditEvent } from '../../core/audit.ts';
 import { buildApp } from '../../core/app.ts';
 import { parseConfig } from '../../core/config.ts';
+import { NotAPhotoError } from '../../core/image.ts';
 import { createLogger } from '../../core/log.ts';
 import { registry } from '../../registry.ts';
 import { createUser } from '../auth/index.ts';
 import { addMembership, createGroup } from '../groups/index.ts';
-import { makePhoto, NotAPhotoError, PHOTO_SIZE } from './image.ts';
+import { makePhoto, PHOTO_SIZE } from './image.ts';
 
 let database: Awaited<ReturnType<typeof testDatabase>>;
 let app: FastifyInstance;

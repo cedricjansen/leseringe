@@ -3052,6 +3052,133 @@ body:not(:has(.status-bar)) .map-books {
   margin: 0;
 }
 
+/* FR-BOOK-018: a cover with a camera badge, 44 points for the finger. */
+.cover-photo {
+  position: relative;
+  flex: none;
+  display: inline-block;
+}
+
+.cover-photo:not(.large) .cover {
+  display: block;
+  width: 64px;
+  height: 96px;
+  font-size: 11px;
+}
+
+.cover-badge {
+  position: absolute;
+  right: -15px;
+  bottom: -15px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.cover-badge > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--tint);
+  box-shadow: 0 0 0 2.5px var(--bg);
+}
+
+.cover-photo.large .cover-badge > span {
+  width: 34px;
+  height: 34px;
+}
+
+/* The title and author typed beside their cover. */
+.own-book {
+  gap: 20px;
+}
+
+.own-book .field:last-child {
+  margin-bottom: 0;
+}
+
+.sheet label.row {
+  cursor: pointer;
+}
+
+.visually-hidden:focus-visible + .row {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
+}
+
+/* A label comes after its hidden input, so the usual line between rows needs its own rule. */
+.sheet .list > .row ~ .row {
+  border-top: 0.5px solid var(--sep);
+}
+
+/* FR-BOOK-018: the photo with four corners to pull, and the straightened cover beside a hint. */
+.corners-view {
+  position: relative;
+  margin: 0 auto;
+}
+
+.corners-view canvas,
+.corners-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.corners-shade {
+  fill: #000a;
+}
+
+.corners-edge {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.corners-grip {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.corners-grip::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--tint);
+  box-shadow: 0 1px 6px #0008;
+}
+
+.corners-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 22px 0 18px;
+}
+
+.corners-result .sub {
+  margin: 0;
+}
+
+.corners-result .cover {
+  width: 52px;
+  height: 78px;
+}
+
 /* NFR-UX-003: skeletons, grey shapes of what is loading. */
 .bone {
   display: block;
@@ -3592,8 +3719,13 @@ img.cover {
   text-align: center;
 }
 
-.book-head .cover {
+.book-head > .cover,
+.book-head > .cover-photo {
   margin-bottom: 12px;
+}
+
+.cover-photo.large .cover {
+  display: block;
 }
 
 .book-head h2 {

@@ -7,6 +7,7 @@ import { useI18n } from '../../core/i18n.ts';
 import { nudge } from '../../core/haptics.ts';
 import { useMePages } from '../../core/session.ts';
 import { BookCover } from './BookCover.tsx';
+import { CoverPhoto } from './CoverPhoto.tsx';
 import { countryOptions } from './countries.ts';
 import { CountryPicker, type CountryChoice } from './CountryPicker.tsx';
 import { PagesDial } from './PagesDial.tsx';
@@ -131,6 +132,7 @@ export function EditPage({ book }: { readonly book: Book }) {
   const { ask, dialog } = useConfirm();
   const [title, setTitle] = useState(book.title);
   const [author, setAuthor] = useState(book.author ?? '');
+  const [coverUrl, setCoverUrl] = useState(book.coverUrl);
   const [ring, setRing] = useState(book.ring);
   const [country, setCountry] = useState<CountryChoice | null>(book.country ? { ring: book.ring, code: book.country } : null);
   const [pageCount, setPageCount] = useState(book.pages);
@@ -175,7 +177,7 @@ export function EditPage({ book }: { readonly book: Book }) {
       api('PUT', `books/${book.id}`, {
         title: title.trim(),
         author: author.trim() || null,
-        coverUrl: book.coverUrl,
+        coverUrl,
         ring,
         country: country?.code ?? null,
         ...(pageCount === null ? {} : { pages: pageCount }),
@@ -203,8 +205,13 @@ export function EditPage({ book }: { readonly book: Book }) {
           </button>
         }
       />
-      <input className="field" aria-label={t('books.title')} placeholder={t('books.title')} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
-      <input className="field" aria-label={t('books.author')} placeholder={t('books.author')} value={author} maxLength={AUTHOR_MAX} onChange={(e) => setAuthor(e.target.value)} />
+      <div className="chosen own-book">
+        <CoverPhoto title={title} ring={ring} coverUrl={coverUrl} onChange={setCoverUrl} />
+        <div className="grow">
+          <input className="field" aria-label={t('books.title')} placeholder={t('books.title')} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+          <input className="field" aria-label={t('books.author')} placeholder={t('books.author')} value={author} maxLength={AUTHOR_MAX} onChange={(e) => setAuthor(e.target.value)} />
+        </div>
+      </div>
       <p className="section-title">{t('books.ringQuestion')}</p>
       <RingPicker
         rings={regions?.rings ?? []}

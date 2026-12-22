@@ -6,7 +6,9 @@ import { id, LIMITS, text } from '../../core/security/text.ts';
 import { findUser } from '../auth/index.ts';
 import { findMembership, listMemberships, peopleOf, sharesGroup } from '../groups/index.ts';
 import { borderOf, insideCountry } from './borders.ts';
-import { BOARD_FILTERS, boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedByRing, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { BOARD_FILTERS, boardEvents, booksOf, deleteBook, editBook, filledRings, finishBook, finishedByRing, finishedCounts, mapBooks, ownBook, parseCursor, placePin, profileBooks, setCover, startBook, suggestions, unfinishBook } from './db/books.ts';
+import { cover, coverRoutes, coverToKeep, type CoverRouteOptions } from './cover-routes.ts';
+import { dropCover, sharedCover } from './db/covers.ts';
 import { hasUnseen, markSeen } from './db/seen.ts';
 import {
   addComment,
@@ -31,7 +33,7 @@ import { sharedList, takeStarted, wantedBy } from './db/reading-list.ts';
 import { readingListRoutes } from './reading-list-routes.ts';
 import { COVER_REQUEST, isAllowedCover, normalIsbn, searchBooks, type Fetch, type Found } from './sources.ts';
 
-export interface BookRouteOptions {
+export interface BookRouteOptions extends CoverRouteOptions {
   readonly fetch: Fetch;
   /** FR-BOOK-002: searches per address and minute; covers are asked more often. */
   readonly searchesPerMinute: number;
@@ -102,6 +104,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   const me = (request: { actorId?: string | null }) => request.actorId ?? '';
 
   readingListRoutes(scope, ctx);
+  coverRoutes(scope, ctx, options);
 
   // FR-MAP-005: the countries each ring offers; names come from the browser.
   scope.get('/regions', { config: { permission: 'signedIn', audit: false } }, async () => ({ rings: RINGS, countries: COUNTRIES }));
@@ -167,7 +170,8 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         body: z.strictObject({
           title: text(LIMITS.title),
           author: text(LIMITS.author, { min: 0 }).optional(),
-          coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
+          // FR-BOOK-018: null when none is wanted, also not a photo from one's groups.
+          coverUrl: cover.nullable().optional(),
           ring,
           country: z.string().regex(/^[A-Z]{2}$/),
           // FR-BOOK-017: left out when the book services know it; asked of the reader when they do not.
@@ -182,18 +186,19 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       },
     },
     async (request, reply) => {
-      const body = request.body as { title: string; author?: string; coverUrl?: string; ring: Ring; country: string; pages?: number; isbn?: string; listEntry?: string; finished?: { rating?: number; review?: string } };
+      const body = request.body as { title: string; author?: string; coverUrl?: string | null; ring: Ring; country: string; pages?: number; isbn?: string; listEntry?: string; finished?: { rating?: number; review?: string } };
       // FR-MAP-005: a country within the ring's continent.
       if (!isCountryOf(body.ring, body.country)) return reply.code(400).send({ error: 'invalid_input' });
       const named = { title: body.title, author: body.author || null, isbn: body.isbn === undefined ? null : normalIsbn(body.isbn) };
       const count = body.pages ?? (options.search ? (await detailsOf(ctx.db, named, options.fetch)).pages : undefined);
       if (count === undefined) return reply.code(422).send({ error: 'pages_needed' });
       const { finished } = body;
+      const coverUrl = await coverToKeep(ctx.db, me(request), named, body.coverUrl);
       const book = await withTransaction(ctx.db, async (tx) => {
         const added = await startBook(
           tx,
           me(request),
-          { ...named, coverUrl: body.coverUrl ?? null, ring: body.ring, country: body.country, pages: count },
+          { ...named, coverUrl, ring: body.ring, country: body.country, pages: count },
           finished ? { rating: finished.rating ?? null, review: finished.review ?? null } : null,
         );
         await takeStarted(tx, me(request), named, body.listEntry ?? null);
@@ -218,7 +223,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
     title: text(LIMITS.title),
     author: text(LIMITS.author, { min: 0 }).optional(),
     isbn: z.string().max(17).refine((v) => normalIsbn(v) !== null, 'Not an ISBN.').optional(),
-    coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').optional(),
+    coverUrl: cover.optional(),
   };
   type Named = { title: string; author?: string; isbn?: string; coverUrl?: string };
   const toNamed = (q: Named): NamedBook => ({ title: q.title, author: q.author || null, isbn: q.isbn === undefined ? null : normalIsbn(q.isbn), coverUrl: q.coverUrl ?? null });
@@ -269,10 +274,12 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
   // was found). The services see the ISBN or title and author only, never who asks.
   const showDetails = async (request: FastifyRequest, reply: FastifyReply, of: { bookId: string } | NamedBook) => {
     const viewer = me(request);
-    const page = await bookPage(ctx.db, of, viewer, await peopleOf(ctx.db, viewer, null), []);
+    const visible = await peopleOf(ctx.db, viewer, null);
+    const page = await bookPage(ctx.db, of, viewer, visible, []);
     if (!page) return reply.code(404).send(notFound);
-    if (!options.search) return { details: {} };
-    return { details: await detailsOf(ctx.db, page, options.fetch) };
+    // FR-BOOK-018: a photo someone in the viewer's groups has of its cover, where it has none.
+    const [coverUrl, details] = await Promise.all([page.coverUrl ? null : sharedCover(ctx.db, page, visible), options.search ? detailsOf(ctx.db, page, options.fetch) : {}]);
+    return { details, coverUrl };
   };
   const detailsLimit = { permission: 'signedIn' as const, audit: false as const, rateLimit: { max: options.searchesPerMinute, timeWindow: 60_000 } };
   scope.get('/:bookId/details', { config: detailsLimit, schema: { params: z.strictObject({ bookId: id }) } }, async (request, reply) =>
@@ -333,7 +340,7 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
         body: z.strictObject({
           title: text(LIMITS.title),
           author: text(LIMITS.author).nullable(),
-          coverUrl: z.string().max(300).refine(isAllowedCover, 'Not an allowed cover.').nullable(),
+          coverUrl: cover.nullable(),
           ring,
           country: z.string().regex(/^[A-Z]{2}$/).nullable(),
           pages: pages.optional(),
@@ -351,8 +358,28 @@ export function bookRoutes(scope: FastifyInstance, ctx: ModuleContext, options: 
       // FR-BOOK-016: only a book added before the country was required may stay without one.
       if (body.country === null && current.country !== null) return reply.code(400).send({ error: 'invalid_input' });
       if (current.status !== 'finished' && (body.rating !== null || body.review !== null)) return reply.code(400).send({ error: 'invalid_input' });
-      const book = await editBook(ctx.db, me(request), bookId, body);
+      // FR-BOOK-018: the cover it has may stay, also when its photo is gone.
+      const coverUrl = body.coverUrl === current.coverUrl ? current.coverUrl : await coverToKeep(ctx.db, me(request), { title: body.title, author: body.author, isbn: current.isbn }, body.coverUrl);
+      const book = await editBook(ctx.db, me(request), bookId, { ...body, coverUrl });
+      if (coverUrl !== current.coverUrl) await dropCover(ctx.db, current.coverUrl);
       return book ? { book } : reply.code(404).send(notFound);
+    },
+  );
+
+  // FR-BOOK-018: a photo as the cover of one's own book, from its page; null takes the cover away.
+  scope.put(
+    '/:bookId/cover',
+    {
+      config: { permission: 'signedIn', audit: { action: 'books.cover.set', target: 'bookId' } },
+      schema: { params: bookParams, body: z.strictObject({ coverUrl: cover.nullable() }) },
+    },
+    async (request, reply) => {
+      const { bookId } = request.params as { bookId: string };
+      const book = await ownBook(ctx.db, me(request), bookId);
+      if (!book) return reply.code(404).send(notFound);
+      const coverUrl = await coverToKeep(ctx.db, me(request), book, (request.body as { coverUrl: string | null }).coverUrl);
+      await setCover(ctx.db, me(request), bookId, coverUrl);
+      return { coverUrl };
     },
   );
 

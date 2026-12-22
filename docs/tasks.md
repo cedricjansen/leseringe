@@ -81,6 +81,6 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 | T63 | Every text reviewed for plain wording in all languages; Icelandic as a fourth language | NFR-I18N-004, NFR-I18N-005 | T40 | done |
 | T64 | A tap on the season's rings on the Group tab drops them again | FR-PROF-006 | T50 | done |
 | T65 | A tap on someone's photo opens their profile, everywhere but on the map's pins | FR-PROF-007 | T62 | done |
-| T66 | Photograph a book's cover when the services have none (mockup first) | FR-BOOK-018 | T65 | todo |
+| T66 | Photograph a book's cover when the services have none | FR-BOOK-018 | T65 | done |
 | T51 | Proposed: scan a book's front and back to create its entry, with a trace-and-morph animation; photos thrown away; service still to be chosen by the owner (mockup first, after the M1 release) | FR-BOOK-015 | T38, T15 | proposed |
 | T19 | Push notifications: started, finished, reactions; switched on per device, chosen per person | FR-NOTIF-001 | T12 | done |

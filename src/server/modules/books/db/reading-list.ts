@@ -1,6 +1,7 @@
 import { isUuid } from '../../../core/db/ids.ts';
 import type { Queryable } from '../../../core/db/pool.ts';
 import type { Ring } from '../regions.ts';
+import { dropCover } from './covers.ts';
 import { SAME_BOOK } from './pages.ts';
 
 interface Person {
@@ -141,8 +142,9 @@ export async function tickOff(db: Queryable, userId: string, entryId: string, re
 
 export async function removeFromList(db: Queryable, userId: string, entryId: string): Promise<boolean> {
   if (!isUuid(userId) || !isUuid(entryId)) return false;
-  const { rowCount } = await db.query('DELETE FROM reading_list WHERE id = $1 AND user_id = $2', [entryId, userId]);
-  return rowCount === 1;
+  const { rows } = await db.query<{ cover_url: string | null }>('DELETE FROM reading_list WHERE id = $1 AND user_id = $2 RETURNING cover_url', [entryId, userId]);
+  await dropCover(db, rows[0]?.cover_url);
+  return rows.length === 1;
 }
 
 /** FR-LIST-004: a book was started: it leaves the list, also when its title was changed while starting it. */
@@ -152,9 +154,10 @@ export async function takeStarted(
   book: { readonly title: string; readonly author: string | null; readonly isbn: string | null },
   entryId: string | null,
 ): Promise<void> {
-  await db.query(
+  const { rows } = await db.query<{ cover_url: string | null }>(
     `DELETE FROM reading_list b USING (SELECT $2::text AS title, $3::text AS author, $4::text AS isbn) x
-      WHERE b.user_id = $1 AND (b.id = $5::uuid OR (b.read_at IS NULL AND ${SAME_BOOK}))`,
+      WHERE b.user_id = $1 AND (b.id = $5::uuid OR (b.read_at IS NULL AND ${SAME_BOOK})) RETURNING b.cover_url`,
     [userId, book.title, book.author, book.isbn, entryId],
   );
+  for (const row of rows) await dropCover(db, row.cover_url);
 }

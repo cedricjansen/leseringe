@@ -12,6 +12,9 @@ import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
+import { CoverPhoto } from './CoverPhoto.tsx';
+import { booksChanged } from './data.ts';
+import { showToast } from '../../core/toast.tsx';
 import { Bookmark } from './Bookmark.tsx';
 import { flagOf } from './countries.ts';
 import { Thread } from './Comments.tsx';
@@ -90,6 +93,16 @@ export function BookPage({ book, back }: BookPageProps) {
   const [more, setMore] = useState(false);
   // NFR-UX-009: a pull to refresh asks for the page again (the details change seldom).
   const refresh = useRefresh();
+  const [changes, setChanges] = useState(0);
+  const changeCover = async (bookId: string, coverUrl: string | null) => {
+    const result = await api('PUT', `books/${bookId}/cover`, { coverUrl }).catch(() => null);
+    if (!result?.ok) {
+      showToast(t('books.cover.failed'));
+      return;
+    }
+    setChanges((n) => n + 1);
+    booksChanged();
+  };
 
   // The addresses, not the book object, decide when to ask again.
   const pageUrl = group === null ? null : source(book, 'page', group);
@@ -107,7 +120,7 @@ export function BookPage({ book, back }: BookPageProps) {
     return () => {
       current = false;
     };
-  }, [pageUrl, refresh]);
+  }, [pageUrl, refresh, changes]);
 
   // FR-PAGE-002: the details come from the book services, after the page itself.
   useEffect(() => {
@@ -161,7 +174,12 @@ export function BookPage({ book, back }: BookPageProps) {
       {page && (
         <>
           <section className="book-head" aria-label={page.title}>
-            <BookCover title={page.title} coverUrl={page.coverUrl} large />
+            {/* FR-BOOK-018: one's own book can have a photo as its cover, also in place of one it has. */}
+            {page.mine ? (
+              <CoverPhoto title={page.title} ring={null} coverUrl={page.coverUrl} large onChange={(coverUrl) => void changeCover(page.mine?.bookId ?? '', coverUrl)} />
+            ) : (
+              <BookCover title={page.title} coverUrl={page.coverUrl} large />
+            )}
             <h2>{page.title}</h2>
             {page.author && <p className="sub">{page.author}</p>}
             <p className="book-rating">

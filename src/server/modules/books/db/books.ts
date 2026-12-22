@@ -2,6 +2,7 @@ import { isUuid } from '../../../core/db/ids.ts';
 import type { Queryable } from '../../../core/db/pool.ts';
 import type { Ring } from '../regions.ts';
 import { seasonOf } from '../seasons.ts';
+import { dropCover } from './covers.ts';
 import { MILESTONES_OF_PEOPLE, type MilestoneKind } from './milestones.ts';
 
 export interface Book {
@@ -161,6 +162,15 @@ export async function editBook(db: Queryable, userId: string, bookId: string, bo
   return rows[0] ? toBook(rows[0]) : undefined;
 }
 
+/** FR-BOOK-018: another cover for one's own book, or none; the photo it had goes if nobody else uses it. */
+export async function setCover(db: Queryable, userId: string, bookId: string, cover: string | null): Promise<boolean> {
+  const before = await ownBook(db, userId, bookId);
+  if (!before) return false;
+  await db.query('UPDATE books SET cover_url = $3, updated_at = now() WHERE id = $1 AND user_id = $2', [bookId, userId, cover]);
+  await dropCover(db, before.coverUrl);
+  return true;
+}
+
 /** A pin's place on the map, [longitude, latitude]. */
 export type Pin = readonly [number, number];
 
@@ -177,8 +187,9 @@ export async function placePin(db: Queryable, userId: string, bookId: string, pi
 /** FR-BOOK-008: gone for good. False if it was not the user's book. */
 export async function deleteBook(db: Queryable, userId: string, bookId: string): Promise<boolean> {
   if (!isUuid(userId) || !isUuid(bookId)) return false;
-  const { rowCount } = await db.query('DELETE FROM books WHERE id = $1 AND user_id = $2', [bookId, userId]);
-  return rowCount === 1;
+  const { rows } = await db.query<{ cover_url: string | null }>('DELETE FROM books WHERE id = $1 AND user_id = $2 RETURNING cover_url', [bookId, userId]);
+  await dropCover(db, rows[0]?.cover_url);
+  return rows.length === 1;
 }
 
 /**

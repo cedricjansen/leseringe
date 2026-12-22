@@ -212,6 +212,22 @@ then shows wherever they appear (board, group, map pins), and their initial with
   them, and are shown only to their owner and people sharing a group with them.
 - Settings: `maxUploadMegabytes` (8), `uploadsPerHour` per address (20).
 
+## Photographed covers
+
+Where the book services have no cover, or a wrong one, a reader can photograph their own book
+(FR-BOOK-018, part of the `books` module): the camera badge on the cover, when adding a book
+without a cover, when editing one, and on the page of one's own book.
+
+- The phone straightens the photo between the four corners the reader sets and sends only that
+  cut-out. The server checks and re-encodes it like a profile photo, at 480 × 720 px, without
+  location or other metadata.
+- Photos are stored in the table `cover_photos`; a book names its photo as `photo:<id>`. They are
+  shown only to people who may see a book or list entry with it. Someone in the reader's groups who adds the
+  same book without a cover gets the photo too.
+- A photo is deleted with the last book using it, and always with the account of the person who
+  took it. One taken for a book that was never added goes after a day.
+- Settings: `maxUploadMegabytes` (8), `coverPhotosPerHour` per address (40).
+
 ## Deleting an account
 
 Everyone can delete their own account at the bottom of the Me screen (FR-ACC-001), after a

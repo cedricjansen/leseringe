@@ -85,6 +85,8 @@ export interface NewEntry {
   readonly title: string;
   readonly author: string | null;
   readonly coverUrl?: string | null;
+  /** FR-BOOK-018: no cover is wanted, also not a photo from one's groups. */
+  readonly noCover?: boolean;
   readonly isbn?: string | null;
   readonly ring?: string | null;
   readonly country?: string | null;
@@ -100,7 +102,7 @@ export async function addToList(entry: NewEntry): Promise<{ readonly id: string 
   const { title, author, coverUrl, isbn, ring, country, pages, note, from } = entry;
   const kept = { title, author, coverUrl, isbn, ring, country, pages, note, from };
   const known = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== null && value !== undefined && value !== ''));
-  const result = await api<{ error?: string; id: string }>('POST', 'books/list', known).catch(() => null);
+  const result = await api<{ error?: string; id: string }>('POST', 'books/list', entry.noCover ? { ...known, coverUrl: null } : known).catch(() => null);
   if (!result?.ok) return result?.data.error === 'list_full' ? 'full' : 'failed';
   await load();
   return { id: result.data.id };
