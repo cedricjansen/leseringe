@@ -42,6 +42,7 @@ describe('migrations', () => {
       '20261220240000_milestone_entries',
       '20261221090000_spanish',
       '20261222120000_book_pages',
+      '20261222180000_reading_list',
     ]);
     expect(await tables()).toEqual([
       'app_roles',
@@ -63,6 +64,7 @@ describe('migrations', () => {
       'photos',
       'push_subscriptions',
       'reactions',
+      'reading_list',
       'schema_migrations',
       'sessions',
       'user_app_roles',
@@ -76,8 +78,8 @@ describe('migrations', () => {
 
   it('can be rolled back completely and applied again', async () => {
     const down = await migrate(database.url, 'down', 100);
-    expect(down).toHaveLength(21);
+    expect(down).toHaveLength(22);
     expect(await tables()).toEqual(['schema_migrations']);
-    expect(await migrate(database.url)).toHaveLength(21);
+    expect(await migrate(database.url)).toHaveLength(22);
   });
 });

@@ -90,8 +90,8 @@ test('FR-BOOK-003, FR-BOOK-016, FR-BOOK-017, FR-RING-001: a book of one\'s own, 
   await page.getByLabel('Pages', { exact: true }).fill('63a7');
   await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('637');
   await page.getByRole('button', { name: 'Start reading' }).click();
-  await expect(page.getByText('“Kafka am Strand” is on your list now.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('main').getByText('Reading now')).toBeVisible();
+  await expect(page.getByText('“Kafka am Strand” is in “Reading now”.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('main').getByText('Reading now', { exact: true })).toBeVisible();
   await expect(page.getByText('Asia', { exact: true })).toBeVisible();
 });
 
@@ -108,7 +108,7 @@ test('FR-BOOK-002, FR-BOOK-005: search prefills the book; two books are read at 
   await choose(page, 'Germany');
   await page.getByLabel('Pages', { exact: true }).fill('1000');
   await page.getByRole('button', { name: 'Start reading' }).click();
-  await expect(page.getByText('“Der Schwarm” is on your list now.', { exact: false })).toBeVisible();
+  await expect(page.getByText('“Der Schwarm” is in “Reading now”.', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Book not found? Add your own' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Half of a Yellow Sun');
@@ -176,8 +176,8 @@ test('FR-BOOK-009, FR-BOOK-010, FR-BOOK-014: glass search field, ISBN and DOI re
   await expect(page.getByText('2 results')).toBeVisible();
   const rows = page.locator('.result-row');
   await expect(rows.nth(0)).toContainText('Chimamanda Ngozi Adichie · 2013');
-  await expect(rows.nth(0)).toContainText('On your list');
-  await expect(rows.nth(1)).not.toContainText('On your list');
+  await expect(rows.nth(0)).toContainText('Already in your books');
+  await expect(rows.nth(1)).not.toContainText('Already in your books');
   await expect(page.getByRole('region', { name: 'Read in your groups' })).toHaveCount(0);
 
   // FR-BOOK-010: an ISBN with hyphens is recognised and looked up; a wrong check digit is named and asks nothing.
@@ -224,7 +224,7 @@ test('FR-MAP-005: countries grouped by ring; choosing one also chooses its ring'
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeDisabled();
   await choose(page, 'Japan');
   await page.getByRole('button', { name: 'Start reading' }).click();
-  await expect(page.getByText('is on your list now', { exact: false })).toBeVisible();
+  await expect(page.getByText('is in “Reading now”', { exact: false })).toBeVisible();
 });
 
 test('FR-BOOK-002, NFR-UX-003: result shapes while searching; earlier results stay until new ones arrive', async ({ page }) => {

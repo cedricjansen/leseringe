@@ -7,7 +7,7 @@ import type { Ring } from '../regions.ts';
  * spaces and punctuation are left out. `b` is the table alias compared with the page's book `x`.
  */
 const cleaned = (column: string) => `regexp_replace(lower(coalesce(${column}, '')), '[[:space:][:punct:]]+', '', 'g')`;
-const SAME_BOOK = `((x.isbn IS NOT NULL AND b.isbn = x.isbn)
+export const SAME_BOOK = `((x.isbn IS NOT NULL AND b.isbn = x.isbn)
    OR (${cleaned('b.title')} = ${cleaned('x.title')} AND ${cleaned('b.author')} = ${cleaned('x.author')}))`;
 
 /** FR-PAGE-004: someone who reads or has read the book. */

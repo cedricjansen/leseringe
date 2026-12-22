@@ -117,7 +117,7 @@ test('FR-STATUS-003: "What\'s next?" on Me offers what the group finished and op
   await page.goto('/me');
   const next = page.getByRole('region', { name: "What's next?" });
   await expect(next.getByRole('button')).toHaveText([/Momo/, /Pachinko/, 'Find a book']);
-  await expect(page.getByRole('main').getByText('Reading now')).toHaveCount(0);
+  await expect(page.getByRole('main').getByText('Reading now', { exact: true })).toHaveCount(0);
   await next.getByRole('button', { name: /Momo/ }).click();
   await expect(page).toHaveURL(/\/add$/);
   await expect(page.getByRole('main').locator('b', { hasText: 'Momo' })).toBeVisible();

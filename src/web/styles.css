@@ -5357,3 +5357,233 @@ ul.mention-list button:active {
 .cover-item.awaited .cover {
   visibility: hidden;
 }
+
+/* FR-LIST-002: a short message above the tab bar, with "Undo". */
+.toast-line {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--dock) + 84px);
+  /* Below a sheet, which would otherwise be covered. */
+  z-index: 29;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.with-status .toast-line {
+  bottom: calc(var(--dock) + 148px);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #2c2c2ef2;
+  color: #fff;
+  font-size: 15px;
+  box-shadow: 0 8px 30px #0005;
+  pointer-events: auto;
+  animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.toast button {
+  min-height: 44px;
+  margin: 0 -8px 0 10px;
+  padding: 0 8px;
+  color: #6cb8ff;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* FR-LIST-001: "Up next": one book of the reading list, the next ones behind it. */
+.title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.title-row .section-title {
+  flex: 1;
+}
+
+.title-row .link {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.up-next {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.up-next .grow {
+  min-width: 0;
+}
+
+.deck {
+  position: relative;
+  flex: none;
+  width: 124px;
+  height: 150px;
+}
+
+.deck .cover,
+.up-next .bone.cover {
+  width: 98px;
+  height: 145px;
+}
+
+.deck .cover.made,
+.reel .cover.made {
+  padding: 12px 8px;
+  font-size: 14px;
+}
+
+.deck > * {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  transform-origin: 50% 100%;
+}
+
+.deck > .cover {
+  transform: translate(9px, 2px) rotate(3.5deg);
+  filter: brightness(0.85);
+}
+
+/* With two behind, the first is the farther one. */
+.deck > .cover:nth-last-child(3) {
+  transform: translate(18px, 4px) rotate(7deg);
+  filter: brightness(0.7);
+}
+
+.deck-top {
+  display: block;
+  animation: deal 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes deal {
+  from {
+    transform: translate(18px, 4px) rotate(7deg);
+  }
+}
+
+.two {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.up-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.up-next-actions .primary {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 22px;
+}
+
+.up-next-actions .chip {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.entry-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.entry-hint .dot {
+  flex: none;
+}
+
+/* FR-LIST-005: the round box that ticks a book off. */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 60px;
+  margin-right: -14px;
+}
+
+.tick i {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--dot);
+  border-radius: 50%;
+}
+
+.tick:active i {
+  background: var(--tint);
+  border-color: var(--tint);
+}
+
+/* FR-LIST-003: "Reading now" or "For later" on the Add form. */
+.segmented.when button {
+  min-height: 40px;
+  font-size: 15px;
+}
+
+.keep-words {
+  margin-top: 14px;
+}
+
+.keep-words b,
+.sheet .row b {
+  display: block;
+}
+
+.sheet .chosen + .field,
+.sheet .sub + .list {
+  margin-top: 14px;
+}
+
+.sheet .primary + .list {
+  margin-top: 12px;
+}
+
+/* FR-LIST-007: the covers that run past until one stays in the middle. */
+.reel {
+  overflow: hidden;
+  margin: 0 -18px;
+  padding: 8px 0 14px;
+  mask-image: linear-gradient(90deg, #0000, #000 30%, #000 70%, #0000);
+}
+
+.reel > div {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  padding-left: calc(50% - 55px);
+}
+
+.reel .cover {
+  width: 110px;
+  height: 163px;
+}
+
+.picked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 72px;
+  text-align: center;
+}

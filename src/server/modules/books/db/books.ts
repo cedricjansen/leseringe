@@ -70,11 +70,18 @@ export interface NewBook {
   readonly pages?: number | null;
 }
 
-/** FR-BOOK-001: a book the user starts reading now. Values are checked by the route. */
-export async function startBook(db: Queryable, userId: string, book: NewBook): Promise<Book> {
+/** FR-BOOK-006: stars and review of a finished book. */
+export interface Finish {
+  readonly rating: number | null;
+  readonly review: string | null;
+}
+
+/** FR-BOOK-001: a book the user starts reading now, or (FR-LIST-005) one read already, finished at once. Values are checked by the route. */
+export async function startBook(db: Queryable, userId: string, book: NewBook, finish: Finish | null = null): Promise<Book> {
   const { rows } = await db.query<BookRow>(
-    `INSERT INTO books (user_id, title, author, cover_url, ring, country, isbn, pages) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${COLUMNS}`,
-    [userId, book.title, book.author, book.coverUrl, book.ring, book.country, book.isbn ?? null, book.pages ?? null],
+    `INSERT INTO books (user_id, title, author, cover_url, ring, country, isbn, pages, status, finished_at, rating, review)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9::boolean THEN 'finished' ELSE 'started' END, CASE WHEN $9::boolean THEN now() END, $10, $11) RETURNING ${COLUMNS}`,
+    [userId, book.title, book.author, book.coverUrl, book.ring, book.country, book.isbn ?? null, book.pages ?? null, finish !== null, finish?.rating ?? null, finish?.review ?? null],
   );
   const row = rows[0];
   if (!row) throw new Error('Book not saved.');
@@ -100,7 +107,7 @@ export async function finishBook(
   db: Queryable,
   userId: string,
   bookId: string,
-  finish: { readonly rating: number | null; readonly review: string | null },
+  finish: Finish,
 ): Promise<Book | undefined> {
   if (!isUuid(userId) || !isUuid(bookId)) return undefined;
   const { rows } = await db.query<BookRow>(
@@ -312,7 +319,9 @@ export async function boardEvents(
   const { rows } = await db.query<BoardRow>(
     `WITH ${MILESTONES_OF_PEOPLE},
      events AS (
-       SELECT id AS book_id, 'started' AS kind, started_at AS at, NULL::int AS place FROM books WHERE user_id = ANY($1::uuid[])
+       SELECT id AS book_id, 'started' AS kind, started_at AS at, NULL::int AS place FROM books
+        -- FR-LIST-005: a book added as read already was never started here.
+        WHERE user_id = ANY($1::uuid[]) AND started_at IS DISTINCT FROM finished_at
        UNION ALL
        SELECT id, 'finished', finished_at, NULL FROM books WHERE user_id = ANY($1::uuid[]) AND status = 'finished'
        UNION ALL
