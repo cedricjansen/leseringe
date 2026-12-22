@@ -8,6 +8,7 @@ import { Avatar } from '../../core/avatar.tsx';
 import { Sheet } from '../../core/Sheet.tsx';
 import { NavBar } from '../../core/NavBar.tsx';
 import { RowIcon } from '../../core/icons.tsx';
+import { EmailPage } from './EmailPage.tsx';
 import { NewPassword, newPasswordReady } from './NewPassword.tsx';
 import { addPasskey, passkeysSupported } from './passkey.ts';
 
@@ -152,11 +153,14 @@ export function AccountSection() {
           </Skeleton>
         )}
         {account?.email && (
-          <div className="row">
+          <button type="button" className="row" onClick={() => pages.open(<EmailPage current={account.email ?? ''} />)}>
             <RowIcon name="email" />
             <span className="row-label">{t('auth.email')}</span>
             <span className="row-value one end">{account.email}</span>
-          </div>
+            <span className="chevron-right sub" aria-hidden="true">
+              ›
+            </span>
+          </button>
         )}
         {account?.password && (
           <button type="button" className="row" onClick={() => pages.open(<PasswordPage />)}>

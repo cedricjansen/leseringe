@@ -123,6 +123,6 @@ export const authModule = defineModule({
     const { auth, secrets } = authFor(ctx);
     authRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds });
     methodRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits });
-    accountRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, appAdmin: APP_ADMIN });
+    accountRoutes(scope, ctx as never, { auth, secrets, limits: ctx.settings.limits, codeCooldownSeconds: ctx.settings.codeCooldownSeconds, appAdmin: APP_ADMIN });
   },
 });

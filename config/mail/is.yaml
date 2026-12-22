@@ -35,3 +35,23 @@ account-exists:
 
     Skráðu þig inn með lykilorðinu þínu á {{appUrl}}. Ef þú manst það ekki skaltu velja „Gleymt lykilorð?“ þar til að velja nýtt.
   footer: Ef þetta varst ekki þú geturðu hunsað þennan póst. Aðgangurinn þinn breytist ekki.
+
+# Á nýja netfangið þegar einhver breytir sínu. Gildi: {{code}}, {{minutes}}
+change-code:
+  subject: "{{code}} er kóðinn fyrir nýja netfangið þitt"
+  heading: Staðfestu nýja netfangið
+  body: |
+    Sláðu inn þennan kóða til að nota þetta netfang fyrir {{appName}} héðan í frá:
+
+    {{code}}
+
+    Kóðinn gildir í {{minutes}} mínútur og virkar einu sinni.
+  footer: Ef þú baðst ekki um þetta geturðu hunsað þennan póst. Enginn getur notað netfangið þitt án kóðans.
+
+# Á gamla og nýja netfangið þegar því hefur verið breytt. Engin gildi.
+email-changed:
+  subject: "Netfanginu þínu hjá {{appName}} var breytt"
+  heading: Netfanginu þínu var breytt
+  body: |
+    Netfangi aðgangsins þíns að {{appName}} var rétt í þessu breytt. Skráðu þig héðan í frá inn með því nýja. Lykilorðið og aðgangslyklarnir breytast ekki.
+  footer: "Ef þetta varst ekki þú skaltu strax láta þann sem rekur {{appName}} vita."

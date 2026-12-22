@@ -80,7 +80,7 @@ const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null, access
 /** Codes: six digits, valid ten minutes, three tries, stored only hashed (FR-AUTH-001, NFR-SEC-007, NFR-SEC-016). */
 export const CODE = { length: 6, minutes: 10, attempts: 3 } as const;
 
-/** Whom a code is for. Set by the route that asks for a code, read where the mail is sent. */
+/** Whom a code is for. Set by the route that asks for a code or uses it, read where the mail is sent or the address stored. */
 export interface CodeRecipient {
   readonly email: string;
   readonly language: string;
@@ -202,6 +202,16 @@ export function createAuth(options: AuthOptions) {
             }
           },
         },
+        update: {
+          // FR-ACC-008, NFR-SEC-017: a changed address is stored encrypted in the same statement as
+          // its hash, so the two always belong together.
+          before: async (user) => {
+            if (user.email === undefined) return;
+            const to = recipient.getStore();
+            if (!to || emailLookup(to.email, options.secrets.emailHashKey) !== user.email) return false;
+            return { data: { ...user, emailEncrypted: await encryptEmail(to.email, options.secrets.emailKey) } };
+          },
+        },
       },
       account: {
         create: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
@@ -253,11 +263,13 @@ export function createAuth(options: AuthOptions) {
         allowedAttempts: CODE.attempts,
         storeOTP: 'hashed',
         disableSignUp: false,
+        // FR-ACC-008: the code goes to the new address (account-routes.ts).
+        changeEmail: { enabled: true },
         sendVerificationOTP: async ({ email, otp, type }) => {
           const to = recipient.getStore();
           // Only the route that asked for this code knows the address; it must match the hash.
           if (!to || emailLookup(to.email, options.secrets.emailHashKey) !== email) return;
-          const template = type === 'forget-password' ? 'reset-code' : 'sign-up-code';
+          const template = type === 'forget-password' ? 'reset-code' : type === 'change-email' ? 'change-code' : 'sign-up-code';
           // Not awaited, so answers take the same time whether or not a mail is sent.
           void options.mailer
             .send(to.email, template, to.language, { code: otp, minutes: CODE.minutes })
@@ -270,7 +282,7 @@ export function createAuth(options: AuthOptions) {
   return {
     api: auth.api,
     context: () => auth.$context,
-    /** Runs a request for a code with the address the code goes to. */
+    /** Runs a request with the address its code goes to. */
     forRecipient: <T>(to: CodeRecipient, run: () => Promise<T>) => recipient.run(to, run),
     cookieName: `${options.secureCookies ? '__Secure-' : ''}or.session_token`,
     google: google !== undefined,

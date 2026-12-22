@@ -5,6 +5,7 @@ import { clearInvitation, clearReturnedError, peekReturnedError, type Invitation
 import { LanguagePicker } from '../../core/LanguagePicker.tsx';
 import { Logo } from '../../core/Logo.tsx';
 import { CodeInput } from './CodeInput.tsx';
+import { formatWait, useWait } from './wait.ts';
 import { GoogleLogo } from './GoogleLogo.tsx';
 import { addPasskey, passkeysSupported, signInWithPasskey } from './passkey.ts';
 import { directionBetween, transition } from '../../core/transition.ts';
@@ -36,11 +37,6 @@ export function googleErrorKey(error: string | null): string | null {
 /** The answer to a request for a code. */
 interface Sent {
   readonly retryAfter?: number;
-}
-
-/** "1:45" for 105 seconds. */
-export function formatWait(seconds: number): string {
-  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 /** The message key for an answer the server refused. */
@@ -102,20 +98,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
   const passkeys = passkeysSupported();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // NFR-SEC-007: when the next code may be asked for, as the server says.
-  const [waitUntil, setWaitUntil] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  const waitSeconds = Math.max(0, Math.ceil((waitUntil - now) / 1000));
-
-  useEffect(() => {
-    if (waitUntil <= Date.now()) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [waitUntil]);
-  const startWait = (seconds: number | undefined) => {
-    setNow(Date.now());
-    setWaitUntil(Date.now() + (seconds ?? 0) * 1000);
-  };
+  const { waitSeconds, startWait } = useWait();
 
   const go = (next: Step) =>
     transition(directionBetween(DEPTH[step], DEPTH[next]), () => {
@@ -125,7 +108,7 @@ export function AuthScreen({ invitation, google, onSignedIn }: SignInProps) {
       if (next === 'signIn' || next === 'signUp' || next === 'forgot' || next === 'details') {
         setPassword('');
         setRepeat('');
-        setWaitUntil(0);
+        startWait(0);
       }
       setStep(next);
     });
