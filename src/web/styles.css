@@ -4678,9 +4678,10 @@ ul.mention-list button:active {
 .now-reading {
   display: flex;
   gap: 16px;
-  margin: 0 -16px;
-  padding: 2px 16px 4px;
-  overflow-x: auto;
+  /* Room below for the bookmark's touch area, or the row could be moved up and down too. */
+  margin: 0 -16px -10px;
+  padding: 2px 16px 14px;
+  overflow: auto hidden;
   scrollbar-width: none;
   list-style: none;
 }
