@@ -1,4 +1,4 @@
-import { Avatar } from '../../core/avatar.tsx';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useState } from 'react';
 import { HeartPop, Reactions, type Reaction } from './Reactions.tsx';
@@ -65,7 +65,7 @@ export function MilestoneCard({
           <h3>{title}</h3>
           {/* About the rings only, not the book (owner's decision). */}
           <p className="milestone-sub">
-            <Avatar user={user} />
+            <PersonPhoto user={user} />
             <span>{kind === 'rings' ? t('books.milestone.ringsSub', { season }) : t('books.milestone.ringSub', { ring, season })}</span>
           </p>
         </div>

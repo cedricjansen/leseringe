@@ -7,7 +7,8 @@ import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
 import type { BookPageProps } from '../../core/module.ts';
 import { NavBar } from '../../core/NavBar.tsx';
-import type { BookRef } from '../../core/navigate.ts';
+import { openPerson, type BookRef } from '../../core/navigate.ts';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
 import { Bone, BoneList, Skeleton } from '../../core/Skeleton.tsx';
 import { BookCover } from './BookCover.tsx';
@@ -86,7 +87,6 @@ export function BookPage({ book, back }: BookPageProps) {
   const [page, setPage] = useState<Page | null>(null);
   const [failed, setFailed] = useState(false);
   const [details, setDetails] = useState<Details | null>(null);
-  const [opened, setOpened] = useState<Reader['user'] | null>(null);
   const [more, setMore] = useState(false);
   // NFR-UX-009: a pull to refresh asks for the page again (the details change seldom).
   const refresh = useRefresh();
@@ -122,18 +122,8 @@ export function BookPage({ book, back }: BookPageProps) {
 
   const title = page?.title ?? ('title' in book ? book.title : '');
 
-  // FR-PAGE-004: a reader's profile, opened from the page.
-  if (opened && person) {
-    return (
-      <div className="book-page">
-        <NavBar back={{ label: title, onClick: () => setOpened(null) }} title={opened.displayName} />
-        <div className="person-head">
-          <Avatar user={opened} size="large" />
-        </div>
-        <person.Profile userId={opened.id} />
-      </div>
-    );
-  }
+  // FR-PAGE-004, FR-PROF-007: a reader's profile opens over the page.
+  const onPerson = (who: Reader['user']) => openPerson(who, title);
 
   const average = page?.rating ? page.rating.average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const facts: [string, string][] = details
@@ -215,7 +205,7 @@ export function BookPage({ book, back }: BookPageProps) {
                 const you = reader.user.id === user.id;
                 const inner = (
                   <>
-                    <Avatar user={reader.user} />
+                    {you ? <PersonPhoto user={reader.user} /> : <Avatar user={reader.user} />}
                     <span className="grow">
                       <b>{you ? t('books.page.you', { name: reader.user.displayName }) : reader.user.displayName}</b>
                       <span className="sub">
@@ -233,7 +223,7 @@ export function BookPage({ book, back }: BookPageProps) {
                   </>
                 );
                 return person && !you ? (
-                  <button key={reader.bookId} type="button" className="row reader" onClick={() => setOpened(reader.user)}>
+                  <button key={reader.bookId} type="button" className="row reader" onClick={() => onPerson(reader.user)}>
                     {inner}
                   </button>
                 ) : (
@@ -260,7 +250,7 @@ export function BookPage({ book, back }: BookPageProps) {
                           what: t(`books.comments.${kind}`),
                         })}
                       </p>
-                      <Thread bookId={reader.bookId} kind={kind} all {...(person ? { onPerson: setOpened } : {})} />
+                      <Thread bookId={reader.bookId} kind={kind} all {...(person ? { onPerson } : {})} />
                     </div>
                   )),
               )}

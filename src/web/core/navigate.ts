@@ -36,11 +36,57 @@ export function bookAddress(tab: string, book: BookRef): string {
   return `/${tab}/book?${query.toString()}`;
 }
 
+/** What the app notes with a history entry: what lies over the tab, and how far down one was when leaving. */
+interface Entry {
+  readonly book?: boolean;
+  readonly person?: PersonRef;
+  readonly top?: number;
+}
+const entry = (): Entry | null => window.history.state as Entry | null;
+
+/** Notes the place on the current screen, then goes on to an address over it. */
+function goOver(state: Entry, address: string): void {
+  window.history.replaceState({ ...entry(), top: document.getElementById('main')?.scrollTop ?? 0 }, '');
+  window.history.pushState(state, '', address);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+/** How far down the screen of the current address was when it was left. */
+export const placeKept = (): number => entry()?.top ?? 0;
+
+/** Whether a page over the tab was opened inside the app, so that Back leads to where it was opened. */
+export const openedHere = (): boolean => entry()?.book === true || entry()?.person !== undefined;
+
+/** FR-PROF-007: a person's profile over the current screen: /activity/person/<id>. */
+export interface PersonRef {
+  readonly id: string;
+  readonly displayName: string;
+  /** The name of the screen it was opened from, where that is not the tab. */
+  readonly from?: string;
+  /** The book page it was opened from, which waits beneath. */
+  readonly over?: string;
+}
+
+/** The person whose profile the current address shows; the name is kept with the history entry, not in the address. */
+export function personFromLocation(pathname: string): PersonRef | null {
+  const parts = pathname.split('/').filter(Boolean);
+  const person = entry()?.person;
+  return person && parts.length === 3 && parts[1] === 'person' && person.id === parts[2] ? person : null;
+}
+
+export function openPerson(person: { readonly id: string; readonly displayName: string }, from?: string): void {
+  const { pathname, search } = window.location;
+  const tab = pathname.split('/').filter(Boolean)[0] ?? 'activity';
+  goOver(
+    { person: { id: person.id, displayName: person.displayName, ...(from ? { from } : {}), ...(bookFromLocation(pathname, search) ? { over: pathname + search } : {}) } },
+    `/${tab}/person/${encodeURIComponent(person.id)}`,
+  );
+}
+
 /** Opens a book's page over the current tab; Back returns to where it was opened. */
 export function openBook(book: BookRef): void {
   const tab = window.location.pathname.split('/').filter(Boolean)[0] ?? 'activity';
-  window.history.pushState({ book: true }, '', bookAddress(tab, book));
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  goOver({ book: true }, bookAddress(tab, book));
 }
 
 /** FR-STATS-010: opens the Map tab at a book's pin. */

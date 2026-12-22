@@ -11,7 +11,8 @@ import { RingsFooter } from './core/RingsFooter.tsx';
 import { MeScreen } from './core/MeScreen.tsx';
 import { InstallBanner } from './core/InstallBanner.tsx';
 import { CoveredContext, SubpageContext } from './core/NavBar.tsx';
-import { bookFromLocation } from './core/navigate.ts';
+import { bookFromLocation, openedHere, personFromLocation, placeKept } from './core/navigate.ts';
+import { PersonPage } from './core/PersonPage.tsx';
 import { PullIndicator, usePullToRefresh } from './core/PullToRefresh.tsx';
 import { GroupSwitcherContext, GroupWidgetsContext, PersonContext, ProfilePhotoContext, SessionContext } from './core/session.ts';
 import { PhotoContext } from './core/avatar.tsx';
@@ -147,14 +148,21 @@ export function App({
   const dotOn = (id: TabId): string | undefined => (id === 'me' ? undefined : Object.values(dots).find((d) => d[id])?.[id]);
 
   const BookPage = registry.find((m) => m.bookPage && enabled.includes(m.name))?.bookPage;
-  const [pathname = '/', search = ''] = path.split(/(?=\?)/);
+  const [pathname = '/'] = path.split(/(?=\?)/);
   // One reference per address, so the page does not ask for its book again on every redraw.
-  const book = useMemo(() => (BookPage ? bookFromLocation(pathname ?? '/', search ?? '') : null), [BookPage, pathname, search]);
-  const bookKey = book ? path : null;
+  // FR-PROF-007: a profile opened from a book's page keeps that page beneath it.
+  const profile = useMemo(() => (person ? personFromLocation(pathname) : null), [person, pathname]);
+  const bookPath = profile ? (profile.over ?? null) : path;
+  const book = useMemo(() => {
+    const [bookPathname = '/', bookSearch = ''] = (bookPath ?? '/').split(/(?=\?)/);
+    return BookPage ? bookFromLocation(bookPathname, bookSearch) : null;
+  }, [BookPage, bookPath]);
+  /** What lies over the tab: a book's page or a person's profile. */
+  const over = book || profile ? path : null;
 
   const open = (next: TabId) => {
-    // Tapping a tab, also the current one while a book's page is open, shows the tab itself.
-    if (next !== tab || book) window.history.pushState(null, '', `/${next}`);
+    // Tapping a tab, also the current one while a page lies over it, shows the tab itself.
+    if (next !== tab || over) window.history.pushState(null, '', `/${next}`);
     transition('fade', () => {
       setPath(`/${next}`);
       const main = document.getElementById('main');
@@ -195,19 +203,16 @@ export function App({
   // NFR-UX-009: pull down from the top to reload, once signed in.
   const pulled = usePullToRefresh(ready && signedIn);
 
-  // FR-PAGE-001: the screen beneath a book's page keeps its place; Back returns to it.
-  const scrollBeneath = useRef(0);
-  const lastBook = useRef<string | null>(null);
+  // FR-PAGE-001, FR-PROF-007: the screen beneath keeps its place; Back returns to it.
+  const lastOver = useRef<string | null>(null);
   useLayoutEffect(() => {
     const main = document.getElementById('main');
-    if (!main) return;
-    if (bookKey && !lastBook.current) scrollBeneath.current = main.scrollTop;
-    if (bookKey) main.scrollTop = 0;
-    else if (lastBook.current) main.scrollTop = scrollBeneath.current;
-    lastBook.current = bookKey;
-  }, [bookKey]);
-  const closeBook = () => {
-    if ((window.history.state as { book?: boolean } | null)?.book) {
+    if (!main || lastOver.current === over) return;
+    main.scrollTop = placeKept();
+    lastOver.current = over;
+  }, [over]);
+  const closeOver = () => {
+    if (openedHere()) {
       window.history.back();
       return;
     }
@@ -259,8 +264,8 @@ export function App({
               {!subpage && <h1>{t(`tab.${tab}`)}</h1>}
               {/* NFR-UX-005: inside the app only on Activity, never on Add, Group, Map or Me. */}
               {!subpage && tab === 'activity' && <InstallBanner />}
-              <CoveredContext.Provider value={book !== null}>
-                <div className="beneath" hidden={book !== null}>
+              <CoveredContext.Provider value={over !== null}>
+                <div className="beneath" hidden={over !== null}>
                   {Screen ? (
                     <Screen />
                   ) : (
@@ -270,9 +275,16 @@ export function App({
                   )}
                 </div>
               </CoveredContext.Provider>
-              {book && BookPage && <BookPage key={bookKey} book={book} back={{ label: t(`tab.${tab}`), onClick: closeBook }} />}
+              {book && BookPage && (
+                <CoveredContext.Provider value={profile !== null}>
+                  <div className="beneath" hidden={profile !== null}>
+                    <BookPage key={bookPath} book={book} back={{ label: t(`tab.${tab}`), onClick: closeOver }} />
+                  </div>
+                </CoveredContext.Provider>
+              )}
+              {profile && <PersonPage key={over} person={profile} back={{ label: profile.from ?? t(`tab.${tab}`), onClick: closeOver }} />}
               {/* NFR-UI-016: not on the map, which does not scroll; Activity's timeline ends in rings of its own (FR-BOARD-012). */}
-              {(book !== null || subpage || (tab !== 'map' && tab !== 'activity')) && <RingsFooter />}
+              {(over !== null || subpage || (tab !== 'map' && tab !== 'activity')) && <RingsFooter />}
             </div>
           </SubpageContext.Provider>
           </GroupWidgetsContext.Provider>

@@ -9,6 +9,7 @@ import { useI18n } from '../../core/i18n.ts';
 import type { GroupSwitcherProps } from '../../core/module.ts';
 import { Sheet } from '../../core/Sheet.tsx';
 import { useGroupWidgets, usePersonViews } from '../../core/session.ts';
+import { openPerson } from '../../core/navigate.ts';
 import { transition } from '../../core/transition.ts';
 import { NavBar } from '../../core/NavBar.tsx';
 import { GearGlyph } from '../../core/icons.tsx';
@@ -68,8 +69,6 @@ export function GroupScreen() {
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   const [sheet, setSheet] = useState<'switch' | 'new' | 'invite' | null>(null);
   const [settings, setSettings] = useState(false);
-  // FR-PROF-001: a member's profile, opened from the list.
-  const [person, setPerson] = useState<Member | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Each reload asks for the list again, and then shows the preferred group if still there.
@@ -122,7 +121,6 @@ export function GroupScreen() {
 
   const choose = (id: string) => {
     setSettings(false);
-    setPerson(null);
     setSelected(id);
     saveGroupChoice(id);
     setSheet(null);
@@ -158,9 +156,6 @@ export function GroupScreen() {
   }
 
   const current = groups.find((g) => g.id === selected);
-  if (person && detail?.id === selected) {
-    return <PersonPage member={person} groupName={detail.name} onBack={() => transition('back', () => setPerson(null))} />;
-  }
   if (settings && detail?.id === selected) {
     return <GroupSettings key={detail.id} detail={detail} onChanged={load} onBack={() => transition('back', () => setSettings(false))} />;
   }
@@ -195,7 +190,7 @@ export function GroupScreen() {
           <GroupDetailBones />
         </Skeleton>
       )}
-      {detail?.id === selected && <GroupDetails detail={detail} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
+      {detail?.id === selected && <GroupDetails detail={detail} onOpenPerson={(m) => transition('forward', () => openPerson(m, detail.name))} />}
       {sheet === 'invite' && detail?.id === selected && detail.role === 'admin' && <InviteSheet key={detail.id} group={detail} onClose={() => setSheet(null)} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
@@ -427,22 +422,6 @@ function GroupDetails({ detail, onOpenPerson }: { readonly detail: GroupDetail; 
     </>
   );
 }
-
-/** FR-PROF-001: a member's profile, shown by the module that offers it. */
-function PersonPage({ member, groupName, onBack }: { readonly member: Member; readonly groupName: string; readonly onBack: () => void }) {
-  const views = usePersonViews();
-  if (!views) return null;
-  return (
-    <div className="settings">
-      <NavBar back={{ label: groupName, onClick: onBack }} title={member.displayName} />
-      <div className="person-head">
-        <Avatar user={member} size="large" />
-      </div>
-      <views.Profile userId={member.id} />
-    </div>
-  );
-}
-
 
 /**
  * Settings in grouped rows, as on the iPhone: changes save by themselves. Admins rename the group,

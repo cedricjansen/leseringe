@@ -44,6 +44,8 @@
   "me.theme.auto": "Sjálfvirkt",
   "me.theme.dark": "Dökkt",
   "me.theme.autoHint": "Sjálfvirkt fylgir stillingum tækisins",
+  "person.open": "Opna prófíl: {name}",
+  "person.openOwn": "Opna prófílinn þinn",
   "nav.backShort": "Til baka",
   "app.refreshing": "Endurhleður"
 }

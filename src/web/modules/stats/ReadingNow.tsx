@@ -1,4 +1,4 @@
-import { Avatar } from '../../core/avatar.tsx';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { useSession } from '../../core/session.ts';
 import { openBook, openOnMap } from '../../core/navigate.ts';
@@ -34,8 +34,9 @@ export function ReadingNow({ reading, hasMap }: { readonly reading: readonly Sea
                 )}
               </span>
               <span className="now-who">
-                <Avatar user={user} />
-                <span className="one">{user.displayName}</span>
+                <PersonPhoto user={user}>
+                  <span className="one">{user.displayName}</span>
+                </PersonPhoto>
                 {user.id !== me.id && <Bookmark book={book} from={user.id} />}
               </span>
             </li>

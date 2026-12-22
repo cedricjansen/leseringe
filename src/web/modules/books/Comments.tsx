@@ -1,7 +1,7 @@
 import { useRefresh } from '../../core/refresh.ts';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../core/api.ts';
-import { Avatar } from '../../core/avatar.tsx';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { useConfirm } from '../../core/confirm.tsx';
 import { useI18n } from '../../core/i18n.ts';
 import { BoneList, Skeleton } from '../../core/Skeleton.tsx';
@@ -260,7 +260,7 @@ export function Thread({
         <ul className="comments">
           {comments.slice(earlier).map((comment) => (
             <li key={comment.id} className={`comment${comment.deleted ? ' deleted' : ''}`}>
-              <Avatar user={comment.user} />
+              <PersonPhoto user={comment.user} onPerson={onPerson} />
               <div className="comment-main">
                 <div className="bubble">
                   <div className="comment-head">

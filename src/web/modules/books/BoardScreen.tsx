@@ -1,15 +1,14 @@
 import { RingsFooter } from '../../core/RingsFooter.tsx';
 import { TimelineEnd } from './TimelineEnd.tsx';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.ts';
 import { ALL_GROUPS } from '../../core/groupChoice.ts';
 import { useI18n } from '../../core/i18n.ts';
-import { NavBar } from '../../core/NavBar.tsx';
 import { useGroupSwitcher, usePersonViews, useSession } from '../../core/session.ts';
 import { useRefresh } from '../../core/refresh.ts';
 import { firstNew, openActivity } from './seen.ts';
 import { Bone, Skeleton } from '../../core/Skeleton.tsx';
-import { Avatar } from '../../core/avatar.tsx';
+import { PersonPhoto } from '../../core/PersonPage.tsx';
 import { BookCover } from './BookCover.tsx';
 import { Bookmark } from './Bookmark.tsx';
 import { onBooksChanged } from './data.ts';
@@ -20,7 +19,7 @@ import type { Person } from './mentions.ts';
 import { HeartPop, type Reaction } from './Reactions.tsx';
 import { useDoubleTap } from './doubleTap.ts';
 import { StarLine } from './Rings.tsx';
-import { goToTab, openBook } from '../../core/navigate.ts';
+import { goToTab, openBook, openPerson } from '../../core/navigate.ts';
 import type { Book } from './types.ts';
 
 /** FR-BOARD-003: an entry: a book started or finished. */
@@ -165,33 +164,12 @@ export function BoardScreen() {
       return changed;
     });
 
-  // FR-COMMENT-008: a mentioned person's profile opens over Activity; Back returns to the same place.
-  const views = usePersonViews();
-  const [opened, setOpened] = useState<Person | null>(null);
-  const [place, setPlace] = useState(0);
-  const openPerson = (person: Person) => {
-    setPlace(document.getElementById('main')?.scrollTop ?? 0);
-    setOpened(person);
-  };
-  useLayoutEffect(() => {
-    const main = document.getElementById('main');
-    if (main) main.scrollTop = opened ? 0 : place;
-  }, [opened, place]);
-  const onPerson = views ? openPerson : undefined;
+  // FR-COMMENT-008, FR-PROF-007: a person's profile opens over Activity; Back returns to the same place.
+  const onPerson = usePersonViews() ? openPerson : undefined;
   const newest = events ? firstNew(events, since, user.id) : null;
 
   return (
     <>
-      {opened && views && (
-        <div className="book-page">
-          <NavBar back={{ label: t('tab.activity'), onClick: () => setOpened(null) }} title={opened.displayName} />
-          <div className="person-head">
-            <Avatar user={opened} size="large" />
-          </div>
-          <views.Profile userId={opened.id} />
-        </div>
-      )}
-      <div hidden={opened !== null}>
       {groups && <groups.Switcher value={group} onChange={changeGroup} allowAll />}
       {/* FR-BOARD-010: filter chips under the group switcher. */}
       <div className="board-filters" role="group" aria-label={t('books.filter.label')}>
@@ -271,7 +249,6 @@ export function BoardScreen() {
       {/* FR-BOARD-012: after the oldest entry. An empty list ends as other pages do (NFR-UI-016). */}
       {events && events.length > 0 && !next && <TimelineEnd key={`${group ?? ''}:${filter}`} />}
       {events?.length === 0 && <RingsFooter />}
-      </div>
     </>
   );
 }
@@ -309,7 +286,7 @@ function Bundle({ kind, events, open, onToggle, onPerson }: { kind: 'started' | 
     <>
       <article className={`ev ev-bundle ${kind === 'finished' ? 'f' : 's'}`} aria-label={`${newest.user.displayName} ${what}`}>
         <div className="who">
-          <Avatar user={newest.user} />
+          <PersonPhoto user={newest.user} />
           <span className="grow">
             <b>{newest.user.displayName}</b> {what}
           </span>
@@ -356,7 +333,7 @@ function BoardEntry({ event, onPerson }: { event: BoardEvent; onPerson: ((person
     <article className={`ev ev-${book.ring} ${event.kind === 'finished' ? 'f' : 's'}`}>
       {/* NFR-UI-011: the ring marker cuts into the person's photo, as before. */}
       <div className="who">
-        <Avatar user={event.user} />
+        <PersonPhoto user={event.user} />
         <span className="grow">
           <b>{event.user.displayName}</b> {t(event.kind === 'finished' ? 'books.board.finishedBook' : 'books.board.startedReading')}
         </span>
