@@ -1,5 +1,6 @@
+import { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from '@zxing/library';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { codeFor, confirmSheet, invitationToken, inviteLink, newEmail, PASSWORD, signUp } from './helpers.ts';
+import { codeFor, confirmSheet, invitationToken, inviteLink, newEmail, PASSWORD, signOutHere, signUp } from './helpers.ts';
 
 async function newPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext(devices['iPhone 15']);
@@ -121,7 +122,7 @@ test('NFR-UX-008: the invitation is offered as Share, Copy and a QR code; the li
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
 
-  const actions = page.getByRole('group', { name: 'New invitation link' });
+  const actions = page.getByRole('group', { name: 'Invitation link actions' });
   await expect(actions.getByRole('button', { name: 'Copy' })).toBeVisible();
   await expect(actions.getByRole('button', { name: 'QR code' })).toBeVisible();
   // No raw link until asked for.
@@ -134,8 +135,72 @@ test('NFR-UX-008: the invitation is offered as Share, Copy and a QR code; the li
   expect(await inviteLink(page)).toBe(copied);
 
   await actions.getByRole('button', { name: 'QR code' }).click();
-  const sheet = page.getByRole('dialog', { name: 'QR code' });
+  const sheet = page.getByRole('dialog', { name: 'Invite to Readers' });
   await expect(sheet.getByRole('img', { name: 'QR code of the invitation link' })).toBeVisible();
   const qr = await sheet.locator('svg.qr').boundingBox();
   expect(qr?.width).toBeGreaterThanOrEqual(200);
+});
+
+/** What a QR reader sees in the ticket on the screen. */
+async function readTicket(page: Page): Promise<string> {
+  const picture = (await page.locator('.ticket').screenshot()).toString('base64');
+  const { width, height, light } = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const pen = canvas.getContext('2d');
+    pen?.drawImage(image, 0, 0);
+    const pixels = pen?.getImageData(0, 0, image.width, image.height).data ?? [];
+    return { width: image.width, height: image.height, light: Array.from({ length: pixels.length / 4 }, (_, i) => Math.round((3 * (pixels[i * 4] ?? 0) + 6 * (pixels[i * 4 + 1] ?? 0) + (pixels[i * 4 + 2] ?? 0)) / 10)) };
+  }, picture);
+  return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(Uint8ClampedArray.from(light), width, height)))).getText();
+}
+
+test('FR-GROUP-014, FR-GROUP-015: an admin invites with a QR code that a reader can read; the same one comes back', async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const email = await signUp(page, 'Ada');
+  await page.goto('/group');
+  await page.getByLabel('Group name').fill('Readers');
+  await page.getByRole('button', { name: 'Create' }).click();
+  // Without a link, the ticket makes one.
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  const ticket = page.getByRole('dialog', { name: 'Invite to Readers' });
+  await expect(ticket.getByRole('img', { name: 'QR code of the invitation link' })).toBeVisible();
+  await expect(ticket).toContainText('Scan with the camera · until');
+  const link = await readTicket(page);
+  expect(link).toMatch(/^http:\/\/localhost:4317\/join#[A-Za-z0-9_-]{43}$/);
+  // Again after a new start of the app, in dark mode, and in the settings: the same link.
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/group');
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  await expect(ticket.locator('.qr')).toBeVisible();
+  expect(await readTicket(page)).toBe(link);
+  await ticket.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Group settings' }).click();
+  expect(await inviteLink(page)).toBe(link);
+
+  // Whoever scans it joins; a member has no Invite button.
+  const guest = await newPage(browser);
+  await guest.goto('/');
+  await signUp(guest, 'Ben', link);
+  await guest.goto('/group');
+  await expect(guest.getByRole('button', { name: 'Group settings' })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Invite', exact: true })).toHaveCount(0);
+  await guest.context().close();
+
+  // Signing out forgets it: signed in again, the app says so and makes a new one only when confirmed.
+  await signOutHere(page);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('or.links'))).toBeNull();
+  const signedIn = await page.request.post('/api/auth/sign-in', { headers: { origin: 'http://localhost:4317' }, data: { email, password: PASSWORD } });
+  expect(signedIn.ok()).toBe(true);
+  await page.goto('/group');
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  await expect(ticket).toContainText('made on another device');
+  await expect(ticket.locator('.qr')).toHaveCount(0);
+  await ticket.getByRole('button', { name: 'New link' }).click();
+  await confirmSheet(page, 'New link');
+  await expect(ticket.locator('.qr')).toBeVisible();
+  expect(await readTicket(page)).not.toBe(link);
 });

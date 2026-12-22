@@ -3167,18 +3167,74 @@ img.cover {
   display: none;
 }
 
-.qr-box {
+/* FR-GROUP-014: the invitation as a ticket; white in dark mode too, as readers need it. */
+.invite-sheet {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   text-align: center;
 }
 
+.ticket {
+  position: relative;
+  width: min(300px, 100%);
+  border-radius: 24px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 10px 30px #0000001f;
+  /* The notches at the tear line. */
+  mask: radial-gradient(circle 10px at 0 calc(100% - 72px), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% calc(100% - 72px), #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+.ticket.waiting {
+  aspect-ratio: 300 / 372;
+  opacity: 0.4;
+}
+
 .qr {
-  width: min(260px, 70vw);
+  display: block;
+  width: 100%;
   height: auto;
-  border-radius: 12px;
+  border-radius: 24px 24px 0 0;
+}
+
+.ticket-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 72px;
+  margin: 0 18px;
+  border-top: 2px dashed #d1d1d6;
+}
+
+.ticket-stub span {
+  color: #6c6c70;
+  font-size: 13px;
+}
+
+.ticket-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ticket-actions > button {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 22px;
+  border-radius: 22px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qr-step {
+    animation: qr-in 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+}
+
+@keyframes qr-in {
+  from { opacity: 0; transform: scale(0.72); }
 }
 
 /* NFR-UX-004: an empty screen says what to do next, with the action right there. */

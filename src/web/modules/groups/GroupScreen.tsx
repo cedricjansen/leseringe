@@ -11,9 +11,9 @@ import { Sheet } from '../../core/Sheet.tsx';
 import { useGroupWidgets, usePersonViews } from '../../core/session.ts';
 import { transition } from '../../core/transition.ts';
 import { NavBar } from '../../core/NavBar.tsx';
-import { QrCode } from '../../core/QrCode.tsx';
 import { GearGlyph } from '../../core/icons.tsx';
-import { clearInvitation, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
+import { clearInvitation, forgetLink, pendingInvitation, type InvitationPreview } from '../../core/invitation.ts';
+import { InvitationLinks, InviteSheet } from './Invitations.tsx';
 
 type Visibility = 'private' | 'public' | 'on_request';
 const VISIBILITIES: readonly Visibility[] = ['private', 'public', 'on_request'];
@@ -66,7 +66,7 @@ export function GroupScreen() {
   const [groups, setGroups] = useState<readonly MyGroup[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<GroupDetail | null>(null);
-  const [sheet, setSheet] = useState<'switch' | 'new' | null>(null);
+  const [sheet, setSheet] = useState<'switch' | 'new' | 'invite' | null>(null);
   const [settings, setSettings] = useState(false);
   // FR-PROF-001: a member's profile, opened from the list.
   const [person, setPerson] = useState<Member | null>(null);
@@ -110,6 +110,8 @@ export function GroupScreen() {
     let current = true;
     void api<{ group: GroupDetail }>('GET', `groups/${selected}`).then((result) => {
       if (!current) return;
+      // FR-GROUP-015: who is no admin (any more) keeps no link.
+      if (!result.ok || result.data.group.role !== 'admin') forgetLink(selected);
       if (result.ok) setDetail(result.data.group);
       else load(null);
     });
@@ -167,6 +169,12 @@ export function GroupScreen() {
       {/* FR-PROF-006: the group's settings, a round glass button on the title's line, as on Me. */}
       {detail?.id === selected && (
         <div className="screen-actions">
+          {/* FR-GROUP-014: for admins only. */}
+          {detail.role === 'admin' && (
+            <button type="button" className="nav-action glass" onClick={() => setSheet('invite')}>
+              {t('groups.invite')}
+            </button>
+          )}
           <button type="button" className="nav-action glass round" aria-label={t('groups.settings')} onClick={() => transition('forward', () => setSettings(true))}>
             <GearGlyph size={20} />
           </button>
@@ -188,6 +196,7 @@ export function GroupScreen() {
         </Skeleton>
       )}
       {detail?.id === selected && <GroupDetails detail={detail} onOpenPerson={(m) => transition('forward', () => setPerson(m))} />}
+      {sheet === 'invite' && detail?.id === selected && detail.role === 'admin' && <InviteSheet key={detail.id} group={detail} onClose={() => setSheet(null)} />}
       {sheet === 'switch' && <GroupSheet groups={groups} selected={selected} onChoose={choose} onClose={() => setSheet(null)} />}
       {sheet === 'new' && (
         <Sheet title={t('groups.newGroup')} onClose={() => setSheet(null)}>
@@ -482,14 +491,18 @@ function GroupSettings({
       void run(() => api('DELETE', `groups/${detail.id}/members/${member.id}`), () => onChanged(detail.id));
     }
   };
+  const gone = () => {
+    forgetLink(detail.id);
+    onChanged(null);
+  };
   const leave = async () => {
     if (await ask({ message: t('groups.confirmLeave', { name: detail.name }), confirm: t('groups.leave'), danger: true })) {
-      void run(() => api('POST', `groups/${detail.id}/leave`, {}), () => onChanged(null));
+      void run(() => api('POST', `groups/${detail.id}/leave`, {}), gone);
     }
   };
   const remove = async () => {
     if (await ask({ message: t('groups.confirmDelete', { name: detail.name }), confirm: t('groups.delete'), danger: true })) {
-      void run(() => api('DELETE', `groups/${detail.id}`), () => onChanged(null));
+      void run(() => api('DELETE', `groups/${detail.id}`), gone);
     }
   };
 
@@ -553,7 +566,7 @@ function GroupSettings({
         </p>
       )}
 
-      {admin && <InvitationLinks groupId={detail.id} />}
+      {admin && <InvitationLinks group={detail} />}
 
       {admin && (
         <>
@@ -665,161 +678,6 @@ function JoinCard({ onJoined }: { readonly onJoined: (groupId: string | null) =>
         {t('groups.notNow')}
       </button>
     </div>
-  );
-}
-
-interface ActiveLink {
-  readonly id: string;
-  readonly expiresAt: string;
-  readonly uses: number;
-}
-
-/** FR-RBAC-005: the admin creates links, shares them, sees who joined, and revokes them. */
-function InvitationLinks({ groupId }: { readonly groupId: string }) {
-  const { t, locale } = useI18n();
-  const { ask, dialog } = useConfirm();
-  const [links, setLinks] = useState<readonly ActiveLink[]>([]);
-  const [fresh, setFresh] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [showLink, setShowLink] = useState(false);
-  const [showQr, setShowQr] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(
-    () => api<{ invitations: ActiveLink[] }>('GET', `groups/${groupId}/invitations`).then((result) => (result.ok ? result.data.invitations : null)),
-    [groupId],
-  );
-  useEffect(() => {
-    let current = true;
-    void load().then((list) => {
-      if (current && list) setLinks(list);
-    });
-    return () => {
-      current = false;
-    };
-  }, [load]);
-  // The buttons stay off until the list is fresh again: otherwise "Revoke" right after "New
-  // link" would aim at the link that was just replaced.
-  const reload = async () => {
-    const list = await load();
-    if (list) setLinks(list);
-  };
-
-  const date = (iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
-
-  // One link per group: a new one replaces the current one, which then stops working.
-  const current = links[0];
-  const create = async () => {
-    if (busy) return;
-    if (current && !(await ask({ message: t('groups.confirmNewLink'), confirm: t('groups.replaceLink') }))) return;
-    setBusy(true);
-    setFailed(false);
-    setCopied(false);
-    setShowLink(false);
-    const result = await api<{ invitation: { token: string } }>('POST', `groups/${groupId}/invitations`, {});
-    if (result.ok) {
-      // NFR-SEC-022: the token after "#" never reaches the server in an address.
-      setFresh(`${window.location.origin}/join#${result.data.invitation.token}`);
-      await reload();
-    } else setFailed(true);
-    setBusy(false);
-  };
-  // NFR-UX-008: the link is offered as actions; Share only where the device can share.
-  const canShare = typeof navigator.share === 'function';
-  const share = async (url: string) => {
-    try {
-      await navigator.share({ url });
-    } catch {
-      // Cancelled, or not allowed here: Copy is next to it.
-    }
-  };
-  const copy = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setFailed(true);
-    }
-  };
-  const revoke = async (id: string) => {
-    if (busy || !(await ask({ message: t('groups.confirmRevoke'), confirm: t('groups.revoke'), danger: true }))) return;
-    setBusy(true);
-    setFailed(false);
-    const result = await api('DELETE', `groups/${groupId}/invitations/${id}`);
-    if (!result.ok) setFailed(true);
-    setFresh(null);
-    await reload();
-    setBusy(false);
-  };
-
-  return (
-    <>
-      {dialog}
-      <p className="section-title">{t('groups.invitations')}</p>
-      <div className="list">
-        {current && (
-          <>
-            {fresh && (
-              <div className="row fresh-link">
-                <div className="invite-actions" role="group" aria-label={t('groups.newLink')}>
-                  {canShare && (
-                    <button type="button" className="chip" onClick={() => void share(fresh)}>
-                      {t('groups.share')}
-                    </button>
-                  )}
-                  <button type="button" className="chip" onClick={() => void copy(fresh)}>
-                    {t('groups.copy')}
-                  </button>
-                  <button type="button" className="chip" onClick={() => setShowQr(true)}>
-                    {t('groups.qr')}
-                  </button>
-                  <button type="button" className="chip" aria-expanded={showLink} onClick={() => setShowLink(!showLink)}>
-                    {showLink ? t('groups.hideLink') : t('groups.showLink')}
-                  </button>
-                </div>
-                {showLink && (
-                  <span className="invite-url sub" aria-label={t('groups.linkText')}>
-                    {fresh}
-                  </span>
-                )}
-                <span role="status" className="sub invite-status">
-                  {copied ? t('groups.copied') : ''}
-                </span>
-              </div>
-            )}
-            {fresh && showQr && (
-              <Sheet title={t('groups.qr')} onClose={() => setShowQr(false)}>
-                <div className="qr-box">
-                  <QrCode text={fresh} label={t('groups.qrLabel')} />
-                  <p className="sub">{t('groups.qrHelp')}</p>
-                </div>
-              </Sheet>
-            )}
-            <div className="row">
-              <span className="grow">
-                <span className="one">{t('groups.linkUntil', { date: date(current.expiresAt) })}</span>
-                <span className="sub">
-                  {current.uses === 0 ? t('groups.joinedNone') : current.uses === 1 ? t('groups.joinedOne') : t('groups.joinedMany', { count: current.uses })}
-                </span>
-              </span>
-              <button type="button" className="link small danger" disabled={busy} onClick={() => void revoke(current.id)}>
-                {t('groups.revoke')}
-              </button>
-            </div>
-          </>
-        )}
-        <button type="button" className="row link-row" disabled={busy} onClick={() => void create()}>
-          {current ? t('groups.replaceLink') : t('groups.createLink')}
-        </button>
-      </div>
-      {failed && (
-        <p className="error" role="alert">
-          {t('groups.error')}
-        </p>
-      )}
-      <p className="section-footer">{current && !fresh ? t('groups.linkHidden') : t('groups.inviteHelp')}</p>
-    </>
   );
 }
 

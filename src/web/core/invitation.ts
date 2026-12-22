@@ -63,3 +63,69 @@ export interface InvitationPreview {
   readonly groupName: string | null;
   readonly admin: boolean;
 }
+
+/** FR-GROUP-015: the links this device made, for one account; the server knows only their hashes. */
+const MADE = 'or.links';
+interface MadeLink {
+  readonly id: string;
+  readonly token: string;
+  readonly expiresAt: string;
+}
+interface MadeLinks {
+  readonly user: string;
+  readonly links: Readonly<Record<string, MadeLink>>;
+}
+
+function madeLinks(): MadeLinks | null {
+  try {
+    const made = JSON.parse(localStorage.getItem(MADE) ?? 'null') as MadeLinks | null;
+    return made && typeof made.user === 'string' && typeof made.links === 'object' ? made : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLinks(made: MadeLinks): void {
+  try {
+    if (Object.keys(made.links).length > 0) localStorage.setItem(MADE, JSON.stringify(made));
+    else localStorage.removeItem(MADE);
+  } catch {
+    // Private mode: the link can be shown only until the page closes.
+  }
+}
+
+export function rememberLink(userId: string, groupId: string, link: MadeLink): void {
+  const made = madeLinks();
+  saveLinks({ user: userId, links: { ...(made?.user === userId ? made.links : {}), [groupId]: link } });
+}
+
+/** The token of the group's current link, if this account made it on this device and it still runs. */
+export function rememberedLink(userId: string, groupId: string, linkId: string, now = Date.now()): string | null {
+  const made = madeLinks();
+  if (!made) return null;
+  if (made.user !== userId) {
+    forgetLinks();
+    return null;
+  }
+  const link = made.links[groupId];
+  if (!link) return null;
+  if (link.id !== linkId || !(Date.parse(link.expiresAt) > now) || !INVITATION_TOKEN.test(link.token)) {
+    forgetLink(groupId);
+    return null;
+  }
+  return link.token;
+}
+
+export function forgetLink(groupId: string): void {
+  const made = madeLinks();
+  if (made) saveLinks({ user: made.user, links: Object.fromEntries(Object.entries(made.links).filter(([id]) => id !== groupId)) });
+}
+
+/** On signing out: nothing stays behind. */
+export function forgetLinks(): void {
+  try {
+    localStorage.removeItem(MADE);
+  } catch {
+    // Nothing was kept.
+  }
+}
