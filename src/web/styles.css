@@ -1022,6 +1022,18 @@ img.avatar {
   font-size: 13px;
 }
 
+/* A short text below a button keeps its distance from it. */
+.primary + .section-footer,
+.link.own + .section-footer,
+form + .section-footer {
+  margin-top: 16px;
+}
+
+.section-footer.own-address {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
 .row-icon {
   flex: none;
   width: 30px;
@@ -1659,7 +1671,8 @@ html[data-nav='fade']::view-transition-new(root) {
 
 /* The main button keeps its distance from the note, review or book above it. */
 .field + .primary,
-.picked + .primary {
+.picked + .primary,
+.settings form > .primary {
   margin-top: 18px;
 }
 

@@ -35,3 +35,23 @@ account-exists:
 
     Inicia sesión con tu contraseña en {{appUrl}}. Si la olvidaste, elige ahí “¿Olvidaste tu contraseña?” para crear una nueva.
   footer: Si no fuiste tú, puedes ignorar este correo. Tu cuenta sigue igual.
+
+# A la dirección nueva, cuando alguien cambia la suya. Valores: {{code}}, {{minutes}}
+change-code:
+  subject: "{{code}} es tu código para tu correo nuevo"
+  heading: Confirma tu correo nuevo
+  body: |
+    Escribe este código para usar este correo en {{appName}} a partir de ahora:
+
+    {{code}}
+
+    El código es válido por {{minutes}} minutos y funciona una sola vez.
+  footer: Si no lo pediste, puedes ignorar este correo. Nadie puede usar tu dirección sin este código.
+
+# A la dirección anterior y a la nueva, cuando ya cambió. Sin valores.
+email-changed:
+  subject: "Tu correo de {{appName}} cambió"
+  heading: Tu correo cambió
+  body: |
+    El correo de tu cuenta en {{appName}} acaba de cambiar. A partir de ahora, inicia sesión con el nuevo. Tu contraseña y tus llaves de acceso siguen igual.
+  footer: "Si no fuiste tú, avisa de inmediato a la persona que administra {{appName}}."

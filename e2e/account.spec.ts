@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, confirmSheet, groupLink, openSettings, signUp, startBook } from './helpers.ts';
+import { PASSWORD, codeFor, confirmSheet, groupLink, newEmail, openSettings, signUp, startBook } from './helpers.ts';
 
 test('FR-ACC-002, NFR-UI-014: signing out asks first, ends the session and shows the sign-in screen', async ({ page }) => {
   await signUp(page);
@@ -116,4 +116,29 @@ test('FR-ACC-001: not while one is the only admin of a group with members', asyn
   await expect(page.getByRole('alert')).toContainText('First make someone else admin of: Family.');
   await expect(page.getByRole('button', { name: 'Delete account' })).toBeVisible();
   await ben.close();
+});
+
+test('FR-ACC-008: the email address is changed with a code sent to the new one', async ({ page }) => {
+  const email = await signUp(page);
+  const next = newEmail();
+  await openSettings(page);
+  await page.getByRole('button', { name: /^Email/ }).click();
+  await expect(page.getByRole('heading', { name: 'Change email' })).toBeVisible();
+  await expect(page.getByText(`Your address now: ${email}`)).toBeVisible();
+  // Its own address is refused with a reason.
+  await page.getByLabel('New email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByText('That’s already your address.')).toBeVisible();
+  await page.getByLabel('New email').fill(next);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByRole('group', { name: 'Code' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
+  const code = await codeFor(next);
+  // A wrong code says so and clears the boxes; the right one is sent once complete.
+  await page.getByLabel('Digit 1 of 6').pressSequentially(code === '000000' ? '111111' : '000000');
+  await expect(page.getByText('This code is wrong or has expired.', { exact: false })).toBeVisible();
+  await page.getByLabel('Digit 1 of 6').pressSequentially(code);
+  await expect(page.getByText(`Email changed. From now on, sign in with ${next}.`)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
+  await expect(page.getByRole('button', { name: /^Email/ })).toContainText(next);
 });

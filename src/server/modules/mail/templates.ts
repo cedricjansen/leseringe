@@ -11,6 +11,10 @@ import { z } from 'zod';
 export const MAIL_TEMPLATES = {
   'sign-up-code': { values: ['code', 'minutes'], required: ['code'] },
   'reset-code': { values: ['code', 'minutes'], required: ['code'] },
+  /** To the new address, when someone changes theirs (FR-ACC-008). */
+  'change-code': { values: ['code', 'minutes'], required: ['code'] },
+  /** To the old and the new address, once it is changed. */
+  'email-changed': { values: [], required: [] },
   /** Sent instead of a sign-up code when the address already has an account. */
   'account-exists': { values: [], required: [] },
 } as const satisfies Record<string, { values: readonly string[]; required: readonly string[] }>;

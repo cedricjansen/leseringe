@@ -11,7 +11,7 @@ import { hashPassword, PASSWORD } from './password.ts';
 
 export const language = z.string().regex(/^[a-z]{2,3}$/);
 const password = z.string().min(PASSWORD.min).max(PASSWORD.max);
-const code = z.string().regex(/^\d{6}$/);
+export const code = z.string().regex(/^\d{6}$/);
 /** An invitation token (FR-AUTH-006): checked by the groups module. */
 export const invitation = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const invalidInvitation = { error: 'invitation_invalid' };

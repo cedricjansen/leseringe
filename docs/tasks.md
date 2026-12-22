@@ -64,7 +64,7 @@ A task is done when its requirements' criteria pass as automated tests, and its 
 
 | Task | What | Requirements | Depends on | Status |
 |---|---|---|---|---|
-| T41 | Change one's email address, confirmed by a code sent to the new address | FR-ACC-008 | T32 | todo |
+| T41 | Change one's email address, confirmed by a code sent to the new address | FR-ACC-008 | T32 | done |
 | T49 | Finish celebration: the book lands on the profile, its ring fills, a bigger moment for a milestone (look: docs/design/mockup-celebration-qr.html, B) | FR-PROF-005 | T44 | done |
 | T50 | Group overview: the season as five isometric stacks of rings that drop in (look agreed with the owner: mockup G); group settings as a glass gear at the top right | FR-PROF-006 | T44 | done |
 | T52 | Adding a book needs a country and a page count (asked only when the services give none, entered with a dial); missing page counts of earlier books looked up by the server | FR-BOOK-016, FR-BOOK-017, FR-STATS-002 | T37 | done |

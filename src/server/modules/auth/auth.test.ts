@@ -624,6 +624,19 @@ describe('FR-AUTH-004: sign-in with Google', () => {
     expect((await session(app, again.cookie)).user).toMatchObject({ id: user.id, displayName: 'Anna' });
   });
 
+  it('FR-ACC-008: a linked Google account keeps working after the address is changed', async () => {
+    const app = await googleApp();
+    const { email, cookie, user } = await signUp(app);
+    googleUser(email);
+    await viaGoogle(app, {});
+    const next = newEmail();
+    expect((await post(app, '/email/code', { email: next }, cookie)).statusCode).toBe(202);
+    expect((await post(app, '/email', { email: next, code: codeOf(await nextMail(next.toLowerCase())) }, cookie)).statusCode).toBe(200);
+    expect((await session(app, (await viaGoogle(app, {})).cookie)).user?.id).toBe(user.id);
+    const row = (await database.pool.query<{ email_lookup: string }>('SELECT email_lookup FROM users WHERE id = $1', [user.id])).rows[0];
+    expect(row?.email_lookup).toBe(emailLookup(next, DEV_SECRETS.EMAIL_HASH_KEY));
+  });
+
   it('creates no account when the link is revoked before Google answers', async () => {
     const app = await googleApp();
     const email = newEmail();
@@ -742,6 +755,97 @@ describe('account settings (T21)', () => {
     const own = await passkeyFor(withPassword.user.id);
     expect((await call(app, 'DELETE', `/passkeys/${own}`, withPassword.cookie)).statusCode).toBe(200);
     expect((await database.pool.query('SELECT 1 FROM passkeys WHERE id = $1', [own])).rowCount).toBe(0);
+  });
+});
+
+describe('FR-ACC-008: changing one\'s email address', () => {
+  const stored = async (id: string) => {
+    const row = (await database.pool.query<{ email_lookup: string; email_encrypted: string }>('SELECT email_lookup, email_encrypted FROM users WHERE id = $1', [id])).rows[0];
+    return { lookup: row?.email_lookup, email: await decryptEmail(row?.email_encrypted ?? '', DEV_SECRETS.EMAIL_KEY) };
+  };
+  const wrongFor = (code: string) => (code === '000000' ? '111111' : '000000');
+
+  it('changes it only with the code sent to the new address, and tells both addresses', async () => {
+    const app = await newApp();
+    const { email, cookie, user } = await signUp(app, { language: 'de' });
+    const next = newEmail();
+    expect((await post(app, '/email/code', { email: next }, cookie)).statusCode).toBe(202);
+    const mail = await nextMail(next.toLowerCase());
+    expect([mail.template, mail.language]).toEqual(['change-code', 'de']);
+    const code = codeOf(mail);
+
+    // Until confirmed, the old address stays.
+    expect((await post(app, '/email', { email: next, code: wrongFor(code) }, cookie)).json()).toEqual({ error: 'invalid_code' });
+    expect(await stored(user.id)).toEqual({ lookup: emailLookup(email, DEV_SECRETS.EMAIL_HASH_KEY), email: email.toLowerCase() });
+
+    const changed = await post(app, '/email', { email: next, code }, cookie);
+    expect([changed.statusCode, changed.json()]).toEqual([200, { email: next.toLowerCase() }]);
+    // NFR-SEC-017: the hash and the encrypted address are both the new one's.
+    expect(await stored(user.id)).toEqual({ lookup: emailLookup(next, DEV_SECRETS.EMAIL_HASH_KEY), email: next.toLowerCase() });
+    expect((await nextMail(email.toLowerCase())).template).toBe('email-changed');
+    expect((await nextMail(next.toLowerCase())).template).toBe('email-changed');
+
+    expect((await session(app, cookieOf(changed))).user?.id).toBe(user.id);
+    expect((await post(app, '/sign-in', { email, password: PASSWORD })).statusCode).toBe(401);
+    expect((await post(app, '/sign-in', { email: next, password: PASSWORD })).statusCode).toBe(200);
+    // The code works once.
+    expect((await post(app, '/email', { email: next, code }, cookie)).statusCode).toBe(400);
+    // NFR-LOG-002: neither address nor code is logged.
+    const logged = `${logLines.join('\n')}${JSON.stringify(events)}`.toLowerCase();
+    for (const secret of [email.toLowerCase(), next.toLowerCase(), code]) expect(logged).not.toContain(secret);
+    expect(events.some((e) => e.action === 'auth.email_changed' && e.actorId === user.id)).toBe(true);
+  });
+
+  it('answers the same for an address with an account, sends it nothing, and leaves both accounts alone', async () => {
+    const app = await newApp();
+    const taken = await signUp(app);
+    const { email, cookie, user } = await signUp(app);
+    const free = await post(app, '/email/code', { email: newEmail() }, cookie);
+    const refused = await post(app, '/email/code', { email: taken.email }, cookie);
+    expect([refused.statusCode, refused.json()]).toEqual([free.statusCode, free.json()]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const mails = readdirSync(outbox).map((file) => (JSON.parse(readFileSync(join(outbox, file), 'utf8')) as Mail).to);
+    expect(mails).not.toContain(taken.email.toLowerCase());
+    expect((await post(app, '/email', { email: taken.email, code: '123456' }, cookie)).statusCode).toBe(400);
+    expect((await stored(user.id)).email).toBe(email.toLowerCase());
+    expect((await stored(taken.user.id)).email).toBe(taken.email.toLowerCase());
+  });
+
+  it('refuses a code asked for by someone else, and an address taken since the code was sent', async () => {
+    const app = await newApp();
+    const ada = await signUp(app);
+    const ben = await signUp(app);
+    const next = newEmail();
+    await post(app, '/email/code', { email: next }, ada.cookie);
+    const code = codeOf(await nextMail(next.toLowerCase()));
+    expect((await post(app, '/email', { email: next, code }, ben.cookie)).statusCode).toBe(400);
+    await signUp(app, { email: next });
+    expect((await post(app, '/email', { email: next, code }, ada.cookie)).statusCode).toBe(400);
+    expect((await stored(ada.user.id)).email).toBe(ada.email.toLowerCase());
+  });
+
+  it('allows three tries per code, and waits before the next one (NFR-SEC-007)', async () => {
+    const app = await newApp();
+    const { cookie } = await signUp(app);
+    const next = newEmail();
+    await post(app, '/email/code', { email: next }, cookie);
+    const code = codeOf(await nextMail(next.toLowerCase()));
+    const again = await post(app, '/email/code', { email: next }, cookie);
+    expect([again.statusCode, again.json<{ error: string }>().error]).toEqual([429, 'wait']);
+    for (let i = 0; i < 3; i++) await post(app, '/email', { email: next, code: wrongFor(code) }, cookie);
+    expect((await post(app, '/email', { email: next, code }, cookie)).statusCode).toBe(400);
+  });
+
+  it('needs a sign-in within the last 15 minutes, a session, and another address than now', async () => {
+    const app = await newApp();
+    const { email, cookie, user } = await signUp(app);
+    expect((await post(app, '/email/code', { email: newEmail() })).statusCode).toBe(401);
+    expect((await post(app, '/email', { email: newEmail(), code: '123456' })).statusCode).toBe(401);
+    expect((await post(app, '/email/code', { email }, cookie)).json()).toEqual({ error: 'same_email' });
+    expect((await post(app, '/email/code', { email: 'not an address' }, cookie)).statusCode).toBe(400);
+    await database.pool.query(`UPDATE sessions SET created_at = now() - interval '16 minutes' WHERE user_id = $1`, [user.id]);
+    const old = await post(app, '/email/code', { email: newEmail() }, cookie);
+    expect([old.statusCode, old.json()]).toEqual([403, { error: 'sign_in_again' }]);
   });
 });
 

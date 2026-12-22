@@ -10,6 +10,8 @@ const values = { code: '123456', minutes: 10, appName: 'Leseringe', appUrl: 'htt
 const texts = (overrides: Record<string, unknown> = {}) => ({
   'sign-up-code': { subject: 'Code {{code}}', heading: 'Hi', body: 'Your code:\n\n{{code}}' },
   'reset-code': { subject: 'Reset', heading: 'Reset', body: '{{code}}' },
+  'change-code': { subject: 'New', heading: 'New', body: '{{code}}' },
+  'email-changed': { subject: 'New', heading: 'New', body: 'Changed' },
   'account-exists': { subject: 'Hi', heading: 'Hi', body: 'Sign in at {{appUrl}}' },
   ...overrides,
 });

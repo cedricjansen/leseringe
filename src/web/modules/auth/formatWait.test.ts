@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatWait } from './AuthScreen.tsx';
+import { formatWait } from './wait.ts';
 
 describe('NFR-SEC-007: the countdown until a new code can be sent', () => {
   it('shows minutes and seconds', () => {
