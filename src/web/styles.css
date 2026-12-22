@@ -3782,6 +3782,36 @@ blockquote.answers {
   margin: 0;
 }
 
+/* A round arrow leaves the room to the words, also in long languages. */
+.composer-row .send {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* 44 points for the finger. */
+.composer-row .send::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
+/* One line until there is more to show; then it grows with the words, where the browser can. */
+.composer-row .field {
+  field-sizing: content;
+  max-height: 128px;
+}
+
+.composer-row .field::placeholder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .replying {
   display: flex;
   align-items: center;

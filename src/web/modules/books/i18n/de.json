@@ -143,6 +143,7 @@
   "comments.replyingTo": "Antwort an {name}",
   "comments.cancelReply": "Nicht antworten",
   "comments.field": "Kommentar schreiben",
+  "comments.hint": "Kommentar …",
   "comments.send": "Senden",
   "comments.sendError": "Das hat nicht geklappt. Bitte noch einmal.",
   "comments.error": "Die Kommentare konnten nicht geladen werden.",
