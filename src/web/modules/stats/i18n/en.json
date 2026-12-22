@@ -13,7 +13,7 @@
   "pages.all": "from {count} books",
   "pages.some": "from {known} of {count} books",
   "km": "km travelled",
-  "km.empty": "The trip starts with someone’s second finished book.",
+  "km.empty": "The trip starts with a book from a second place.",
   "journey": "Journey",
   "journey.group": "Whole group",
   "journey.whose": "Whose journey",

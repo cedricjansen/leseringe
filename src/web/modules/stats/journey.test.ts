@@ -18,14 +18,16 @@ describe('FR-STATS-004: kilometres', () => {
     expect(distance([5, 5], [5, 5])).toBe(0);
   });
 
-  it('adds up the members\u2019 journeys, each in the order they finished, never from one person to another', () => {
+  it('follows the group\u2019s one journey through everyone\u2019s books, in the order they were finished', () => {
     const books = [book('ada', 'FR', '2027-03-01'), book('ada', 'DE', '2027-01-01'), book('ada', 'PL', '2027-02-01'), book('ben', 'DE', '2027-01-05'), book('ben', 'JP', '2027-02-05', { ring: 'asia' })];
     const at = (i: number) => stopOf(books[i] as SeasonBook);
-    expect(groupKilometres(books)).toBe(Math.round(distance(at(1), at(2)) + distance(at(2), at(0)) + distance(at(3), at(4))));
+    expect(groupKilometres(books)).toBe(Math.round(distance(at(1), at(2)) + distance(at(2), at(4)) + distance(at(4), at(0))));
     expect(journeyOf(books, 'ada').map((b) => b.book.country)).toEqual(['DE', 'PL', 'FR']);
     // FR-STATS-003: the whole group as one journey.
     expect(journeyOf(books, null).map((b) => b.book.country)).toEqual(['DE', 'DE', 'PL', 'JP', 'FR']);
     expect(groupKilometres([])).toBe(0);
+    // Two readers with one book each have travelled together (owner's report of 22 December 2026).
+    expect(groupKilometres([book('ada', 'DE', '2027-01-01'), book('ben', 'JP', '2027-01-02', { ring: 'asia' })])).toBeGreaterThan(8000);
   });
 
   it('two books in one country add nothing, unless a pin was moved', () => {

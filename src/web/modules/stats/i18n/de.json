@@ -13,7 +13,7 @@
   "pages.all": "aus {count} Büchern",
   "pages.some": "aus {known} von {count} Büchern",
   "km": "km gereist",
-  "km.empty": "Die Reise beginnt mit dem zweiten beendeten Buch einer Person.",
+  "km.empty": "Die Reise beginnt mit einem Buch aus einem zweiten Ort.",
   "journey": "Lesereise",
   "journey.group": "Ganze Gruppe",
   "journey.whose": "Wessen Reise",

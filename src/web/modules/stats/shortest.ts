@@ -110,12 +110,8 @@ export function shortestOrder(stops: readonly LonLat[]): number[] {
 /** FR-STATS-012: the length of the shortest way through all these places. */
 export const shortestLength = (stops: readonly LonLat[]): number => wayLength(shortestOrder(stops).map((i) => stops[i] ?? ([0, 0] as const)));
 
-/** FR-STATS-012: the kilometres saved had each member read their books in the shortest order. */
+/** FR-STATS-012: the kilometres saved had the group read its books in the shortest order; rounded as the journey's button does. */
 export function savedKilometres(finished: readonly SeasonBook[]): number {
-  let saved = 0;
-  for (const user of new Set(finished.map((entry) => entry.user.id))) {
-    const stops = journeyOf(finished, user).map(stopOf);
-    saved += Math.max(0, wayLength(stops) - shortestLength(stops));
-  }
-  return Math.round(saved);
+  const stops = journeyOf(finished, null).map(stopOf);
+  return Math.max(0, Math.round(wayLength(stops)) - Math.round(shortestLength(stops)));
 }

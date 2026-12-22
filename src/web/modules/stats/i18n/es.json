@@ -13,7 +13,7 @@
   "pages.all": "de {count} libros",
   "pages.some": "de {known} de {count} libros",
   "km": "km recorridos",
-  "km.empty": "El viaje empieza con el segundo libro terminado de alguien.",
+  "km.empty": "El viaje empieza con un libro de un segundo lugar.",
   "journey": "Viaje",
   "journey.group": "Todo el grupo",
   "journey.whose": "El viaje de",
