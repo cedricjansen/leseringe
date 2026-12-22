@@ -2,6 +2,17 @@
 
 All released versions, newest first. Written by `npm run release` (NFR-REL-003, NFR-REL-006).
 
+## 1.7.0 (2026-12-22)
+
+### Features
+
+- replies as threads, room for writing, and long reviews that open
+
+### Fixes
+
+- threads are joined by lines alone, in smaller steps
+- a reply's arrow starts at the photo it answers, in less space
+
 ## 1.6.0 (2026-12-22)
 
 ### Features
